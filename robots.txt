@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /erp.html
+Disallow: /api/
+
+Sitemap: https://farafero-online.vercel.app/sitemap.xml
