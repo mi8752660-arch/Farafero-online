@@ -1,7 +1,7 @@
 // Vercel serverless function: verifies a Cloudflare Turnstile token, then calls the
 // Supabase function with the SERVICE key (so the public key can no longer place orders
 // or spin the wheel directly). Env vars (Vercel > Settings > Environment Variables):
-//   TURNSTILE_SECRET      Cloudflare Turnstile secret key
+//   TURNSTILE_SECRET      (optional) Cloudflare Turnstile secret key; when unset, no captcha check
 //   SUPABASE_URL          https://yoscwsjdiqprmchbmxvl.supabase.co
 //   SUPABASE_SERVICE_KEY  Supabase service_role / secret key (never put it in the page)
 const crypto = require('crypto');
@@ -9,14 +9,14 @@ const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'method' });
   const { TURNSTILE_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY } = process.env;
-  if (!TURNSTILE_SECRET || !SUPABASE_URL || !SUPABASE_SERVICE_KEY) return send(res, 500, { error: 'الخدمة غير مضبوطة. كلم المتجر.' });
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return send(res, 500, { error: 'الخدمة غير مضبوطة. كلم المتجر.' });
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }
   if (!body || typeof body !== 'object') return send(res, 400, { error: 'طلب غير صالح' });
   const fn = body.fn, token = String(body.token || ''), payload = body.payload && typeof body.payload === 'object' ? body.payload : null;
-  if ((fn !== 'order' && fn !== 'wheel') || !payload || !token || token.length > 2048) return send(res, 400, { error: 'أكد إنك مش روبوت الأول.' });
+  if ((fn !== 'order' && fn !== 'wheel') || !payload || (TURNSTILE_SECRET && !token) || token.length > 2048) return send(res, 400, { error: 'أكد إنك مش روبوت الأول.' });
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || '';
-  try {
+  if (TURNSTILE_SECRET) try {
     const v = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ secret: TURNSTILE_SECRET, response: token, remoteip: ip }) });
     const vj = await v.json();
     if (!vj.success) return send(res, 403, { error: 'فشل التحقق. حدّث الصفحة وحاول تاني.' });
