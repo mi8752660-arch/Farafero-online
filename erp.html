@@ -163,16 +163,15 @@ td.nw,th{white-space:nowrap}
 }
 
 /* barcode labels */
-.lsheet{display:grid;grid-template-columns:repeat(3,50mm);gap:2mm;justify-content:start}
-.lsheet.s2{grid-template-columns:repeat(4,38mm)}
-.lbl{width:50mm;height:30mm;border:1px dashed #999;padding:1.2mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;background:#fff;color:#000;page-break-inside:avoid;break-inside:avoid}
-.lsheet.s2 .lbl{width:38mm;height:25mm;padding:.7mm}
+.lsheet{display:grid;gap:1mm;justify-content:center;align-content:start}
+.lbl{border:1px dashed #999;padding:1.2mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;background:#fff;color:#000;break-inside:avoid;page-break-inside:avoid}
 .lbl .ln{font-size:8pt;font-weight:700;text-align:center;line-height:1.15;max-height:2.4em;overflow:hidden;width:100%}
 .lbl .lpp{font-size:9pt;font-weight:700}
 .lbl .lb{width:100%;display:flex;justify-content:center;align-items:center;overflow:hidden}
 .lbl .lc{font-size:7.5pt;letter-spacing:.4px}
-.lsheet.s2 .ln{font-size:6.5pt}.lsheet.s2 .lpp{font-size:7pt}.lsheet.s2 .lc{font-size:6.5pt}
-@media print{.lbl{border:1px solid #ddd}@page{margin:6mm}}
+.lbl.s2{padding:.7mm}
+.lbl.s2 .ln{font-size:6.5pt}.lbl.s2 .lpp{font-size:7pt}.lbl.s2 .lc{font-size:6.5pt}
+@media print{body.printing #pr-area.labels{padding:0!important}.lbl{border:1px solid #ddd}}
 </style></head><body>
 <div id="root"></div>
 <script>
@@ -1336,26 +1335,32 @@ function c128(v){v=String(v==null?'':v).trim();if(!v)return '';const allD=/^[0-9
  else{codes=[104];for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);if(c<32||c>126)return '';codes.push(c-32);}}
  let sum=codes[0];for(let i=1;i<codes.length;i++)sum+=i*codes[i];codes.push(sum%103);codes.push(106);
  return codes.map(c=>C128[c]).join('');}
-function c128svg(v,h){const p=c128(v);if(!p)return '<div class="mut">'+T('No barcode','\u0644\u0627 \u064a\u0648\u062c\u062f \u0628\u0627\u0631\u0643\u0648\u062f')+'</div>';
+function c128svg(v,h,maxW){const p=c128(v);if(!p)return '<div class="mut">'+T('No barcode','\u0644\u0627 \u064a\u0648\u062c\u062f \u0628\u0627\u0631\u0643\u0648\u062f')+'</div>';
  const bh=h||11;let bars='';
  for(let i=0;i<p.length;){if(p[i]==='1'){let j=i;while(p[j]==='1')j++;bars+='<rect x="'+i+'" y="0" width="'+(j-i)+'" height="'+bh+'" fill="#000"/>';i=j;}else i++;}
- const w=(p.length*0.25).toFixed(2);
+ const mw=Math.min(0.34,((maxW||44.5))/p.length),w=(p.length*mw).toFixed(2);
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+p.length+' '+bh+'" width="'+w+'mm" height="'+bh+'mm" shape-rendering="crispEdges" style="display:block">'+bars+'</svg>';}
 function bcFind(v){const s=String(v||'').trim();if(!s)return null;
  return S.P.find(p=>(p.barcode||'')===s)||S.P.find(p=>String(p.code||'').trim().toLowerCase()===s.toLowerCase())||null;}
 function bcTaken(v,ex){const s=String(v||'').trim();if(!s)return false;const t=s.toLowerCase();return S.P.some(p=>(!ex||p.id!==ex)&&((p.barcode||'')===s||String(p.code||'').trim().toLowerCase()===t));}
+function fmL(n){const v=Math.round(N(n)*100)/100;return v.toLocaleString('en-US');}
 function labelSheet(p,qty0){if(!p)return;
+ const SZ={'50x30':{w:50,h:30,cols:3,rows:8},'38x25':{w:38,h:25,cols:4,rows:9}};
+ const cur=()=>(S.store&&S.store.currency)?S.store.currency:T('EGP','\u062c.\u0645');
  const m=modal('<div class="mh"><b>'+T('Barcode labels','\u0645\u0644\u0635\u0642\u0627\u062a \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f')+'</b><button class="x">\u00d7</button></div>'
- +'<div class="f2"><div><label>'+T('Copies','\u0639\u062f\u062f \u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a')+'</label><input id="lq" type="number" min="1" max="60" step="1" value="'+(qty0||1)+'"></div>'
+ +'<div class="f2"><div><label>'+T('Copies','\u0639\u062f\u062f \u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a')+'</label><input id="lq" type="number" min="1" max="60" step="1" value="24"></div>'
  +'<div><label>'+T('Label size','\u0645\u0642\u0627\u0633 \u0627\u0644\u0645\u0644\u0635\u0642')+'</label><select id="lk"><option value="50x30">50 \u00d7 30 mm</option><option value="38x25">38 \u00d7 25 mm</option></select></div></div>'
- +'<div class="mut" style="font-size:12px">'+T('Bars are drawn inside this page. No internet needed.','\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0628\u064a\u062a\u0648\u0644\u062f \u062c\u0648\u0647 \u0627\u0644\u0635\u0641\u062d\u0629 \u0628\u062f\u0648\u0646 \u0625\u0646\u062a\u0631\u0646\u062a.')+'</div>'
+ +'<div class="mut" style="font-size:12px">'+T('A full sheet by default. Bars are drawn inside this page, no internet needed.','\u0627\u0644\u0648\u0631\u0642\u0629 \u0628\u062a\u0645\u062a\u0644\u064a \u0644\u0648\u062d\u062f\u0647\u0627. \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0628\u064a\u062a\u0648\u0644\u062f \u062c\u0648\u0647 \u0627\u0644\u0635\u0641\u062d\u0629 \u0628\u062f\u0648\u0646 \u0625\u0646\u062a\u0631\u0646\u062a.')+'</div>'
  +'<div class="bar" style="margin-top:12px"><button class="btn" id="lp">'+T('Print','\u0637\u0628\u0627\u0639\u0629')+'</button></div>');
- $('#lp',m).onclick=()=>{const n=Math.max(1,Math.min(60,parseInt($('#lq',m).value||'1',10))),sz=$('#lk',m).value;
-  const one='<div class="lbl"><div class="ln">'+esc(p.name)+'</div><div class="lpp">'+fm(p.price)+'</div><div class="lb">'+c128svg(p.barcode||p.code)+'</div><div class="lc" dir="ltr">'+esc(p.barcode||p.code)+'</div></div>';
-  let h='<div class="lsheet'+(sz==='38x25'?' s2':'')+'">';for(let i=0;i<n;i++)h+=one;h+='</div>';
+ const fill=sz=>SZ[sz].cols*SZ[sz].rows;
+ $('#lq',m).value=fill($('#lk',m).value);
+ $('#lk',m).onchange=()=>{$('#lq',m).value=fill($('#lk',m).value)};
+ $('#lp',m).onclick=()=>{const sz=$('#lk',m).value,o=SZ[sz],n=Math.max(1,Math.min(60,parseInt($('#lq',m).value||'1',10)));
+  const one='<div class="lbl'+(sz==='38x25'?' s2':'')+'" style="width:'+o.w+'mm;height:'+o.h+'mm"><div class="ln">'+esc(p.name)+'</div><div class="lpp">'+fmL(p.price)+' '+cur()+'</div><div class="lb">'+c128svg(p.barcode||p.code,Math.min(11,o.h*0.36),o.w-2.6)+'</div><div class="lc" dir="ltr">'+esc(p.barcode||p.code)+'</div></div>';
+  let h='<div class="lsheet" style="grid-template-columns:repeat('+o.cols+','+o.w+'mm)">';for(let i=0;i<n;i++)h+=one;h+='</div>';
   let a=document.getElementById('pr-area');if(!a){a=document.createElement('div');a.id='pr-area';document.body.appendChild(a);}
-  a.innerHTML=h;document.body.classList.add('printing');
-  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500)},50);};}
+  a.className='labels';a.innerHTML=h;document.body.classList.add('printing');
+  setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('printing');a.className=''},500)},50);};}
 
 if(S.demo||sess())start();else loginView();
 
