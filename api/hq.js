@@ -11,28 +11,20 @@ const SB = process.env.SUPABASE_URL || 'https://yoscwsjdiqprmchbmxvl.supabase.co
 const KEY = process.env.SUPABASE_SERVICE_KEY;
 
 // The HQ File renders inside a per-revision iframe on *.instinctusercontent.com,
-// so allow that whole family plus the File host. The token is the real gate.
-function originAllowed(origin) {
-  if (!origin) return false;
-  if (origin === 'https://files.instinct.com') return true;
-  return /^https:\/\/[a-z0-9-]+\.instinctusercontent\.com$/.test(origin);
+// so the response is readable from any origin. That is safe here because the
+// token, not the origin, is what unlocks the data: without it the answer is 401.
+function cors(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'x-hq-token, content-type');
+  res.setHeader('Access-Control-Max-Age', '600');
 }
+
 const WINDOW_MS = 60 * 1000;
 const MAX_HITS = 30;
 const hits = new Map();
 
 let tokenCache = { token: '', at: 0 };
-
-function cors(req, res) {
-  const origin = req.headers.origin || '';
-  if (originAllowed(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'x-hq-token, content-type');
-    res.setHeader('Access-Control-Max-Age', '600');
-  }
-}
 
 function send(res, code, obj) {
   res.statusCode = code;
