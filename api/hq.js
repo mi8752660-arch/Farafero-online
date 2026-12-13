@@ -26,7 +26,10 @@ module.exports = async (req, res) => {
         const r = await fetch(url, {
             headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
         });
-        if (!r.ok) return send(res, 502, { error: 'read failed' });
+        if (!r.ok) {
+            const t = await r.text();
+            return send(res, 502, { error: 'read failed', up: r.status, why: String(t).slice(0, 300) });
+        }
         const rows = await r.json();
         const row = Array.isArray(rows) ? rows[0] : null;
         if (!row) return send(res, 200, { order: null });
@@ -45,6 +48,6 @@ module.exports = async (req, res) => {
             },
         });
     } catch (e) {
-        return send(res, 502, { error: 'read failed' });
+        return send(res, 502, { error: 'read failed', why: String(e && e.message ? e.message : e).slice(0, 300), key: KEY ? 'set' : 'missing' });
     }
 };
