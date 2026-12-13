@@ -10,7 +10,13 @@ const crypto = require('crypto');
 const SB = process.env.SUPABASE_URL || 'https://yoscwsjdiqprmchbmxvl.supabase.co';
 const KEY = process.env.SUPABASE_SERVICE_KEY;
 
-const ALLOWED_ORIGINS = ['https://files.instinct.com'];
+// The HQ File renders inside a per-revision iframe on *.instinctusercontent.com,
+// so allow that whole family plus the File host. The token is the real gate.
+function originAllowed(origin) {
+  if (!origin) return false;
+  if (origin === 'https://files.instinct.com') return true;
+  return /^https:\/\/[a-z0-9-]+\.instinctusercontent\.com$/.test(origin);
+}
 const WINDOW_MS = 60 * 1000;
 const MAX_HITS = 30;
 const hits = new Map();
@@ -19,7 +25,7 @@ let tokenCache = { token: '', at: 0 };
 
 function cors(req, res) {
   const origin = req.headers.origin || '';
-  if (ALLOWED_ORIGINS.indexOf(origin) !== -1) {
+  if (originAllowed(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
