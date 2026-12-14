@@ -114,29 +114,53 @@ function num(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+async function productRows() {
+  // Slim projection first: it returns only what the counts need, so a big
+  // catalogue cannot slow the call down. The full row is the fallback.
+  const tries = [
+    { mode: 'slim', path: '/rest/v1/products?select=id,cat:data->>category,st:data->>status,stock:data->>stock,inStock:data->>inStock&limit=2000' },
+    { mode: 'full', path: '/rest/v1/products?select=id,data&limit=2000' },
+  ];
+  const errs = [];
+  for (const t of tries) {
+    try {
+      const r = await fetch(sb(t.path), { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
+      if (!r.ok) {
+        let body = '';
+        try { body = String(await r.text()).slice(0, 140); } catch (e) {}
+        errs.push(t.mode + ' ' + r.status + ' ' + body);
+        continue;
+      }
+      const rows = await r.json();
+      if (!Array.isArray(rows)) { errs.push(t.mode + ' not-array'); continue; }
+      return { mode: t.mode, rows, errs };
+    } catch (e) {
+      errs.push(t.mode + ' ' + String((e && e.message) || e).slice(0, 140));
+    }
+  }
+  throw new Error(errs.join(' | ') || 'products read failed');
+}
+
 async function catalogue() {
   return cached('catalogue', 60 * 1000, async () => {
-    const r = await fetch(sb('/rest/v1/products?select=id,data&limit=2000'), {
-      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
-    });
-    if (!r.ok) throw new Error('products read failed');
-    const rows = await r.json();
-    const list = Array.isArray(rows) ? rows : [];
+    const got = await productRows();
     const cats = new Map();
     let active = 0;
     let outOfStock = 0;
-    for (const row of list) {
-      const d = row.data && typeof row.data === 'object' ? row.data : {};
-      if (String(d.status || 'active') === 'active') active += 1;
+    for (const row of got.rows) {
+      const d = got.mode === 'full' && row.data && typeof row.data === 'object' ? row.data : row;
+      const status = String((d.st !== undefined ? d.st : d.status) || 'active');
+      if (status === 'active') active += 1;
       const stock = num(d.stock);
-      if (d.inStock === false || (stock !== null && stock <= 0)) outOfStock += 1;
-      const key = String(d.category || '').trim() || 'other';
+      const inStock = d.inStock;
+      if (inStock === false || String(inStock) === 'false' || (stock !== null && stock <= 0)) outOfStock += 1;
+      const key = String((d.cat !== undefined ? d.cat : d.category) || '').trim() || 'other';
       cats.set(key, (cats.get(key) || 0) + 1);
     }
     const categories = Array.from(cats.entries())
       .map(([key, count]) => ({ key, count }))
       .sort((a, b) => b.count - a.count);
-    return { total: list.length, active, outOfStock, categories };
+    return { total: got.rows.length, active, outOfStock, categories };
   });
 }
 
@@ -269,8 +293,9 @@ module.exports = async (req, res) => {
   if (!expected) return send(res, 500, { error: 'not configured' });
   if (!sameToken(req.headers['x-hq-token'] || '', expected)) return send(res, 401, { error: 'unauthorized' });
 
-  const [cat, ord, sites, channels] = await Promise.all([
-    catalogue().catch(() => null),
+  const catOut = await catalogue().then((v) => ({ v })).catch((e) => ({ e: String((e && e.message) || e).slice(0, 300) }));
+  const cat = catOut.v || null;
+  const [ord, sites, channels] = await Promise.all([
     ordersBlock().catch(() => null),
     sitesBlock().catch(() => null),
     channelsBlock().catch(() => null),
@@ -282,6 +307,7 @@ module.exports = async (req, res) => {
     ok: true,
     at: new Date().toISOString(),
     catalogue: cat,
+    ...(catOut.e ? { _debug: { catalogue: catOut.e } } : {}),
     orders: ord,
     sites,
     channels,
