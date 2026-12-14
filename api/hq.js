@@ -318,6 +318,7 @@ async function channelsBlock() {
 }
 
 const ORG_MAX_CHARS = 200000;
+const ORG_HISTORY = 8;
 
 function cleanOrg(body) {
   let obj = body;
@@ -338,17 +339,34 @@ function cleanOrg(body) {
   return out;
 }
 
-async function readOrg() {
+// The saved board keeps its own history inside the same row, so a bad or
+// accidental write can be put back without a second table: data holds
+// { v, current, history: [{ at, org }] }, newest first, capped at ORG_HISTORY.
+function shapeOf(raw) {
+  const d = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const history = Array.isArray(d.history) ? d.history.filter((h) => h && typeof h === 'object').slice(0, ORG_HISTORY) : [];
+  let current = d.current && typeof d.current === 'object' ? d.current : null;
+  if (!current) {
+    // A board saved before the history existed sits at the top level.
+    const legacy = {};
+    for (const k of ['depts', 'people', 'tasks']) if (k in d) legacy[k] = d[k];
+    current = Object.keys(legacy).length ? legacy : {};
+  }
+  return { current, history };
+}
+
+async function readOrgRow() {
   const r = await fetch(sb('/rest/v1/hq_org?select=data,updated_at&id=eq.1&limit=1'), {
     headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
   });
   if (!r.ok) throw new Error('org read failed');
   const rows = await r.json();
   const row = Array.isArray(rows) ? rows[0] : null;
-  return { org: (row && row.data) || {}, updatedAt: (row && row.updated_at) || null };
+  const shaped = shapeOf(row && row.data);
+  return { ...shaped, updatedAt: (row && row.updated_at) || null };
 }
 
-async function writeOrg(org) {
+async function writeOrgData(payload) {
   const r = await fetch(sb('/rest/v1/hq_org?on_conflict=id'), {
     method: 'POST',
     headers: {
@@ -357,12 +375,29 @@ async function writeOrg(org) {
       'Content-Type': 'application/json',
       Prefer: 'resolution=merge-duplicates,return=representation',
     },
-    body: JSON.stringify([{ id: 1, data: org, updated_at: new Date().toISOString() }]),
+    body: JSON.stringify([{ id: 1, data: payload, updated_at: new Date().toISOString() }]),
   });
   if (!r.ok) throw new Error('org write failed ' + r.status);
-  const rows = await r.json();
-  const row = Array.isArray(rows) ? rows[0] : null;
-  return { org: (row && row.data) || org, updatedAt: (row && row.updated_at) || null };
+  return true;
+}
+
+async function saveOrg(org) {
+  const before = await readOrgRow();
+  const prev = before.current && Object.keys(before.current).length ? before.current : null;
+  const history = (prev ? [{ at: new Date().toISOString(), org: prev }] : []).concat(before.history).slice(0, ORG_HISTORY);
+  await writeOrgData({ v: 1, current: org, history });
+  return { org, updatedAt: new Date().toISOString(), history };
+}
+
+// Writes to the board are limited per address so a loop cannot churn the row.
+const orgHits = new Map();
+function orgWriteLimited(ip) {
+  const now = Date.now();
+  if (orgHits.size > 2000) orgHits.clear();
+  const rec = orgHits.get(ip);
+  if (!rec || now - rec.start > WINDOW_MS) { orgHits.set(ip, { start: now, n: 1 }); return false; }
+  rec.n += 1;
+  return rec.n > 12;
 }
 
 module.exports = async (req, res) => {
@@ -384,19 +419,50 @@ module.exports = async (req, res) => {
   if (!sameToken(req.headers['x-hq-token'] || '', expected)) return send(res, 401, { error: 'unauthorized' });
 
   if (isOrg) {
+    const ip = clientIp(req);
     if (req.method === 'GET') {
       try {
-        const got = await readOrg();
-        return send(res, 200, { ok: true, at: new Date().toISOString(), org: got.org, updatedAt: got.updatedAt });
+        const got = await readOrgRow();
+        const wantHistory = String((req.query && req.query.history) || '');
+        if (wantHistory === '1' || wantHistory === 'list') {
+          return send(res, 200, {
+            ok: true,
+            at: new Date().toISOString(),
+            org: got.current,
+            updatedAt: got.updatedAt,
+            versions: got.history.map((h, i) => ({ index: i, at: h.at })),
+          });
+        }
+        if (wantHistory !== '') {
+          const i = Number(wantHistory);
+          const h = Number.isInteger(i) && i >= 0 && i < got.history.length ? got.history[i] : null;
+          if (!h) return send(res, 404, { error: 'no such version' });
+          return send(res, 200, { ok: true, at: new Date().toISOString(), org: h.org, versionAt: h.at, index: i });
+        }
+        return send(res, 200, { ok: true, at: new Date().toISOString(), org: got.current, updatedAt: got.updatedAt });
       } catch (e) {
         return send(res, 502, { error: 'read failed' });
+      }
+    }
+    if (orgWriteLimited(ip)) return send(res, 429, { error: 'too many writes' });
+    const restore = String((req.query && req.query.restore) || '');
+    if (restore !== '') {
+      try {
+        const got = await readOrgRow();
+        const i = Number(restore);
+        const h = Number.isInteger(i) && i >= 0 && i < got.history.length ? got.history[i] : null;
+        if (!h) return send(res, 404, { error: 'no such version' });
+        const saved = await saveOrg(h.org);
+        return send(res, 200, { ok: true, at: new Date().toISOString(), restored: i, org: saved.org });
+      } catch (e) {
+        return send(res, 502, { error: 'write failed' });
       }
     }
     const org = cleanOrg(req.body);
     if (!org) return send(res, 400, { error: 'bad org' });
     try {
-      const saved = await writeOrg(org);
-      return send(res, 200, { ok: true, at: new Date().toISOString(), org: saved.org, updatedAt: saved.updatedAt });
+      const saved = await saveOrg(org);
+      return send(res, 200, { ok: true, at: new Date().toISOString(), org: saved.org, versions: saved.history.map((h, idx) => ({ index: idx, at: h.at })) });
     } catch (e) {
       return send(res, 502, { error: 'write failed' });
     }
