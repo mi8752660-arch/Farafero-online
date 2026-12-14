@@ -115,7 +115,13 @@ async function expectedToken() {
 }
 
 function num(v) {
-  const n = Number(v);
+  // PostgREST hands back JSON null for a column that was never filled in.
+  // Number(null) is 0, which would read as "every product is sold out", so
+  // an unrecorded value has to stay null here.
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  if (s === '' || s === 'null' || s === 'undefined') return null;
+  const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }
 
@@ -155,20 +161,32 @@ async function catalogue() {
     const cats = new Map();
     let active = 0;
     let outOfStock = 0;
+    let stockRecorded = 0;
     for (const row of got.rows) {
       const d = got.mode === 'full' && row.data && typeof row.data === 'object' ? row.data : row;
       const status = String((d.st !== undefined ? d.st : d.status) || 'active');
       if (status === 'active') active += 1;
       const stock = num(d.stock);
       const inStock = d.inStock;
-      if (inStock === false || String(inStock) === 'false' || (stock !== null && stock <= 0)) outOfStock += 1;
+      const flagOff = inStock === false || String(inStock) === 'false';
+      if (stock !== null) stockRecorded += 1;
+      if (flagOff || (stock !== null && stock <= 0)) outOfStock += 1;
       const key = String((d.cat !== undefined ? d.cat : d.category) || '').trim() || 'other';
       cats.set(key, (cats.get(key) || 0) + 1);
     }
     const categories = Array.from(cats.entries())
       .map(([key, count]) => ({ key, count }))
       .sort((a, b) => b.count - a.count);
-    return { total: got.rows.length, active, outOfStock, categories };
+    // stockTracked false means the catalogue carries no quantities at all, so
+    // "sold out" would be a claim about the data that the data does not make.
+    return {
+      total: got.rows.length,
+      active,
+      outOfStock: stockRecorded === 0 ? 0 : outOfStock,
+      stockTracked: stockRecorded > 0,
+      stockRecorded,
+      categories,
+    };
   });
 }
 
