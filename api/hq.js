@@ -1,36 +1,42 @@
 // Vercel serverless function: /api/hq
-// Read-only, GET only, and token-gated: the caller sends the per-deployment
-// token in the x-hq-token header. The token lives in public.hq_access, which
-// only the service key can read. Without a matching token this answers 401 and
-// never touches the orders table.
+// One read-only call that serves everything the HQ File needs, so the page
+// never reaches a third-party origin from the browser (that is what failed
+// with "Failed to fetch" on his phone).
 //
-// One call serves everything the HQ page needs, so the page never has to reach
-// a third-party origin from the browser (that is what failed with "Failed to
-// fetch" on his phone):
-//   catalogue  — how many products, how many live, per-category counts
-//   orders     — how many orders, plus the newest one (number, status, items,
-//                total, time). No customer name, phone or address, ever.
-//   probes     — is the store, the ERP and opsbook answering, and how fast
-//   feed       — the newest videos of the two channels
+// GET only. Token-gated: the caller sends the per-deployment token in the
+// x-hq-token header. The token lives in public.hq_access, which only the
+// service key can read. Without a matching token this answers 401 and never
+// touches the orders table.
 //
-// No write path exists in this file. Nothing here changes the store.
+// Shape (fixed; the HQ reader depends on these names):
+// {
+//   at, catalogue:{total,active,outOfStock,categories:[{key,count}]},
+//   orders:{count,last:{number,status,at,total,items:[{name,qty}]}},
+//   sites:[{name,url,up}],
+//   channels:{samir:[{id,title,link,at}], kids:[...]}
+// }
+// The newest order carries no customer name, phone or address: number, status,
+// item names and quantities, total, time. One row, never a history.
+// A block that fails comes back null instead of failing the whole call.
 const crypto = require('crypto');
 
 const SB = process.env.SUPABASE_URL || 'https://yoscwsjdiqprmchbmxvl.supabase.co';
 const KEY = process.env.SUPABASE_SERVICE_KEY;
 
-const STORE_URL = 'https://farafero-online.vercel.app/';
-const ERP_URL = 'https://farafero-online.vercel.app/erp.html';
-const OPSBOOK_URL = 'https://opsbook-erp-ten.vercel.app/';
-
-const CHANNELS = [
-  { key: 'samir', name: '\u064A\u0648\u0645\u064A\u0627\u062A \u0633\u0645\u064A\u0631 \u0648\u0641\u062A\u0648\u062D', id: 'UClq_W3Ps-yRs0GSm6rUyBgQ' },
-  { key: 'kids', name: '\u0628\u0646\u062F\u0642 \u0648\u062A\u0648\u062A\u0629', id: 'UCNMJcL1N183kl9SeqigWVOA' },
+const SITES = [
+  { name: '\u0645\u062a\u062c\u0631 \u0641\u0631\u0641\u064a\u0631\u0648', url: 'https://farafero-online.vercel.app/' },
+  { name: '\u0644\u0648\u062d\u0629 \u0625\u062f\u0627\u0631\u0629 \u0641\u0631\u0641\u064a\u0631\u0648', url: 'https://farafero-online.vercel.app/erp.html' },
+  { name: 'opsbook', url: 'https://opsbook-erp-ten.vercel.app/' },
 ];
 
+const CHANNELS = {
+  samir: { id: 'UClq_W3Ps-yRs0GSm6rUyBgQ' },
+  kids: { id: 'UCNMJcL1N183kl9SeqigWVOA' },
+};
+
 // The HQ File renders inside a per-revision iframe on *.instinctusercontent.com,
-// so the response is readable from any origin. That is safe here because the
-// token, not the origin, is what unlocks the data: without it the answer is 401.
+// sandboxed to an opaque origin, so the answer must be readable from any origin.
+// That is safe here because the token, not the origin, is what unlocks the data.
 function cors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -43,6 +49,7 @@ const MAX_HITS = 60;
 const hits = new Map();
 
 let tokenCache = { token: '', at: 0 };
+const cache = new Map();
 
 function send(res, code, obj) {
   res.statusCode = code;
@@ -79,6 +86,17 @@ function sb(path) {
   return SB.replace(/\/+$/, '') + path;
 }
 
+// Best-effort cache: the page may poll, and the site probes and the channel
+// feeds do not need to be re-fetched on every call.
+async function cached(name, ttlMs, fn) {
+  const hit = cache.get(name);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value;
+  const value = await fn();
+  if (cache.size > 40) cache.clear();
+  cache.set(name, { at: Date.now(), value });
+  return value;
+}
+
 async function expectedToken() {
   if (tokenCache.token && Date.now() - tokenCache.at < 5 * 60 * 1000) return tokenCache.token;
   const r = await fetch(sb('/rest/v1/hq_access?select=token&id=eq.1&limit=1'), {
@@ -96,66 +114,73 @@ function num(v) {
   return Number.isFinite(n) ? n : null;
 }
 
-async function latestOrder() {
-  const r = await fetch(sb('/rest/v1/orders?select=id,created_at,status,data&order=created_at.desc&limit=1'), {
-    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
-  });
-  if (!r.ok) throw new Error('orders read failed');
-  const rows = await r.json();
-  const row = Array.isArray(rows) ? rows[0] : null;
-  if (!row) return null;
-  const d = row.data && typeof row.data === 'object' ? row.data : {};
-  const items = (Array.isArray(d.items) ? d.items : []).slice(0, 12).map((it) => ({
-    name: String((it && it.name) || '').slice(0, 90),
-    qty: Number((it && it.quantity) || 1) || 1,
-  }));
-  return {
-    number: String(row.id || ''),
-    status: String(row.status || d.status || ''),
-    at: String(row.created_at || ''),
-    total: Number(d.total) || 0,
-    items,
-  };
-}
-
-async function orderCount() {
-  const r = await fetch(sb('/rest/v1/orders?select=id'), {
-    headers: {
-      apikey: KEY,
-      Authorization: 'Bearer ' + KEY,
-      Prefer: 'count=exact',
-      Range: '0-0',
-      'Range-Unit': 'items',
-    },
-  });
-  const cr = String(r.headers.get('content-range') || '');
-  const total = Number(cr.split('/')[1]);
-  return Number.isFinite(total) ? total : null;
-}
-
 async function catalogue() {
-  const r = await fetch(sb('/rest/v1/products?select=id,data&limit=2000'), {
-    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
+  return cached('catalogue', 60 * 1000, async () => {
+    const r = await fetch(sb('/rest/v1/products?select=id,data&limit=2000'), {
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
+    });
+    if (!r.ok) throw new Error('products read failed');
+    const rows = await r.json();
+    const list = Array.isArray(rows) ? rows : [];
+    const cats = new Map();
+    let active = 0;
+    let outOfStock = 0;
+    for (const row of list) {
+      const d = row.data && typeof row.data === 'object' ? row.data : {};
+      if (String(d.status || 'active') === 'active') active += 1;
+      const stock = num(d.stock);
+      if (d.inStock === false || (stock !== null && stock <= 0)) outOfStock += 1;
+      const key = String(d.category || '').trim() || 'other';
+      cats.set(key, (cats.get(key) || 0) + 1);
+    }
+    const categories = Array.from(cats.entries())
+      .map(([key, count]) => ({ key, count }))
+      .sort((a, b) => b.count - a.count);
+    return { total: list.length, active, outOfStock, categories };
   });
-  if (!r.ok) throw new Error('products read failed');
-  const rows = await r.json();
-  const list = Array.isArray(rows) ? rows : [];
-  const cats = new Map();
-  let active = 0;
-  let outOfStock = 0;
-  for (const row of list) {
-    const d = row.data && typeof row.data === 'object' ? row.data : {};
-    const status = String(d.status || 'active');
-    if (status === 'active') active += 1;
-    const stock = num(d.stock);
-    if (d.inStock === false || (stock !== null && stock <= 0)) outOfStock += 1;
-    const cat = String(d.category || '').trim() || 'other';
-    cats.set(cat, (cats.get(cat) || 0) + 1);
-  }
-  const categories = Array.from(cats.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
-  return { total: list.length, active, outOfStock, categories };
+}
+
+async function ordersBlock() {
+  return cached('orders', 20 * 1000, async () => {
+    const [countRes, lastRes] = await Promise.all([
+      fetch(sb('/rest/v1/orders?select=id'), {
+        headers: {
+          apikey: KEY,
+          Authorization: 'Bearer ' + KEY,
+          Prefer: 'count=exact',
+          Range: '0-0',
+          'Range-Unit': 'items',
+        },
+      }),
+      fetch(sb('/rest/v1/orders?select=id,created_at,status,data&order=created_at.desc&limit=1'), {
+        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
+      }),
+    ]);
+    let count = null;
+    if (countRes.ok) {
+      const total = Number(String(countRes.headers.get('content-range') || '').split('/')[1]);
+      if (Number.isFinite(total)) count = total;
+    }
+    let last = null;
+    if (lastRes.ok) {
+      const rows = await lastRes.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (row) {
+        const d = row.data && typeof row.data === 'object' ? row.data : {};
+        last = {
+          number: String(row.id || ''),
+          status: String(row.status || d.status || ''),
+          at: String(row.created_at || ''),
+          total: Number(d.total) || 0,
+          items: (Array.isArray(d.items) ? d.items : []).slice(0, 12).map((it) => ({
+            name: String((it && it.name) || '').slice(0, 90),
+            qty: Number((it && it.quantity) || 1) || 1,
+          })),
+        };
+      }
+    }
+    return { count, last };
+  });
 }
 
 async function probe(url) {
@@ -164,50 +189,68 @@ async function probe(url) {
   const timer = setTimeout(() => ctrl.abort(), 7000);
   try {
     const r = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'user-agent': 'farafero-hq/1' } });
-    return { ok: r.ok, status: r.status, ms: Date.now() - started };
+    return { up: r.ok, status: r.status, ms: Date.now() - started };
   } catch (e) {
-    return { ok: false, status: 0, ms: Date.now() - started };
+    return { up: false, status: 0, ms: Date.now() - started };
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function sitesBlock() {
+  return cached('sites', 45 * 1000, async () => {
+    const rows = await Promise.all(SITES.map(async (s) => {
+      const p = await probe(s.url);
+      return { name: s.name, url: s.url, up: p.up, status: p.status, ms: p.ms };
+    }));
+    return rows;
+  });
+}
+
+function decodeXml(s) {
+  return String(s)
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
 function parseFeed(xml) {
   const out = [];
-  const entries = String(xml).split('<entry>').slice(1);
-  for (const raw of entries) {
+  for (const raw of String(xml).split('<entry>').slice(1)) {
     const id = /<yt:videoId>([^<]+)<\/yt:videoId>/.exec(raw);
+    if (!id) continue;
     const title = /<title>([^<]*)<\/title>/.exec(raw);
     const published = /<published>([^<]+)<\/published>/.exec(raw);
-    if (!id) continue;
     out.push({
       id: id[1],
-      title: title ? title[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>') : '',
-      published: published ? published[1] : '',
-      url: 'https://youtube.com/shorts/' + id[1],
+      title: title ? decodeXml(title[1]) : '',
+      link: 'https://youtube.com/shorts/' + id[1],
+      at: published ? published[1] : '',
     });
     if (out.length >= 5) break;
   }
   return out;
 }
 
-async function feed() {
-  const rows = await Promise.all(
-    CHANNELS.map(async (ch) => {
+async function channelsBlock() {
+  return cached('channels', 120 * 1000, async () => {
+    const out = {};
+    await Promise.all(Object.keys(CHANNELS).map(async (k) => {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 7000);
       try {
-        const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + ch.id, { signal: ctrl.signal });
-        if (!r.ok) return { key: ch.key, name: ch.name, ok: false, videos: [] };
-        return { key: ch.key, name: ch.name, ok: true, videos: parseFeed(await r.text()) };
+        const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNELS[k].id, { signal: ctrl.signal });
+        out[k] = r.ok ? parseFeed(await r.text()) : null;
       } catch (e) {
-        return { key: ch.key, name: ch.name, ok: false, videos: [] };
+        out[k] = null;
       } finally {
         clearTimeout(timer);
       }
-    })
-  );
-  return rows;
+    }));
+    return out;
+  });
 }
 
 module.exports = async (req, res) => {
@@ -226,33 +269,34 @@ module.exports = async (req, res) => {
   if (!expected) return send(res, 500, { error: 'not configured' });
   if (!sameToken(req.headers['x-hq-token'] || '', expected)) return send(res, 401, { error: 'unauthorized' });
 
-  // Everything below is a read. A failing block degrades to null, never a 500,
-  // so one slow third party cannot blank the whole page.
-  const want = String(req.query && req.query.part ? req.query.part : 'all');
-  const wantAll = want === 'all';
-
-  const [cat, order, count, storeP, erpP, opsP, feeds] = await Promise.all([
-    wantAll || want === 'catalogue' ? catalogue().catch(() => null) : Promise.resolve(undefined),
-    wantAll || want === 'orders' ? latestOrder().catch(() => null) : Promise.resolve(undefined),
-    wantAll || want === 'orders' ? orderCount().catch(() => null) : Promise.resolve(undefined),
-    wantAll || want === 'probes' ? probe(STORE_URL) : Promise.resolve(undefined),
-    wantAll || want === 'probes' ? probe(ERP_URL) : Promise.resolve(undefined),
-    wantAll || want === 'probes' ? probe(OPSBOOK_URL) : Promise.resolve(undefined),
-    wantAll || want === 'feed' ? feed() : Promise.resolve(undefined),
+  const [cat, ord, sites, channels] = await Promise.all([
+    catalogue().catch(() => null),
+    ordersBlock().catch(() => null),
+    sitesBlock().catch(() => null),
+    channelsBlock().catch(() => null),
   ]);
 
-  const body = { ok: true, at: new Date().toISOString() };
+  const last = ord && ord.last ? ord.last : null;
 
-  if (cat !== undefined) body.catalogue = cat;
-  if (order !== undefined || count !== undefined) {
-    // `order` stays at the top level: the HQ page already reads it there.
-    body.order = order || null;
-    body.orders = { count: count === undefined ? null : count, latest: order || null };
-  }
-  if (storeP !== undefined) {
-    body.probes = { store: storeP, erp: erpP, opsbook: opsP };
-  }
-  if (feeds !== undefined) body.feed = feeds;
-
-  return send(res, 200, body);
+  return send(res, 200, {
+    ok: true,
+    at: new Date().toISOString(),
+    catalogue: cat,
+    orders: ord,
+    sites,
+    channels,
+    // Aliases kept from the first version of this endpoint, so an older reader
+    // does not break: order = newest order, probes = site list keyed by role,
+    // feed = channels as an array.
+    order: last,
+    probes: sites
+      ? { store: { ok: sites[0].up, status: sites[0].status, ms: sites[0].ms },
+          erp: { ok: sites[1].up, status: sites[1].status, ms: sites[1].ms },
+          opsbook: { ok: sites[2].up, status: sites[2].status, ms: sites[2].ms } }
+      : null,
+    feed: channels
+      ? [{ key: 'samir', name: '\u064A\u0648\u0645\u064A\u0627\u062A \u0633\u0645\u064A\u0631 \u0648\u0641\u062A\u0648\u062D', ok: !!channels.samir, videos: channels.samir || [] },
+         { key: 'kids', name: '\u0628\u0646\u062F\u0642 \u0648\u062A\u0648\u062A\u0629', ok: !!channels.kids, videos: channels.kids || [] }]
+      : null,
+  });
 };
