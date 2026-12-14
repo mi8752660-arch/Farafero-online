@@ -22,6 +22,11 @@ const crypto = require('crypto');
 
 const SB = process.env.SUPABASE_URL || 'https://yoscwsjdiqprmchbmxvl.supabase.co';
 const KEY = process.env.SUPABASE_SERVICE_KEY;
+// The catalogue is public data: it is what the store itself shows every
+// visitor, and this publishable key already ships inside the store page. The
+// service key is read-only (service_ro) and holds no SELECT on public.products,
+// so the catalogue read uses the public key and needs no new database grant.
+const PUB = process.env.SUPABASE_ANON_KEY || 'sb_publishable_uPrm5l6Yw9U6nBiWQPWi7g_Ip634cKd';
 
 const SITES = [
   { name: '\u0645\u062a\u062c\u0631 \u0641\u0631\u0641\u064a\u0631\u0648', url: 'https://farafero-online.vercel.app/' },
@@ -117,14 +122,17 @@ function num(v) {
 async function productRows() {
   // Slim projection first: it returns only what the counts need, so a big
   // catalogue cannot slow the call down. The full row is the fallback.
+  const slim = '/rest/v1/products?select=id,cat:data->>category,st:data->>status,stock:data->>stock,inStock:data->>inStock&limit=2000';
   const tries = [
-    { mode: 'slim', path: '/rest/v1/products?select=id,cat:data->>category,st:data->>status,stock:data->>stock,inStock:data->>inStock&limit=2000' },
-    { mode: 'full', path: '/rest/v1/products?select=id,data&limit=2000' },
+    { mode: 'slim', path: slim, key: PUB },
+    { mode: 'slim', path: slim, key: KEY },
+    { mode: 'full', path: '/rest/v1/products?select=id,data&limit=2000', key: KEY },
   ];
   const errs = [];
   for (const t of tries) {
     try {
-      const r = await fetch(sb(t.path), { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
+      const k = t.key || KEY;
+      const r = await fetch(sb(t.path), { headers: { apikey: k, Authorization: 'Bearer ' + k } });
       if (!r.ok) {
         let body = '';
         try { body = String(await r.text()).slice(0, 140); } catch (e) {}
