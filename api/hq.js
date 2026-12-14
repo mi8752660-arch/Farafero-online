@@ -44,7 +44,7 @@ const CHANNELS = {
 // That is safe here because the token, not the origin, is what unlocks the data.
 function cors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'x-hq-token, content-type');
   res.setHeader('Access-Control-Max-Age', '600');
 }
@@ -131,7 +131,7 @@ async function productRows() {
   // stock is its own integer column on public.products (the ERP reads and
   // writes it there), not a key inside data. Reading data->>stock returned
   // null for every row and made the whole catalogue look sold out.
-  const slim = '/rest/v1/products?select=id,cat:data->>category,st:data->>status,stock,inStock:data->>inStock&limit=2000';
+  const slim = '/rest/v1/products?select=id,nm:data->>name,cat:data->>category,st:data->>status,stock,inStock:data->>inStock&limit=2000';
   const tries = [
     { mode: 'slim', path: slim, key: PUB },
     { mode: 'slim', path: slim, key: KEY },
@@ -166,6 +166,7 @@ async function catalogue() {
     let outOfStock = 0;
     let lowStock = 0;
     let stockRecorded = 0;
+    const lowStockItems = [];
     for (const row of got.rows) {
       const d = got.mode === 'full' && row.data && typeof row.data === 'object' ? row.data : row;
       const stockValue = row.stock !== undefined && row.stock !== null ? row.stock : (got.mode === 'full' ? d.stock : undefined);
@@ -177,7 +178,11 @@ async function catalogue() {
       if (stock !== null) stockRecorded += 1;
       if (flagOff || (stock !== null && stock <= 0)) outOfStock += 1;
       // 5 or fewer is the ERP's own red line for the low-stock alert.
-      if (stock !== null && stock > 0 && stock <= 5) lowStock += 1;
+      if (stock !== null && stock > 0 && stock <= 5) {
+        lowStock += 1;
+        const nm = (d.nm !== undefined ? d.nm : d.name) || '';
+        lowStockItems.push({ name: String(nm).slice(0, 90), qty: stock });
+      }
       const key = String((d.cat !== undefined ? d.cat : d.category) || '').trim() || 'other';
       cats.set(key, (cats.get(key) || 0) + 1);
     }
@@ -191,6 +196,7 @@ async function catalogue() {
       active,
       outOfStock: stockRecorded === 0 ? 0 : outOfStock,
       lowStock: stockRecorded === 0 ? 0 : lowStock,
+      lowStockItems: lowStockItems.sort((a, b) => a.qty - b.qty || a.name.localeCompare(b.name)),
       stockTracked: stockRecorded > 0,
       stockRecorded,
       categories,
@@ -311,10 +317,60 @@ async function channelsBlock() {
   });
 }
 
+const ORG_MAX_CHARS = 200000;
+
+function cleanOrg(body) {
+  let obj = body;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj); } catch (e) { return null; }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const out = {};
+  for (const k of ['depts', 'people', 'tasks']) {
+    if (!(k in obj)) continue;
+    const v = obj[k];
+    if (v === null) { out[k] = null; continue; }
+    if (Array.isArray(v)) { out[k] = v.slice(0, 400); continue; }
+    if (typeof v === 'object') { out[k] = v; continue; }
+    return null;
+  }
+  if (JSON.stringify(out).length > ORG_MAX_CHARS) return null;
+  return out;
+}
+
+async function readOrg() {
+  const r = await fetch(sb('/rest/v1/hq_org?select=data,updated_at&id=eq.1&limit=1'), {
+    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
+  });
+  if (!r.ok) throw new Error('org read failed');
+  const rows = await r.json();
+  const row = Array.isArray(rows) ? rows[0] : null;
+  return { org: (row && row.data) || {}, updatedAt: (row && row.updated_at) || null };
+}
+
+async function writeOrg(org) {
+  const r = await fetch(sb('/rest/v1/hq_org?on_conflict=id'), {
+    method: 'POST',
+    headers: {
+      apikey: KEY,
+      Authorization: 'Bearer ' + KEY,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=representation',
+    },
+    body: JSON.stringify([{ id: 1, data: org, updated_at: new Date().toISOString() }]),
+  });
+  if (!r.ok) throw new Error('org write failed ' + r.status);
+  const rows = await r.json();
+  const row = Array.isArray(rows) ? rows[0] : null;
+  return { org: (row && row.data) || org, updatedAt: (row && row.updated_at) || null };
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return send(res, 204, {});
-  if (req.method !== 'GET') return send(res, 405, { error: 'method' });
+  const isOrg = String((req.query && req.query.org) || '') !== '' || /\/api\/hq\/org\/?$/.test(String(req.url || ''));
+  if (!isOrg && req.method !== 'GET') return send(res, 405, { error: 'method' });
+  if (isOrg && req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { error: 'method' });
   if (rateLimited(clientIp(req))) return send(res, 429, { error: 'too many requests' });
   if (!KEY) return send(res, 500, { error: 'not configured' });
 
@@ -326,6 +382,25 @@ module.exports = async (req, res) => {
   }
   if (!expected) return send(res, 500, { error: 'not configured' });
   if (!sameToken(req.headers['x-hq-token'] || '', expected)) return send(res, 401, { error: 'unauthorized' });
+
+  if (isOrg) {
+    if (req.method === 'GET') {
+      try {
+        const got = await readOrg();
+        return send(res, 200, { ok: true, at: new Date().toISOString(), org: got.org, updatedAt: got.updatedAt });
+      } catch (e) {
+        return send(res, 502, { error: 'read failed' });
+      }
+    }
+    const org = cleanOrg(req.body);
+    if (!org) return send(res, 400, { error: 'bad org' });
+    try {
+      const saved = await writeOrg(org);
+      return send(res, 200, { ok: true, at: new Date().toISOString(), org: saved.org, updatedAt: saved.updatedAt });
+    } catch (e) {
+      return send(res, 502, { error: 'write failed' });
+    }
+  }
 
   const catOut = await catalogue().then((v) => ({ v })).catch((e) => ({ e: String((e && e.message) || e).slice(0, 300) }));
   const cat = catOut.v || null;
