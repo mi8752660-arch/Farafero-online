@@ -128,11 +128,14 @@ function num(v) {
 async function productRows() {
   // Slim projection first: it returns only what the counts need, so a big
   // catalogue cannot slow the call down. The full row is the fallback.
-  const slim = '/rest/v1/products?select=id,cat:data->>category,st:data->>status,stock:data->>stock,inStock:data->>inStock&limit=2000';
+  // stock is its own integer column on public.products (the ERP reads and
+  // writes it there), not a key inside data. Reading data->>stock returned
+  // null for every row and made the whole catalogue look sold out.
+  const slim = '/rest/v1/products?select=id,cat:data->>category,st:data->>status,stock,inStock:data->>inStock&limit=2000';
   const tries = [
     { mode: 'slim', path: slim, key: PUB },
     { mode: 'slim', path: slim, key: KEY },
-    { mode: 'full', path: '/rest/v1/products?select=id,data&limit=2000', key: KEY },
+    { mode: 'full', path: '/rest/v1/products?select=id,data,stock&limit=2000', key: KEY },
   ];
   const errs = [];
   for (const t of tries) {
@@ -161,16 +164,20 @@ async function catalogue() {
     const cats = new Map();
     let active = 0;
     let outOfStock = 0;
+    let lowStock = 0;
     let stockRecorded = 0;
     for (const row of got.rows) {
       const d = got.mode === 'full' && row.data && typeof row.data === 'object' ? row.data : row;
+      const stockValue = row.stock !== undefined && row.stock !== null ? row.stock : (got.mode === 'full' ? d.stock : undefined);
       const status = String((d.st !== undefined ? d.st : d.status) || 'active');
       if (status === 'active') active += 1;
-      const stock = num(d.stock);
+      const stock = num(stockValue);
       const inStock = d.inStock;
       const flagOff = inStock === false || String(inStock) === 'false';
       if (stock !== null) stockRecorded += 1;
       if (flagOff || (stock !== null && stock <= 0)) outOfStock += 1;
+      // 5 or fewer is the ERP's own red line for the low-stock alert.
+      if (stock !== null && stock > 0 && stock <= 5) lowStock += 1;
       const key = String((d.cat !== undefined ? d.cat : d.category) || '').trim() || 'other';
       cats.set(key, (cats.get(key) || 0) + 1);
     }
@@ -183,6 +190,7 @@ async function catalogue() {
       total: got.rows.length,
       active,
       outOfStock: stockRecorded === 0 ? 0 : outOfStock,
+      lowStock: stockRecorded === 0 ? 0 : lowStock,
       stockTracked: stockRecorded > 0,
       stockRecorded,
       categories,
