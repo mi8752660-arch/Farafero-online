@@ -277,10 +277,10 @@ const A0=async(p,o={})=>{try{return await raw(p,Object.assign({token:await tok()
 const A=async(p,o={})=>{const r=await A0(p,o);try{audAuto(p,o)}catch(e){}return r};
 const RPC=async(f,a)=>A('/rest/v1/rpc/'+f,{method:'POST',body:a});
 /* activity log: the database records who (from the login), the app sends what */
-const audLog=(action,ref,detail)=>{if(S.demo||S._audOff||!sess())return;if(!['login','logout','stock','invoice','purchase','po','reset'].includes(action))return;return A0('/rest/v1/rpc/admin_log',{method:'POST',body:{p_action:String(action).slice(0,40),p_ref:String(ref==null?'':ref).slice(0,120),p_detail:String(detail==null?'':detail).slice(0,500)}}).catch(e=>{if(e&&(e.status===404||/admin_log/i.test(e.message||'')))S._audOff=1})};
+const audLog=(action,ref,detail)=>{if(S.demo||S._audOff||!sess())return;if(!['login','logout','reset','order','order_status','payment','order_delete','stock','stock_set','invoice','sale','purchase','po','cost','product','product_edit','team','customer','count','record','expense','hr','supplier','settings','promo','password','attendance'].includes(action))return;return A0('/rest/v1/rpc/admin_log',{method:'POST',body:{p_action:String(action).slice(0,40),p_ref:String(ref==null?'':ref).slice(0,120),p_detail:String(detail==null?'':detail).slice(0,500)}}).catch(e=>{if(e&&(e.status===404||/admin_log/i.test(e.message||'')))S._audOff=1})};
 const audPick=d=>{if(!d||typeof d!=='object')return'';const b=[];['name','nameEn','title','category','supplier','code','customerName','no'].forEach(k=>{if(d[k]!=null&&d[k]!==''&&b.length<3)b.push(String(d[k]))});['amount','price','total','salary','cost'].forEach(k=>{if(d[k]!=null&&d[k]!==''&&b.length<5)b.push(k+' '+d[k])});return b.join(', ')};
 const KMAP={expense:'expense',hidecust:'customer',attendance:'hr',employee:'hr',supplier:'supplier',purchase:'purchase',invoice:'invoice',stockmove:'stock'};
-const audRec=(kind,verb,data)=>{if(kind==='invoice'&&verb==='Edited')return;const hc=kind==='attendance'&&data&&data.hidecust;audLog(hc?'customer':(KMAP[kind]||'record'),hc?(data.phone||data.key):(data&&(data.name||data.no||data.id)||''),(hc?'Deleted customer from list: '+(data.name||'')+' ':verb+' '+kind+': ')+audPick(data))};
+const audRec=(kind,verb,data)=>{if(kind==='invoice'&&verb==='Edited')return;if(kind==='count'){const L=(data&&data.lines)||[];return audLog('count','',String((data&&data.counted)||0)+'|'+String((data&&data.total)||0)+'|'+String(L.filter(l=>Number(l.diff)!==0).length))}if(kind==='attendance'&&!(data&&data.hidecust)){const emp=((S.R&&S.R.employee)||[]).find(x=>String(x.id)===String((data||{}).empId));const nm=emp?((emp.data||{}).name||(emp.data||{}).n||''):'';return audLog('attendance',String(((data||{}).empId)||''),'Added attendance: '+nm)}if(kind==='close'){const dt=data||{};return audLog('record','','Added close: expected '+Math.round(Number(dt.expected)||0)+', counted '+Math.round(Number(dt.counted)||0))}const hc=kind==='attendance'&&data&&data.hidecust;audLog(hc?'customer':(KMAP[kind]||'record'),hc?(data.phone||data.key):(data&&(data.name||data.no||data.id)||''),(hc?'Deleted customer from list: '+(data.name||'')+' ':verb+' '+kind+': ')+audPick(data))};
 const invTxt=dt=>{if(!dt)return'Invoice created';const ls=(dt.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+String(l.name||'')+' x'+l.qty).join('\u060c ');return 'INV:'+T('created invoice '+(dt.no||'')+' for '+(dt.customerName||'')+', total '+dt.total+' EGP ('+ls+')','\u0639\u0645\u0644 \u0641\u0627\u062a\u0648\u0631\u0629 '+(dt.no||'')+' \u0644\u0644\u0639\u0645\u064a\u0644 '+(dt.customerName||'')+' \u0628\u0625\u062c\u0645\u0627\u0644\u064a '+dt.total+' \u062c.\u0645 ('+ls+')')};
 const purTxt=id=>{const rec=((S.R&&S.R.purchase)||[]).concat(S.PO||[]).find(x=>x&&String(x.id)===String(id));const dt=rec&&rec.data;if(!dt)return'Purchase received into stock';const ls=(dt.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+String(l.name||'')+' x'+l.qty).join('\u060c ');return 'PUR:'+T('received purchase order '+id+(dt.supplier?' from '+dt.supplier:'')+' into stock ('+ls+')','\u0627\u0633\u062a\u0644\u0645 \u0623\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 '+id+(dt.supplier?' \u0645\u0646 '+dt.supplier:'')+' \u0648\u0632\u0648\u0651\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646 ('+ls+')')};
 function audAuto(p,o){const m=String(o.method||'GET').toUpperCase();if(m==='GET'||/admin_log|admin_audit/.test(p))return;const b=o.body||{};
@@ -288,7 +288,7 @@ function audAuto(p,o){const m=String(o.method||'GET').toUpperCase();if(m==='GET'
  if(mm){const f=mm[1];
   if(/^(admin_list|admin_get|admin_role|admin_staff_info|is_admin)/.test(f))return;
   if(f==='admin_update_order'){const x=b.p_patch||{};let a='order',d='';if(x.status){a='order_status';d='Status changed to '+x.status}else if(x.stock){a='stock';d=x.stock==='undo'?'Stock returned (undo)':'Stock confirmed and deducted'}else if(x.paymentConfirmed!==undefined){a='payment';d=x.paymentConfirmed?'Payment confirmed':'Payment confirmation removed'}else if(x.returnStatus){a='order';d='Return/exchange status: '+x.returnStatus}else d='Order edited';return audLog(a,b.p_id,d)}
-  const M={admin_delete_order:['order_delete',b.p_id,'Order deleted'],admin_set_cost:['cost',b.p_id,'Cost price set to '+b.p_cost],erp_adjust_stock:['stock',b.p_id||b.p_product||'',JSON.stringify(b).slice(0,200)],erp_create_invoice:['invoice',(b.p_data&&b.p_data.no)||'',invTxt(b.p_data)],erp_delete_invoice:['invoice',b.p_id||'','Invoice deleted'],erp_receive_purchase:['purchase',b.p_id||'',purTxt(b.p_id)],admin_add_admin:['team',b.p_email,'Added admin by email'],admin_remove_admin:['team',b.p_id,'Removed admin'],admin_remove_invite:['team',b.p_email,'Cancelled invitation'],admin_create_staff:['team',b.p_phone,'Created supervisor '+(b.p_name||'')+' ('+(b.p_role||'')+')'],admin_set_staff_password:['team',b.p_id,'Reset supervisor password'],admin_delete_customer:['customer',b.p_phone,'Removed customer'],admin_set_customer_note:['customer',b.p_phone,'Customer note edited'],admin_delete_po:['po',b.p_no,'Deleted PO'],admin_update_po:['po',b.p_no||b.p_id||'','PO edited']};
+  const M={admin_delete_order:['order_delete',b.p_id,'Order deleted'],admin_set_cost:['cost',b.p_id,'Cost price set to '+b.p_cost],erp_adjust_stock:['stock',b.p_id||b.p_product||'',JSON.stringify(b).slice(0,200)],erp_create_invoice:['invoice',(b.p_data&&b.p_data.no)||'',invTxt(b.p_data)],erp_delete_invoice:['invoice',b.p_id||'','Invoice deleted'],erp_receive_purchase:['purchase',b.p_id||'',purTxt(b.p_id)],admin_add_admin:['team',b.p_email,'Added admin by email'],admin_remove_admin:['team',b.p_id,'Removed admin'],admin_remove_invite:['team',b.p_email,'Cancelled invitation'],admin_create_staff:['team',b.p_phone,'Created supervisor '+(b.p_name||'')+' ('+(b.p_role||'')+')'],admin_set_staff_password:['team',b.p_id,'Reset supervisor password'],admin_delete_customer:['customer',b.p_phone,'Removed customer'],admin_set_customer_note:['customer',b.p_phone,'Customer note edited'],admin_delete_po:['po',b.p_no,'Deleted PO'],admin_update_po:['po',b.p_no||b.p_id||'','PO edited'],erp_patch_product:['product_edit',b.p_id||'',JSON.stringify(b.p_patch||{})],erp_set_stock:['stock_set',b.p_product||'',String(b.p_new)],erp_create_po:['po',(b.p_data&&(b.p_data.no||b.p_data.id))||b.p_no||'','PO created'],erp_confirm_invoice:['sale',b.p_id||'','Invoice confirmed'],erp_add_po_payment:['po',b.p_id||'','Payment added to PO']};
   const x=M[f];return audLog(x?x[0]:'other',x?x[1]:'',x?x[2]:f)}
  if(/\/auth\/v1\/user/.test(p)&&m==='PUT')return audLog('password','','Changed own password');
  if(/\/rest\/v1\/products/.test(p)){if(m==='DELETE')return audLog('product',(p.match(/id=eq\.([^&]+)/)||[])[1]||'','Product deleted');const d=Array.isArray(b)?b[0]:b;const dd=d&&d.data||d||{};return audLog('product',(d&&d.id)||(p.match(/id=eq\.([^&]+)/)||[])[1]||'',(m==='POST'?'Product saved: ':'Product updated: ')+audPick(dd)+(d&&d.stock!=null?', stock '+d.stock:''))}
@@ -306,8 +306,8 @@ async function loadOrders(light){
  if(light&&S.O0&&S.O0.length&&!S._full){const fr=await A('/rest/v1/orders?select=data&order=created_at.desc,id.desc&limit=300'),fresh=fr.map(r=>r.data),ids=new Set(fresh.map(o=>o.id));const full=fresh.length>=300,minC=full?String((fresh[fresh.length-1]||{}).createdAt||''):'';return fresh.concat(S.O0.filter(o=>!ids.has(o.id)&&full&&minC&&String(o.createdAt||'')<=minC))}
  let r;try{r=await pageAll('/rest/v1/orders?select=data&order=created_at.desc,id.desc')}catch(e){if(e.status===401||e.status===403)throw e;r=await pageAll('/rest/v1/orders?select=data&order=created_at.desc')}S.capped=r.capped;return r.rows.map(x=>x.data)}
 async function loadRecs(light){
- try{if(light&&S._rec&&!S._full){const fr=await A('/rest/v1/erp_records?select=id,kind,data,created_at&order=id.desc&limit=300'),ids=new Set(fr.map(r=>r.id));return S._rec.filter(r=>!ids.has(r.id)).concat(fr).sort((a,b)=>a.id-b.id)}
-  return(await pageAll('/rest/v1/erp_records?select=id,kind,data,created_at&order=id.asc')).rows}catch(e){if(e&&(e.status===404||e.status===401||e.status===403||/erp_records|relation|schema cache/i.test(e.message||''))){S.noTables=true;return[]}if(S._rec)return S._rec;throw e}}
+ try{if(light&&S._rec&&!S._full){const fr=await A('/rest/v1/erp_records?select=id,kind,data,created_at&kind=neq.backup&order=id.desc&limit=300'),ids=new Set(fr.map(r=>r.id));return S._rec.filter(r=>!ids.has(r.id)).concat(fr).sort((a,b)=>a.id-b.id)}
+  return(await pageAll('/rest/v1/erp_records?select=id,kind,data,created_at&kind=neq.backup&order=id.asc')).rows}catch(e){if(e&&(e.status===404||e.status===401||e.status===403||/erp_records|relation|schema cache/i.test(e.message||''))){S.noTables=true;return[]}if(S._rec)return S._rec;throw e}}
 async function load(light){
   const heavy=!light||!S.ready||(S._lc%4===0);
   const core=[pageAll('/rest/v1/products?select=id,data,stock&order=sort.asc').then(x=>x.rows),loadOrders(light),loadRecs(light)];
@@ -381,7 +381,7 @@ async function run(fn,ok){S._wr=(S._wr||0)+1;try{await fn();if(ok)toast(ok);rend
 const T=(en,ar)=>LANG==='ar'?ar:en;
 const IC={chev:'<path d="M6 9l6 6 6-6"/>',xl:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8l6 8M15 8l-6 8"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',promo:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',receipt:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',dash:'<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',sales:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.1a2 2 0 0 0 2-1.5L21.5 8H6"/>',inv:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',prod:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',buy:'<path d="M1 4h13v12H1zM14 8h4l3 3v5h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',acc:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .8-3 2s1.2 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.3 0-2.4-.5-3-1.5M12 6v2M12 16v2"/>',cust:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 4.5a3.5 3.5 0 0 1 0 7M22 20c0-2.6-1.7-4.6-4.5-5.5"/>',hr:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',rep:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',plus:'<path d="M12 5v14M5 12h14"/>',store:'<path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',refresh:'<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/>',img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',kan:'<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>',ret:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',tre:'<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18M16 15h2"/>'};
 const ic=(n,s=19)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
-const APPS=[['cnt','Stock count','\u0627\u0644\u062c\u0631\u062f','inv','#7dd3a8'],['pos','Cashier','\u0627\u0644\u0643\u0627\u0634\u064a\u0631','sales','#4fd1c5'],['dash','Dashboard','\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645','dash','#d4af5a'],['sales','Sales','\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a','sales','#5aa9e6'],['invo','Invoices','\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631','receipt','#7dd3a8'],['prod','Products','\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a','prod','#e08fd0'],['inv','Inventory','\u0627\u0644\u0645\u062e\u0632\u0648\u0646','inv','#3ecf8e'],['alr','Smart alerts','\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0630\u0643\u064a\u0629','dash','#ffb347'],['buy','Purchases','\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a','buy','#b69cff'],['ret','Returns','\u0627\u0644\u0645\u0631\u062a\u062c\u0639\u0627\u062a','ret','#f28b82'],['tre','Treasury','\u0627\u0644\u062e\u0632\u0646\u0629','tre','#ffd666'],['acc','Accounting','\u0627\u0644\u0645\u062d\u0627\u0633\u0628\u0629','acc','#f0b84a'],['ledg','Journal entries','\u0627\u0644\u0642\u064a\u0648\u062f','acc','#f0b84a'],['close','Day close','\u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645','tre','#ffd666'],['vars','Sizes','\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062a','prod','#e08fd0'],['cust','Customers','\u0627\u0644\u0639\u0645\u0644\u0627\u0621','cust','#ef8a6b'],['hr','Employees','\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646','hr','#4fd1c5'],['promo','Promo codes','\u0623\u0643\u0648\u0627\u062f \u0627\u0644\u062e\u0635\u0645','promo','#e8a0bf'],['rep','Reports','\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631','rep','#9aa3b2'],['revs','Reviews','\u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0627\u062a','receipt','#7dd3a8'],['team','Admins','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646','shield','#c9a0ff'],['aud','Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637','receipt','#a6b1c2'],['set','Settings','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a','gear','#8fb4d9']];
+const APPS=[['today','Today','\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629','sun','#d4af5a'],['cnt','Stock count','\u0627\u0644\u062c\u0631\u062f','inv','#7dd3a8'],['pos','Cashier','\u0627\u0644\u0643\u0627\u0634\u064a\u0631','sales','#4fd1c5'],['dash','Dashboard','\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645','dash','#d4af5a'],['sales','Sales','\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a','sales','#5aa9e6'],['invo','Invoices','\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631','receipt','#7dd3a8'],['prod','Products','\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a','prod','#e08fd0'],['inv','Inventory','\u0627\u0644\u0645\u062e\u0632\u0648\u0646','inv','#3ecf8e'],['alr','Smart alerts','\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0630\u0643\u064a\u0629','dash','#ffb347'],['buy','Purchases','\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a','buy','#b69cff'],['ret','Returns','\u0627\u0644\u0645\u0631\u062a\u062c\u0639\u0627\u062a','ret','#f28b82'],['tre','Treasury','\u0627\u0644\u062e\u0632\u0646\u0629','tre','#ffd666'],['acc','Accounting','\u0627\u0644\u0645\u062d\u0627\u0633\u0628\u0629','acc','#f0b84a'],['ledg','Journal entries','\u0627\u0644\u0642\u064a\u0648\u062f','acc','#f0b84a'],['close','Day close','\u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645','tre','#ffd666'],['vars','Sizes','\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062a','prod','#e08fd0'],['cust','Customers','\u0627\u0644\u0639\u0645\u0644\u0627\u0621','cust','#ef8a6b'],['hr','Employees','\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646','hr','#4fd1c5'],['promo','Promo codes','\u0623\u0643\u0648\u0627\u062f \u0627\u0644\u062e\u0635\u0645','promo','#e8a0bf'],['rep','Reports','\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631','rep','#9aa3b2'],['revs','Reviews','\u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0627\u062a','receipt','#7dd3a8'],['team','Admins','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646','shield','#c9a0ff'],['aud','Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637','receipt','#a6b1c2'],['set','Settings','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a','gear','#8fb4d9']];
 const CATN={new:['New arrivals','\u0648\u0635\u0644 \u062d\u062f\u064a\u062b\u064b\u0627'],boxes:['Boxes','\u0627\u0644\u0628\u0648\u0643\u0633\u0627\u062a'],accessories:['Accessories','\u0625\u0643\u0633\u0633\u0648\u0627\u0631\u0627\u062a'],sale:['Sale','\u062a\u062e\u0641\u064a\u0636\u0627\u062a']};
 const CATB=JSON.parse(JSON.stringify(CATN));const applyCats=()=>{Object.keys(CATN).forEach(k=>delete CATN[k]);const ed=(S.store&&S.store.catEdits)||{};Object.keys(CATB).forEach(k=>{const e=ed[k]||{};if(e.hidden)return;CATN[k]=[e.en||CATB[k][0],e.ar||CATB[k][1]]});((S.store&&S.store.customCats)||[]).forEach(c=>{if(c&&c.id&&!CATN[c.id])CATN[c.id]=[c.en||c.ar,c.ar||c.en]});const od=(S.store&&S.store.catOrder)||[];if(od.length){const all=Object.assign({},CATN);Object.keys(CATN).forEach(k=>delete CATN[k]);od.forEach(k=>{if(all[k]){CATN[k]=all[k];delete all[k]}});Object.keys(all).forEach(k=>CATN[k]=all[k])}};
 const pst=p=>{const v=p&&p.raw&&p.raw.status;return v==='draft'||v==='inactive'?v:'active'};const pstN={draft:['Draft','\u0645\u0633\u0648\u062f\u0629'],active:['Active','\u0646\u0634\u0637'],inactive:['Inactive','\u0645\u062a\u0648\u0642\u0641']};const pstB=p=>{const v=pst(p);return v==='active'?'':`<span class="pill ${v==='draft'?'warn':'bad'}" style="position:absolute;top:6px;inset-inline-start:6px;font-size:11px;color:${v==='draft'?'#e0a93b':'#e5675d'}">${v==='draft'&&p.stock<=0?T('Draft - out of stock','\u0645\u0633\u0648\u062f\u0629 - \u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646'):T(pstN[v][0],pstN[v][1])}</span>`};
@@ -520,16 +520,16 @@ function prodModal(id){const p=id?S.P.find(x=>x.id===id):null,d=p||{},raw=p?p.ra
  {const _se=$('#st',m);if(_se){_se.max='100000';_se.addEventListener('input',()=>{const v=Math.round(Number(_se.value)||0);if(v>100000)_se.value='100000';else if(v<0)_se.value='0'})}}
  if(p)$('#bclbl',m).onclick=()=>labelSheet(p);
  if(p)$('#dl',m).onclick=()=>confirm(T('Delete this product from the store?','\u062d\u0630\u0641 \u0627\u0644\u0645\u0646\u062a\u062c \u0645\u0646 \u0627\u0644\u0645\u062a\u062c\u0631\u061f'))&&run(async()=>{await Q.delProd(p);m.remove()},T('Deleted','\u062a\u0645 \u0627\u0644\u062d\u0630\u0641'))}
-const oRow=o=>`<div class="row" data-ord="${esc(o.id)}" style="cursor:pointer"><div class="g"><b>${esc(o.customerName)}</b><small>${esc(o.id)} \u00b7 ${oDate(o)} \u00b7 ${esc(o.governorate||'')}${o.giftWrap?' \u00b7 <b>'+T('GIFT WRAP','\u062a\u063a\u0644\u064a\u0641 \u0647\u062f\u064a\u0629')+'</b>':''}</small></div><div style="text-align:end"><b>${fm(o.total)}</b><br><span class="pill ${sc(o.status)}">${o.status}</span></div></div>`;
+const oRow=o=>`<div class="row" data-ord="${esc(o.id)}" style="cursor:pointer"><div class="g"><b>${esc(o.customerName)}</b><small>${esc(o.id)} \u00b7 ${oDate(o)} \u00b7 ${esc(o.governorate||'')}${o.giftWrap?' \u00b7 <b>'+T('GIFT WRAP','\u062a\u063a\u0644\u064a\u0641 \u0647\u062f\u064a\u0629')+'</b>':''}</small></div><div style="text-align:end"><b>${fm(o.total)}</b><br><span class="pill ${sc(o.status)}">${o.status}</span></div>${ordWaBtn(o)}</div>`;
 function sales(){const q=(filt.q||'').toLowerCase(),st=filt.st||'',vw=S.view||(innerWidth>=900?'kan':'list');const l=S.O.filter(o=>(!st||o.status===st||vw==='kan')&&(!q||(o.customerName+o.id+o.phone).toLowerCase().includes(q)));
  const c=s=>S.O.filter(o=>o.status===s).length;
- const kc=o=>`<div class="ko" data-ord="${esc(o.id)}"><div style="display:flex;justify-content:space-between"><b>${esc(o.customerName)}</b><b>${fm(o.total)}</b></div><small class="mut">${esc(o.id)} \u00b7 ${oDate(o)}<br>${esc(o.governorate||'')}${o.giftWrap?' \u00b7 <b>'+T('GIFT WRAP','\u062a\u063a\u0644\u064a\u0641 \u0647\u062f\u064a\u0629')+'</b>':''} \u00b7 ${(o.items||[]).reduce((a,i)=>a+N(i.quantity),0)} ${T('items','\u0642\u0637\u0639\u0629')}</small></div>`;
+ const kc=o=>`<div class="ko" data-ord="${esc(o.id)}"><div style="display:flex;justify-content:space-between"><b>${esc(o.customerName)}</b><b>${fm(o.total)}</b></div><small class="mut">${esc(o.id)} \u00b7 ${oDate(o)}<br>${esc(o.governorate||'')}${o.giftWrap?' \u00b7 <b>'+T('GIFT WRAP','\u062a\u063a\u0644\u064a\u0641 \u0647\u062f\u064a\u0629')+'</b>':''} \u00b7 ${(o.items||[]).reduce((a,i)=>a+N(i.quantity),0)} ${T('items','\u0642\u0637\u0639\u0629')}</small>${ordWaBtn(o)}</div>`;
  return `<h2>${T('Sales','\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a')}</h2><div class="bar"><input id="q" placeholder="${T('Search by name, order no. or phone','\u0627\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628 \u0623\u0648 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644')}" value="${esc(filt.q||'')}">${vw==='list'?`<select id="st"><option value="">${T('All statuses','\u0643\u0644 \u0627\u0644\u062d\u0627\u0644\u0627\u062a')}</option>${STAT.map(s=>`<option value="${s}" ${st===s?'selected':''}>${s}</option>`).join('')}</select>`:''}<div class="seg"><span data-vw="kan" class="${vw==='kan'?'on':''}">${ic('kan',15)}</span><span data-vw="list" class="${vw==='list'?'on':''}">${ic('list',15)}</span></div></div>
- ${vw==='kan'?`<div class="kb">${STAT.map(s=>{const os=l.filter(o=>o.status===s);return `<div class="kc"><h4><span class="pill ${sc(s)}">${s}</span><span class="mut">${fn(c(s))}</span></h4>${os.slice(0,25).map(kc).join('')||`<small class="mut" style="padding:6px">${T('Empty','\u0641\u0627\u0631\u063a')}</small>`}</div>`}).join('')}</div>`:`<div class="bar">${STAT.map(s=>`<span class="pill ${sc(s)}">${s}: ${fn(c(s))}</span>`).join('')}</div><div class="card">${l.slice(0,100).map(oRow).join('')||`<div class="mut">${T('No orders','\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a')}</div>`}</div>`}`}
+ ${vw==='kan'?`<div class="kb">${STAT.map(s=>{const os=l.filter(o=>o.status===s);return `<div class="kc"><h4><span class="pill ${sc(s)}">${s}</span><span class="mut">${fn(c(s))}</span></h4>${os.slice(0,25).map(kc).join('')||`<small class="mut" style="padding:6px">${T('Empty','\u0641\u0627\u0631\u063a')}</small>`}</div>`}).join('')}</div>`:`<div class="card">${l.slice(0,100).map(oRow).join('')||`<div class="mut">${T('No orders','\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a')}</div>`}</div>`}`}
 function inv(){const q=(filt.q||'').toLowerCase(),l=S.P.filter(p=>(!filt.nb||!p.ownBc)&&(!q||(p.name+p.code+' '+(p.barcode||'')).toLowerCase().includes(q))),mv=S.R.stockmove.slice(-8).reverse();
   return `<h2>\u0627\u0644\u0645\u062e\u0632\u0648\u0646</h2><div class="grid kpis"><div class="kpi"><small>\u0639\u062f\u062f \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a</small><b>${fn(S.P.length)}</b></div><div class="kpi"><small>\u0642\u064a\u0645\u0629 \u0627\u0644\u0645\u062e\u0632\u0648\u0646</small><b>${fm(stockVal())}</b></div><div class="kpi"><small>\u0642\u064a\u0645\u0629 \u0627\u0644\u0628\u064a\u0639 \u0627\u0644\u0645\u062a\u0648\u0642\u0639\u0629</small><b>${fm(S.P.reduce((a,p)=>a+p.stock*p.price,0))}</b></div><div class="kpi"><small>\u0646\u0627\u0642\u0635 / \u0645\u0646\u062a\u0647\u064a</small><b class="low">${fn(S.P.filter(p=>p.stock<=S.low).length)}</b></div></div>
   <div class="bar" style="margin-top:12px"><input id="q" placeholder="\u0627\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0643\u0648\u062f" value="${esc(filt.q||'')}"><button class="btn" id="cnt">\u062c\u0631\u062f / \u0631\u0635\u064a\u062f \u0627\u0641\u062a\u062a\u0627\u062d\u064a</button><button class="btn g2" id="nbb" style="${filt.nb?'outline:2px solid var(--gold,#d4af5a)':''}">\u0628\u062f\u0648\u0646 \u0628\u0627\u0631\u0643\u0648\u062f \u062e\u0627\u0635</button></div>
-  <div class="card tw"><table><tr><th>${T('Photo','\u0627\u0644\u0635\u0648\u0631\u0629')}</th><th>\u0627\u0644\u0643\u0648\u062f</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0645\u0646\u062a\u062c</th><th>\u0627\u0644\u0643\u0645\u064a\u0629</th><th>\u0627\u0644\u062a\u0643\u0644\u0641\u0629</th><th>\u0627\u0644\u0628\u064a\u0639</th><th>\u0627\u0644\u0647\u0627\u0645\u0634</th><th></th></tr>${l.map(p=>`<tr><td>${thm(p)}</td><td class="mut">${p.code}</td><td class="mut" dir="ltr">${p.barcode||'-'}</td><td>${esc(p.name)}</td><td class="${p.stock<=S.low?'low':''}">${fn(p.stock)}</td><td>${fm(p.cost)}</td><td>${fm(p.price)}</td><td class="${p.price-p.cost>0?'ok':'bad'}">${p.price?Math.round((p.price-p.cost)/p.price*100):0}%</td><td><button class="btn sm g2" data-lbl="${esc(p.id)}">\u0645\u0644\u0635\u0642</button><button class="btn sm g2" data-adj="${esc(p.id)}">\u062a\u0639\u062f\u064a\u0644</button></td></tr>`).join('')}</table></div>
+  <div class="card tw"><table><tr><th>${T('Photo','\u0627\u0644\u0635\u0648\u0631\u0629')}</th><th>\u0627\u0644\u0643\u0648\u062f</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0645\u0646\u062a\u062c</th><th>\u0627\u0644\u0643\u0645\u064a\u0629</th><th>\u0627\u0644\u062a\u0643\u0644\u0641\u0629</th><th>\u0627\u0644\u0628\u064a\u0639</th><th>\u0627\u0644\u0647\u0627\u0645\u0634</th><th>${T('Lasts','\u064a\u0643\u0641\u064a')}</th><th></th></tr>${l.map(p=>`<tr><td>${thm(p)}</td><td class="mut">${p.code}</td><td class="mut" dir="ltr">${p.barcode||'-'}</td><td>${esc(p.name)}</td><td class="${p.stock<=S.low?'low':''}">${fn(p.stock)}</td><td>${fm(p.cost)}</td><td>${fm(p.price)}</td><td class="${p.price-p.cost>0?'ok':'bad'}">${p.price?Math.round((p.price-p.cost)/p.price*100):0}%</td><td>${daysLeftTxt(p)}</td><td><button class="btn sm g2" data-ph="${esc(p.id)}">${T('History','\u0633\u062c\u0644')}</button><button class="btn sm g2" data-lbl="${esc(p.id)}">\u0645\u0644\u0635\u0642</button><button class="btn sm g2" data-adj="${esc(p.id)}">\u062a\u0639\u062f\u064a\u0644</button></td></tr>`).join('')}</table></div>
   <div class="card"><h3>\u0622\u062e\u0631 \u062d\u0631\u0643\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646</h3>${mv.map(r=>`<div class="row"><div class="g"><b>${esc(r.data.name)}</b><small>${esc(pcode(r.data.productId,r.data.name))} \u00b7 ${esc(r.data.reason||'')} \u00b7 ${esc(r.data.date)}</small></div><b class="${r.data.delta>0?'ok':'bad'}">${r.data.delta>0?'+':''}${fn(r.data.delta)}</b></div>`).join('')||'<div class="mut">\u0644\u0627 \u062a\u0648\u062c\u062f \u062d\u0631\u0643\u0627\u062a \u0628\u0639\u062f</div>'}</div>`}
 function adjModal(id){const p=S.P.find(x=>x.id===id);const m=modal(`<div class="mh"><b>${esc(p.name)}</b><button class="x">\u00d7</button></div><small class="mut">${p.code} \u00b7 ${T('Current quantity','\u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629')} ${fn(p.stock)}</small>
   <label>${T('New total quantity (it replaces the current quantity, nothing is added)','\u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a\u0629 (\u0628\u062a\u062d\u0644 \u0645\u062d\u0644 \u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629\u060c \u0645\u0634 \u0628\u062a\u062a\u0636\u0627\u0641 \u0639\u0644\u064a\u0647\u0627)')}</label><input id="d" type="number" step="1" min="0" max="100000" inputmode="numeric" value="${p.stock}"><label>${T('Reason','\u0627\u0644\u0633\u0628\u0628')}</label><select id="r"><option value="\u062c\u0631\u062f">${T('Stock count','\u062c\u0631\u062f')}</option><option value="\u062a\u0627\u0644\u0641">${T('Damaged','\u062a\u0627\u0644\u0641')}</option><option value="\u0647\u062f\u064a\u0629 / \u0639\u064a\u0646\u0629">${T('Gift / sample','\u0647\u062f\u064a\u0629 / \u0639\u064a\u0646\u0629')}</option><option value="\u0645\u0631\u062a\u062c\u0639">${T('Return','\u0645\u0631\u062a\u062c\u0639')}</option><option value="\u0623\u062e\u0631\u0649">${T('Other','\u0623\u062e\u0631\u0649')}</option></select>
@@ -546,7 +546,7 @@ const receivables=()=>S.R.invoice.reduce((a,r)=>a+invDue(r),0);
 const poDue=r=>r.data.status==='cancelled'?0:Math.max(0,poTotal(r)-poRet(r)-N(r.data.paid));
 function buy(){const sup=S.R.supplier,po=S.R.purchase.slice().reverse(),act=po.filter(r=>r.data.status!=='cancelled');
   const sp=s=>{const t=act.filter(r=>r.data.supplierId===s.id);return{n:t.length,tot:t.reduce((a,r)=>a+poTotal(r),0),due:t.reduce((a,r)=>a+poDue(r),0)}};
-  return `<h2>${T('Purchases','\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a')}</h2><div class="bar"><button class="btn" id="newpo">+ ${T('Purchase order','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621')}</button><button class="btn g2" id="newsup">+ ${T('Supplier','\u0645\u0648\u0631\u062f')}</button></div>
+  return `<h2>${T('Purchases','\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a')}</h2><div class="bar"><button class="btn" id="newpo">+ ${T('Purchase order','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621')}</button></div>
   <div class="grid kpis"><div class="kpi"><small>${T('Purchase orders','\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621')}</small><b>${fn(act.length)}</b><i class="mut">${fn(act.filter(r=>r.data.status==='draft').length)} ${T('waiting for delivery','\u0645\u0633\u062a\u0646\u064a\u0629 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645')}</i></div><div class="kpi"><small>${T('Total purchased','\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a')}</small><b>${fm(act.reduce((a,r)=>a+poTotal(r),0))}</b></div><div class="kpi" data-kpi="pay" style="cursor:pointer"><small>${T('Owed to suppliers','\u0645\u0633\u062a\u062d\u0642 \u0644\u0644\u0645\u0648\u0631\u062f\u064a\u0646')}</small><b class="${payables()?'bad':''}">${fm(payables())}</b></div><div class="kpi"><small>${T('Suppliers','\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646')}</small><b>${fn(sup.length)}</b></div></div>
   <h3 class="sect">${T('Purchase orders','\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621')} <span class="mut">${fn(po.length)}</span></h3><div class="cards">${po.map(r=>{const t=poTotal(r),due=poDue(r),[pc2,pl]=poSt(r);return `<div class="bigc b${pc2}" data-po="${r.id}"><div class="bt"><b dir="ltr">${poLabel(r)}</b><span class="pill ${pc2}">${pl}</span></div><div class="bn">${esc(r.data.supplierName)}</div><small class="mut">${esc(r.data.date)} \u00b7 ${(r.data.lines||[]).length} ${T('items','\u0635\u0646\u0641')}</small><div class="bf"><span>${fm(t)}</span>${due>0?`<span class="bad">${T('Remaining','\u0628\u0627\u0642\u064a')} ${fm(due)}</span>`:`<span class="ok">${r.data.status==='cancelled'?'':T('Paid','\u0645\u062f\u0641\u0648\u0639')+' \u2713'}</span>`}</div></div>`}).join('')||`<div class="mut">${T('No purchase orders yet','\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0648\u0627\u0645\u0631')}</div>`}</div>
   <h3 class="sect">${T('Suppliers','\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646')} <span class="mut">${fn(sup.length)}</span></h3><div class="cards">${sup.map(s=>{const x=sp(s);return `<div class="bigc" data-sst="${s.id}"><div class="bt"><b>${esc(s.data.name)}</b><button class="btn sm g2" data-es="${s.id}">${T('Edit','\u062a\u0639\u062f\u064a\u0644')}</button></div><small class="mut">${esc(s.data.phone||'')}${s.data.note?' \u00b7 '+esc(s.data.note):''}</small><div class="bf"><span>${fm(x.tot)} <small class="mut">${x.n} ${T('orders','\u0623\u0645\u0631')}</small></span>${x.due>0?`<span class="bad">${T('Owed','\u0645\u0633\u062a\u062d\u0642')} ${fm(x.due)}</span>`:`<span class="ok">${T('Settled','\u0645\u0633\u062f\u0651\u062f')} \u2713</span>`}</div></div>`}).join('')||`<div class="mut">${T('Add your first supplier','\u0623\u0636\u0641 \u0623\u0648\u0644 \u0645\u0648\u0631\u062f')}</div>`}</div>`}
@@ -713,8 +713,8 @@ async function aiReport(){
  $('#aic').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt);toast('Copied')};$('#aib2').onclick=aiReport;btn.disabled=false}
 function rep(){const g={},p={},py={};S.O.filter(o=>o.status==='\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645').forEach(o=>{g[o.governorate]=(g[o.governorate]||0)+N(o.total);o.items.forEach(l=>{const x=p[l.name]||(p[l.name]={q:0,r:0,pf:0});x.q+=N(l.quantity);x.r+=l.price*l.quantity;const pr=S.P.find(z=>z.id===l.id);x.pf+=l.price*l.quantity-lcost(o,l)*l.quantity});});
   const gs=Object.entries(g).sort((a,b)=>b[1]-a[1]),ps=Object.entries(p).sort((a,b)=>b[1].r-a[1].r),gm=gs[0]?gs[0][1]:1;
-  return `<h2>\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631</h2><div class="card" id="aiw"><div class="bar"><button class="btn" id="aib">\u2726 ${T('Generate AI report','\u0627\u0639\u0645\u0644 \u062a\u0642\u0631\u064a\u0631 \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a')}</button></div><div id="aiout"></div></div><div class="bar"><button class="btn g2" id="x1">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0637\u0644\u0628\u0627\u062a CSV</button><button class="btn g2" id="x2">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 CSV</button><button class="btn g2" id="x3">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a CSV</button><button class="btn g2" id="x4">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0639\u0645\u0644\u0627\u0621 CSV</button></div>
-  <div class="card tw"><h3>\u0623\u062f\u0627\u0621 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a (\u0637\u0644\u0628\u0627\u062a \u0645\u0633\u0644\u0651\u0645\u0629)</h3><table><tr><th>\u0627\u0644\u0645\u0646\u062a\u062c</th><th>\u0645\u0628\u064a\u0639</th><th>\u0625\u064a\u0631\u0627\u062f</th><th>\u0631\u0628\u062d</th></tr>${ps.map(([k,v])=>`<tr><td>${cdt('',k)}${esc(k)}</td><td>${fn(v.q)}</td><td>${fm(v.r)}</td><td class="${v.pf>=0?'ok':'bad'}">${fm(v.pf)}</td></tr>`).join('')}</table></div>
+  return `<h2>\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631</h2>${profitCard()}<div class="card" id="aiw"><div class="bar"><button class="btn" id="aib">\u2726 ${T('Generate AI report','\u0627\u0639\u0645\u0644 \u062a\u0642\u0631\u064a\u0631 \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a')}</button></div><div id="aiout"></div></div><div class="bar"><button class="btn g2" id="x1">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0637\u0644\u0628\u0627\u062a CSV</button><button class="btn g2" id="x2">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 CSV</button><button class="btn g2" id="x3">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a CSV</button><button class="btn g2" id="x4">\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0639\u0645\u0644\u0627\u0621 CSV</button></div>
+  
   <div class="card"><h3>\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a \u062d\u0633\u0628 \u0627\u0644\u0645\u062d\u0627\u0641\u0638\u0629</h3>${gs.map(([k,v])=>`<div class="row"><div class="g">${esc(k)}<div class="hb"><i style="width:${v/gm*100}%"></i></div></div><b>${fm(v)}</b></div>`).join('')}</div>`}
 
 /* ---------- promo codes (owner) ---------- */
@@ -874,7 +874,7 @@ const inv$=n=>String(Math.round(Number(n||0)));
 function invHtml(r,l){const d=r.data,TL=(a,b)=>l==='ar'?b:a,st=S.store||{},nm=BRAND(),dir=l==='ar'?'rtl':'ltr',lines=d.lines||[],sb=lines.reduce((a,x)=>a+x.qty*x.price,0),G='#c9a24a',cur=TL('EGP','\u062c.\u0645'),ini=esc(String(nm).trim().charAt(0).toUpperCase()||'F');
  const po=!!d.isPO,stT={received:TL('Received','\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645'),cancelled:TL('Cancelled','\u0645\u0644\u063a\u064a')}[d.status]||TL('Pending receipt','\u0645\u0633\u062a\u0646\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645'),pays=d.pays||[],pnote=p=>p.old?TL('Earlier payments','\u062f\u0641\u0639\u0627\u062a \u0633\u0627\u0628\u0642\u0629'):(p.note||'');
  const row=(a,b)=>`<div style="display:flex;justify-content:space-between;padding:4px 0;color:#333"><span>${a}</span><span>${b}</span></div>`,lab=t=>`<div style="font-size:11px;font-weight:700;color:#a8842f;letter-spacing:.6px;margin-bottom:3px">${t}</div>`;
- return `<div class="paper" dir="${dir}" style="font-family:Cairo,system-ui,sans-serif;background:#fff;color:#111;border-radius:10px;overflow:hidden;padding:0"><div style="background:#111;padding:18px 18px 16px;border-bottom:4px solid ${G};display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:11px"><div style="width:46px;height:46px;flex:none;border-radius:50%;background:${G};color:#111;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:23px">${ini}</div><div><div style="font-size:20px;font-weight:800;color:${G};line-height:1.2">${esc(nm)}</div><div style="color:#bbb;font-size:12px" dir="ltr">${esc(st.phone||'')}</div></div></div><div style="text-align:end"><div style="font-weight:800;font-size:19px;color:${G};letter-spacing:1px">${po?TL('PURCHASE ORDER','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621'):d.status==='pending'?TL('DRAFT','Draft'):TL('INVOICE','\u0641\u0627\u062a\u0648\u0631\u0629')}</div><div style="font-size:13px;color:#fff;font-weight:700">${esc(d.no)}</div><div style="color:#aaa;font-size:12px">${esc(d.date)}</div></div></div>
+ return `<div class="paper" dir="${dir}" style="font-family:Cairo,system-ui,sans-serif;background:#fff;color:#111;border-radius:10px;overflow:hidden;padding:0"><div style="background:#111;padding:18px 18px 16px;border-bottom:4px solid ${G};display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:11px"><div style="width:46px;height:46px;flex:none;border-radius:50%;background:${G};color:#111;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:23px">${ini}</div><div><div style="font-size:20px;font-weight:800;color:${G};line-height:1.2">${esc(nm)}</div></div></div><div style="text-align:end"><div style="font-weight:800;font-size:19px;color:${G};letter-spacing:1px">${po?TL('PURCHASE ORDER','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621'):d.status==='pending'?TL('DRAFT','Draft'):TL('INVOICE','\u0641\u0627\u062a\u0648\u0631\u0629')}</div><div style="font-size:13px;color:#fff;font-weight:700">${esc(d.no)}</div><div style="color:#aaa;font-size:12px">${esc(d.date)}</div></div></div>
  <div style="padding:16px 18px 6px;display:flex;justify-content:space-between;gap:12px;font-size:13px"><div style="min-width:0">${lab(po?TL('SUPPLIER','\u0627\u0644\u0645\u0648\u0631\u062f'):TL('BILLED TO','\u0627\u0644\u0639\u0645\u064a\u0644'))}<div style="font-weight:700;font-size:15px">${esc(d.customerName)}</div>${d.phone?`<div style="color:#444" dir="ltr">${esc(d.phone)}</div>`:''}${d.addr?`<div style="color:#444;margin-top:2px">${esc(d.addr)}</div>`:''}</div><div style="text-align:end;flex:none">${lab(po?TL('STATUS','\u0627\u0644\u062d\u0627\u0644\u0629'):TL('PAYMENT','\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u062f\u0641\u0639'))}<div style="font-weight:700">${po?stT:payn(d.payment,l)}</div></div></div>
  <div style="padding:8px 18px 0"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#111"><th style="padding:9px 8px;text-align:start;color:${G};font-weight:700">${TL('Item','\u0627\u0644\u0635\u0646\u0641')}</th><th style="padding:9px 8px;text-align:center;color:${G};font-weight:700">${TL('Qty','\u0627\u0644\u0643\u0645\u064a\u0629')}</th><th style="padding:9px 8px;text-align:end;color:${G};font-weight:700">${TL('Price','\u0627\u0644\u0633\u0639\u0631')}</th><th style="padding:9px 8px;text-align:end;color:${G};font-weight:700">${TL('Total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a')}</th></tr>${lines.map((x,i)=>`<tr style="background:${i%2?'#faf7f0':'#fff'}"><td style="padding:9px 8px;border-bottom:1px solid #eee;color:#111">${(x.code||pcode(x.productId||x.id,x.name))?`<small style="color:#888;font-weight:600">${esc(x.code||pcode(x.productId||x.id,x.name))}</small> `:''}${esc(x.name)}</td><td style="padding:9px 8px;border-bottom:1px solid #eee;text-align:center">${x.qty}</td><td style="padding:9px 8px;border-bottom:1px solid #eee;text-align:end">${inv$(x.price)}</td><td style="padding:9px 8px;border-bottom:1px solid #eee;text-align:end;font-weight:700">${inv$(x.qty*x.price)}</td></tr>`).join('')}</table></div>
  <div style="padding:12px 18px 0;font-size:13px"><div style="margin-inline-start:auto;width:64%">${po?row(TL('Total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a'),inv$(d.total)+' '+cur)+row(TL('Paid','\u0627\u0644\u0645\u062f\u0641\u0648\u0639'),inv$(d.paid)+' '+cur):row(TL('Subtotal','\u0627\u0644\u0645\u062c\u0645\u0648\u0639'),inv$(sb)+' '+cur)}${N(d.shipping)>0?row(TL('Shipping','\u0627\u0644\u0634\u062d\u0646'),inv$(d.shipping)+' '+cur):''}${N(d.wrap)>0?row(TL('Gift wrap','\u062a\u063a\u0644\u064a\u0641 \u0647\u062f\u064a\u0629'),inv$(d.wrap)+' '+cur):''}${N(d.discount)>0?row(TL('Discount','\u0627\u0644\u062e\u0635\u0645'),'- '+inv$(d.discount)+' '+cur):''}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:11px 14px;background:#111;border-radius:10px;color:${G};font-weight:800;font-size:16px"><span>${po?TL('Remaining','\u0627\u0644\u0628\u0627\u0642\u064a'):TL('Total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a')}</span><span>${inv$(po?d.due:d.total)} ${cur}</span></div></div></div>
@@ -887,7 +887,7 @@ function invCanvas(r,l){const d=r.data,rtl=l==='ar',TL=(a,b)=>rtl?b:a,st=S.store
  const rr=(a,b,w,h,rad,col)=>{x.fillStyle=col;x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,rad);else x.rect(a,b,w,h);x.fill()};
  x.fillStyle='#111';x.fillRect(0,0,W,146);x.fillStyle=G;x.fillRect(0,146,W,4);
  const cx=rtl?W-40-27:40+27;x.fillStyle=G;x.beginPath();x.arc(cx,72,27,0,Math.PI*2);x.fill();x.fillStyle='#111';x.font=F(800,28);x.textAlign='center';x.fillText(String(nm).trim().charAt(0).toUpperCase()||'F',cx,83);
- tx(fit(nm,300,F(800,28)),108,70,'start',G,F(800,28));tx(st.phone||'',108,98,'start','#bbb',F(400,15));
+ tx(fit(nm,300,F(800,28)),108,70,'start',G,F(800,28));
  tx(po?TL('PURCHASE ORDER','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621'):d.status==='pending'?TL('DRAFT','Draft'):TL('INVOICE','\u0641\u0627\u062a\u0648\u0631\u0629'),W-40,62,'end',G,F(800,28));tx(d.no,W-40,94,'end','#fff',F(800,21));tx(d.date,W-40,118,'end','#aaa',F(400,14));
  let y=186;tx(po?TL('SUPPLIER','\u0627\u0644\u0645\u0648\u0631\u062f'):TL('BILLED TO','\u0627\u0644\u0639\u0645\u064a\u0644'),40,y,'start','#a8842f',F(700,12));tx(po?TL('STATUS','\u0627\u0644\u062d\u0627\u0644\u0629'):TL('PAYMENT','\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u062f\u0641\u0639'),W-40,y,'end','#a8842f',F(700,12));
  tx(fit(d.customerName,420,F(700,18)),40,y+26,'start','#111',F(700,18));tx(po?stT:payn(d.payment,l),W-40,y+26,'end','#111',F(700,16));tx(d.phone||'',40,y+50,'start','#444',F(400,15));if(d.addr)tx(fit(d.addr,W-80,F(400,14)),40,y+74,'start','#444',F(400,14));
@@ -998,7 +998,7 @@ AFTER.cats=()=>{const R0=()=>render();
  }};
 /* Activity log page */
 const AUT={reset:['Reset','\u062a\u0635\u0641\u064a\u0631'],login:['Login','\u062f\u062e\u0648\u0644'],order_status:['Order status','\u062d\u0627\u0644\u0629 \u0627\u0644\u0637\u0644\u0628'],order:['Order','\u0637\u0644\u0628'],order_delete:['Order deleted','\u062d\u0630\u0641 \u0637\u0644\u0628'],stock:['Stock','\u0627\u0644\u0645\u062e\u0632\u0648\u0646'],payment:['Payment','\u0627\u0644\u062f\u0641\u0639'],product:['Product','\u0645\u0646\u062a\u062c'],cost:['Cost price','\u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629'],expense:['Expense','\u0645\u0635\u0631\u0648\u0641'],customer:['Customer','\u0639\u0645\u064a\u0644'],settings:['Settings','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a'],promo:['Promo code','\u0643\u0648\u062f \u062e\u0635\u0645'],team:['Team','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646'],password:['Password','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631'],invoice:['Invoice','\u0641\u0627\u062a\u0648\u0631\u0629'],purchase:['Purchase','\u0645\u0634\u062a\u0631\u064a\u0627\u062a'],supplier:['Supplier','\u0645\u0648\u0631\u062f'],hr:['Employees','\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646'],po:['PO','PO'],other:['Other','\u0623\u062e\u0631\u0649'],record:['Record','\u0633\u062c\u0644']};
-const AUK=['login','logout','stock','invoice','purchase','po','reset'];
+const AUK=['login','logout','reset','order','order_status','payment','order_delete','stock','stock_set','invoice','sale','purchase','po','cost','product','product_edit','team','customer','count','record','expense','hr','supplier','settings','promo','password','attendance'];
 const STA={pending:['pending','\u0642\u064a\u062f \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631'],confirmed:['confirmed','\u0645\u0624\u0643\u062f'],processing:['processing','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632'],shipped:['shipped','\u0627\u062a\u0634\u062d\u0646'],delivered:['delivered','\u0627\u062a\u0633\u0644\u0645'],cancelled:['cancelled','\u0627\u062a\u0644\u063a\u0649'],canceled:['cancelled','\u0627\u062a\u0644\u063a\u0649'],returned:['returned','\u0645\u0631\u062a\u062c\u0639'],completed:['completed','\u0645\u0643\u062a\u0645\u0644']};
 const audLine=r=>{const d=String(r.detail||''),a=r.action,rf=String(r.ref||''),nb=x=>String(x).replace(/-/g,'\u2011'),R=rf?'\u2066'+nb(rf)+'\u2069':'',who=audWho(r),
  O=rf&&(S.O||[]).find(o=>String(o.id)===rf),oc=O&&O.customerName?T(' (customer: '+O.customerName+')',' (\u0627\u0644\u0639\u0645\u064a\u0644: '+O.customerName+')'):'',W=S.demo&&false;let m;
@@ -1019,13 +1019,38 @@ const audLine=r=>{const d=String(r.detail||''),a=r.action,rf=String(r.ref||''),n
   let j=null;try{j=JSON.parse(d)}catch(e){}
   if(j&&j.p_delta!=null){const n=Math.round(Number(j.p_delta)||0),pid=j.p_product||j.p_id||rf,why=j.p_reason?T(', reason: '+j.p_reason,'\u060c \u0627\u0644\u0633\u0628\u0628: '+j.p_reason):'';return X(n>=0?T('increased stock of '+P(pid)+' by '+n+why,'\u0632\u0648\u0651\u062f \u0645\u062e\u0632\u0648\u0646 '+P(pid)+' \u0628\u0645\u0642\u062f\u0627\u0631 '+n+why):T('decreased stock of '+P(pid)+' by '+(-n)+why,'\u0646\u0642\u0651\u0635 \u0645\u062e\u0632\u0648\u0646 '+P(pid)+' \u0628\u0645\u0642\u062f\u0627\u0631 '+(-n)+why))}
   m=d.match(/^Added stockmove: (.*)$/);return X(T('recorded a stock movement'+(m?': '+m[1]:''),'\u0633\u062c\u0651\u0644 \u062d\u0631\u0643\u0629 \u0645\u062e\u0632\u0648\u0646'+(m?': '+m[1]:'')))}
- return X(T('did an action','\u0639\u0645\u0644 \u0639\u0645\u0644\u064a\u0629'))};
-const audWho=r=>r.role==='owner'?'CEO':(r.name||String(r.email||'').replace('@farafero.local',''));
+  if(a==='product'){const pn=(S.P||[]).find(x=>String(x.id)===rf);const nm=pn?pn.name+' ('+nb(pn.code||'')+')':d.replace(/^Product (saved|updated|deleted):?\s*/i,'');const v=/Deleted/i.test(d)?T('deleted product','\u062d\u0630\u0641 \u0627\u0644\u0635\u0646\u0641 '):/saved/i.test(d)?T('saved product','\u062d\u0641\u0638 \u0627\u0644\u0635\u0646\u0641 '):T('edited product','\u0639\u062f\u0651\u0644 \u0627\u0644\u0635\u0646\u0641 ');return X(v+' '+nm)}
+ if(a==='product_edit'){let j=null;try{j=JSON.parse(d)}catch(e){};const pn=(S.P||[]).find(x=>String(x.id)===rf);const nm=(pn?pn.name+' ('+nb(pn.code||'')+')':nb(rf))+':';const FN={price:T('selling price','\u0633\u0639\u0631 \u0627\u0644\u0628\u064a\u0639'),cost:T('cost price','\u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629'),name:T('name','\u0627\u0644\u0627\u0633\u0645'),nameEn:T('english name','\u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a'),category:T('category','\u0627\u0644\u0642\u0633\u0645'),code:T('code','\u0627\u0644\u0643\u0648\u062f'),desc:T('description','\u0627\u0644\u0648\u0635\u0641'),collections:T('collections','\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0627\u062a'),unit:T('unit','\u0627\u0644\u0648\u062d\u062f\u0629'),active:T('visibility','\u0627\u0644\u0638\u0647\u0648\u0631'),image:T('image','\u0627\u0644\u0635\u0648\u0631\u0629'),images:T('images','\u0627\u0644\u0635\u0648\u0631'),raw:'raw'};const parts=[];if(j&&typeof j==='object')for(const k of Object.keys(j)){const v=j[k];if(v==null||v===''||typeof v==='object'||k==='raw')continue;parts.push((FN[k]||k)+' '+nb(v))}return X(T('edited product ','\u0639\u062f\u0651\u0644 \u0627\u0644\u0635\u0646\u0641 ')+nm+(parts.length?' '+parts.slice(0,5).join(T(', ','\u060c ')):''))}
+ if(a==='stock_set')return X(T('set stock of ','\u062d\u062f\u0651\u062f \u0643\u0645\u064a\u0629 ')+P(rf)+T(' to ',' \u0644\u0640 ')+nb(d));
+ if(a==='cost')return X(T('changed cost price of ','\u0639\u062f\u0651\u0644 \u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629: ')+P(rf)+T(' to ',' \u0644\u0640 ')+nb(String(d).replace(/^Cost price set to /i,'')));
+ if(a==='sale')return X(T('confirmed invoice ','\u0623\u0643\u0651\u062f \u0641\u0627\u062a\u0648\u0631\u0629 ')+R+oc);
+ if(a==='order_delete')return X(T('deleted order ','\u062d\u0630\u0641 \u0627\u0644\u0637\u0644\u0628 ')+R+oc);
+ if(a==='team')return X(T('team: ','\u0627\u0644\u0641\u0631\u064a\u0642: ')+d);
+ if(a==='customer')return X(T('customers: ','\u0627\u0644\u0639\u0645\u0644\u0627\u0621: ')+d+(rf?' \u00b7 '+nb(rf):''));
+ if(a==='count'){const q=String(d||'').split('|');return X(T('recorded a stock count: ','\u0633\u062c\u0651\u0644 \u062c\u0631\u062f: ')+nb(q[0]||'0')+T(' items, ',' \u0635\u0646\u0641\u060c ')+nb(q[2]||'0')+T(' differences',' \u0641\u0631\u0648\u0642'))}
+ if(a==='attendance'){const mm2=String(d||'').match(/^(Added|Deleted)\s+attendance\s*:?\s*(.*)$/);const nm=mm2?mm2[2]:String(d||'');return X((mm2&&mm2[1]==='Deleted'?T('removed attendance of ','\u062d\u0630\u0641 \u062d\u0636\u0648\u0631 '):T('recorded attendance of ','\u0633\u062c\u0651\u0644 \u062d\u0636\u0648\u0631 '))+(nm||nb(rf)||''))}
+ if(a==='record'||a==='expense'||a==='hr'||a==='supplier'){
+  let s2=String(d||''),vv=T('recorded ','\u0633\u062c\u0651\u0644: '),kk='',tail='';
+  const mm=s2.match(/^(Added|Edited|Deleted)\s+([A-Za-z]+)\s*:?\s*(.*)$/);
+  if(mm){vv=mm[1]==='Added'?T('recorded ','\u0633\u062c\u0651\u0644: '):mm[1]==='Edited'?T('edited ','\u0639\u062f\u0651\u0644 '):T('deleted ','\u062d\u0630\u0641 ');
+   const K={attendance:T('attendance','\u062d\u0636\u0648\u0631'),close:T('day close','\u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645'),expense:T('an expense','\u0645\u0635\u0631\u0648\u0641'),employee:T('an employee','\u0645\u0648\u0638\u0641'),supplier:T('a supplier','\u0645\u0648\u0631\u062f'),purchase:T('a purchase','\u0634\u0631\u0627\u0621'),invoice:T('an invoice','\u0641\u0627\u062a\u0648\u0631\u0629'),stockmove:T('a stock movement','\u062d\u0631\u0643\u0629 \u0645\u062e\u0632\u0648\u0646'),ret:T('a return','\u0645\u0631\u062a\u062c\u0639'),count:T('a stock count','\u062c\u0631\u062f')};
+   const kn=String(mm[2]||'').toLowerCase();
+   kk=K[kn]||mm[2];tail=mm[3]||'';
+   if(kn==='close'&&mm[1]==='Added'){vv=T('closed the day ','\u0639\u0645\u0644 \u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645 ');kk=''}}
+  else tail=s2;
+  tail=tail.replace(/\bamount\b/gi,T('amount','\u0627\u0644\u0645\u0628\u0644\u063a')).replace(/\bprice\b/gi,T('price','\u0633\u0639\u0631 \u0627\u0644\u0628\u064a\u0639')).replace(/\btotal\b/gi,T('total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a')).replace(/\bcost\b/gi,T('cost','\u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629')).replace(/\bsalary\b/gi,T('salary','\u0627\u0644\u0631\u0627\u062a\u0628')).replace(/\bexpected\b/gi,T('expected','\u0627\u0644\u0645\u062a\u0648\u0642\u0639')).replace(/\bcounted\b/gi,T('counted','\u0627\u0644\u0639\u062f\u0651'));
+  return X(vv+kk+(tail?T(' : ',' : ')+tail:''))
+ }
+ if(a==='settings')return X(T('changed the settings','\u0639\u062f\u0651\u0644 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a'));
+ if(a==='promo')return X(T('promo code ','\u0643\u0648\u062f \u062e\u0635\u0645 ')+nb(String(rf).split(/\s+/)[0])+(/deleted/i.test(d)?T(' deleted',' \u0627\u062a\u062d\u0630\u0641'):''));
+ if(a==='password')return X(T('changed his own password','\u063a\u064a\u0651\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0628\u062a\u0627\u0639\u062a\u0647'));
+return X(T('did an action','\u0639\u0645\u0644 \u0639\u0645\u0644\u064a\u0629'))};
+const audWho=r=>r.role==='owner'?'CEO':(r.name||r.person||String(r.email||'').replace('@farafero.local',''));
 const audRole=r=>r.role==='owner'?T('owner','\u0627\u0644\u0645\u0627\u0644\u0643'):r.role==='admin'?T('admin','\u0623\u062f\u0645\u0646'):T('supervisor','\u0645\u0634\u0631\u0641');
 const cairo=(d,o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'Africa/Cairo'},o)).format(new Date(d));
 const cairoDay=d=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));return p};
 function aud(){if(!(S.isOwner||S.demo))return `<h2>${T('Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637')}</h2><div class="mut">${T('Only the owner can view the activity log.','\u0627\u0644\u0645\u0627\u0644\u0643 \u0628\u0633 \u0647\u0648 \u0627\u0644\u0644\u064a \u064a\u0642\u062f\u0631 \u064a\u0634\u0648\u0641 \u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637.')}</div>`;
- return `<h2>${T('Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637')}</h2><p class="sub">${T('Logins, stock, purchase orders and invoices (Cairo time).','\u0627\u0644\u062f\u062e\u0648\u0644 \u0648\u0627\u0644\u062e\u0631\u0648\u062c \u0648\u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0648\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 \u0648\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 (\u0628\u062a\u0648\u0642\u064a\u062a \u0627\u0644\u0642\u0627\u0647\u0631\u0629).')}</p>
+ return `<h2>${T('Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637')}</h2><p class="sub">${T('Everything that happens in the admin: sales, purchases, returns, price and quantity changes, counts and deletions, with the product, the time and who did it (Cairo time).','\u0643\u0644 \u062d\u0631\u0643\u0629 \u0641\u064a \u0627\u0644\u0625\u062f\u0627\u0631\u0629: \u0628\u064a\u0639\u060c \u0634\u0631\u0627\u0621\u060c \u0645\u0631\u062a\u062c\u0639\u060c \u062a\u0639\u062f\u064a\u0644 \u0633\u0639\u0631 \u0623\u0648 \u0643\u0645\u064a\u0629\u060c \u062c\u0631\u062f\u060c \u0648\u062d\u0630\u0641 \u2014 \u0628\u0627\u0644\u0635\u0646\u0641 \u0648\u0627\u0644\u0648\u0642\u062a \u0648\u0645\u064a\u0646 \u0639\u0645\u0644\u0647\u0627 (\u0628\u062a\u0648\u0642\u064a\u062a \u0627\u0644\u0642\u0627\u0647\u0631\u0629).')}</p>
  <div class="bar"><button class="btn sm g2" id="aux">${T('Export CSV','\u062a\u0635\u062f\u064a\u0631 CSV')}</button><span class="mut" id="auc" style="align-self:center"></span></div>
  <div class="card" id="aul"><div class="mut">${T('Loading...','\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...')}</div></div>`}
 AFTER.aud=async()=>{const box=$('#aul');if(!box)return;let L;
@@ -1048,7 +1073,7 @@ function stgPaint(){const w=document.querySelector('#setv .svw');if(!w)return;co
 
 function setv(){S.sub=S.sub||'store';const s=S.store||{},adm=S.sub==='admin';return `<div id="setv"><h2>${T('Settings','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a')}</h2><div class="subtabs"><button class="btn sm ${adm?'g2':''}" data-sub="store">${T('Store settings','\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u062a\u062c\u0631')}</button><button class="btn sm ${adm?'':'g2'}" data-sub="admin">${T('Admin settings','\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0625\u062f\u0627\u0631\u0629')}</button></div>${stgTabs()}<div class="svw">${adm?adminHtml(s):siteHtml(s)+featHtml(s)+genHtml(s)}</div></div>`}
 
-async function infoPatch(s,AM,fails){const tgA=(v=>v===TGD[0]?'':v)($('#s_tg').value.trim()),tgE=await fillEn(AM,'tag',tgA,(v=>v===TGD[1]?'':v)($('#s_tge').value.trim()),s.storeTaglineEn||'',fails);return {waFab:$('#s_fab').checked,orderWa:$('#s_owa').value.trim(),instaPay:$('#s_insta').value.trim(),exchangePolicy:$('#s_exch').value.trim(),turnstileSiteKey:($('#s_tsk')?$('#s_tsk').value.trim():(s.turnstileSiteKey||'')),secureApi:($('#s_sec')?$('#s_sec').checked:!!s.secureApi),storeName:$('#s_name').value,storeNameFont:(NFONTS.some(f=>f[0]===$('#s_nf').value)?$('#s_nf').value:''),storeTagline:tgA,storeTaglineEn:tgE,whatsapp:$('#s_wa').value,phone:$('#s_ph').value,email:$('#s_em').value}}
+async function infoPatch(s,AM,fails){const tgA=(v=>v===TGD[0]?'':v)($('#s_tg').value.trim()),tgE=await fillEn(AM,'tag',tgA,(v=>v===TGD[1]?'':v)($('#s_tge').value.trim()),s.storeTaglineEn||'',fails);return {orderMsgTpl:($('#s_owat')?$('#s_owat').value.trim():''),waFab:$('#s_fab').checked,orderWa:$('#s_owa').value.trim(),instaPay:$('#s_insta').value.trim(),exchangePolicy:$('#s_exch').value.trim(),turnstileSiteKey:($('#s_tsk')?$('#s_tsk').value.trim():(s.turnstileSiteKey||'')),secureApi:($('#s_sec')?$('#s_sec').checked:!!s.secureApi),storeName:$('#s_name').value,storeNameFont:(NFONTS.some(f=>f[0]===$('#s_nf').value)?$('#s_nf').value:''),storeTagline:tgA,storeTaglineEn:tgE,whatsapp:$('#s_wa').value,phone:$('#s_ph').value,email:$('#s_em').value}}
 function infoCard(s){
 const hint=(en,ar)=>`<small class="hint">${T(en,ar)}</small>`;
 const f3=(id,en,ar,v,ex,hen,har)=>`<div class="fg"><label for="${id}">${T(en,ar)}</label><input id="${id}" value="${esc(v==null?'':v)}" ${ex||''}>${hen?hint(hen,har):''}</div>`;
@@ -1059,11 +1084,11 @@ return gc('Store identity','\u0647\u0648\u064a\u0629 \u0627\u0644\u0645\u062a\u0
 +gc('Footer slogan','\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u062a\u062c\u0631 (\u0627\u0644\u0641\u0648\u062a\u0631)',
   f3('s_tg','Slogan under the name in the footer','\u0627\u0644\u062c\u0645\u0644\u0629 \u062a\u062d\u062a \u0627\u0644\u0627\u0633\u0645 \u0641\u064a \u0627\u0644\u0641\u0648\u062a\u0631',s.storeTagline||TGD[0],'maxlength="80"','Short line, up to 80 characters.','\u062c\u0645\u0644\u0629 \u0642\u0635\u064a\u0631\u0629\u060c \u0644\u062d\u062f 80 \u062d\u0631\u0641.')+`<div style="display:none">${fld('s_tge','Store tagline (English)','\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u062a\u062c\u0631 \u0628\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a',s.storeTaglineEn||TGD[1],'maxlength="80" dir="ltr"')}</div>`)
 +gc('Contact and WhatsApp','\u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0648\u0648\u0627\u062a\u0633\u0627\u0628',
-  f3('s_wa','Customer WhatsApp','\u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',s.whatsapp,'inputmode="tel" dir="ltr"','The number customers see on the site.','\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0644\u064a \u0628\u064a\u0638\u0647\u0631 \u0644\u0644\u0639\u0645\u0644\u0627\u0621 \u0641\u064a \u0627\u0644\u0645\u0648\u0642\u0639.')
+  f3('s_wa','Customer WhatsApp','\u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',s.whatsapp,'inputmode="tel" dir="ltr"','Shown on the store so customers can message you.','\u0628\u064a\u0638\u0647\u0631 \u0641\u064a \u0627\u0644\u0645\u062a\u062c\u0631 \u0639\u0634\u0627\u0646 \u0627\u0644\u0639\u0645\u064a\u0644 \u064a\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0627\u0643.')
   +f3('s_ph','Phone','\u0647\u0627\u062a\u0641',s.phone,'inputmode="tel" dir="ltr"')
   +f3('s_em','Email','\u0627\u0644\u0628\u0631\u064a\u062f',s.email,'type="email" dir="ltr"')
-  +f3('s_owa','WhatsApp that receives orders','\u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0633\u062a\u0644\u0627\u0645 \u0627\u0644\u0637\u0644\u0628\u0627\u062a',s.orderWa!==undefined?s.orderWa:'01005187411','inputmode="tel" dir="ltr"','Used by the "Send order" button.','\u0628\u064a\u0633\u062a\u062e\u062f\u0645\u0647 \u0632\u0631\u0627\u0631 "\u0623\u0631\u0633\u0644 \u0627\u0644\u0637\u0644\u0628".')
-  +sw('s_fab',s.waFab!==false,'Floating WhatsApp button','\u0632\u0631\u0627\u0631 \u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0644\u0639\u0627\u0626\u0645 \u0641\u064a \u0627\u0644\u0645\u0648\u0642\u0639'))
+  +f3('s_owa','WhatsApp that receives orders','\u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0633\u062a\u0644\u0627\u0645 \u0627\u0644\u0637\u0644\u0628\u0627\u062a',s.orderWa!==undefined?s.orderWa:'01005187411','inputmode="tel" dir="ltr"','The number that receives new orders from the store.','\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0644\u064a \u0628\u064a\u0648\u0635\u0644\u0647 \u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u062a\u062c\u0631 \u0627\u0644\u062c\u062f\u064a\u062f\u0629.')
+  +sw('s_fab',s.waFab!==false,'Floating WhatsApp button','\u0632\u0631\u0627\u0631 \u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0644\u0639\u0627\u0626\u0645 \u0641\u064a \u0627\u0644\u0645\u0648\u0642\u0639')+tplField(s))
 +gc('Payment','\u0627\u0644\u062f\u0641\u0639',
   f3('s_insta','InstaPay number','\u0631\u0642\u0645 InstaPay',s.instaPay!==undefined?s.instaPay:'01005187411','inputmode="tel" dir="ltr"','Shown to the customer at payment.','\u0628\u064a\u0638\u0647\u0631 \u0644\u0644\u0639\u0645\u064a\u0644 \u0641\u064a \u0627\u0644\u062f\u0641\u0639.'),3)
 +gc('Exchange policy','\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u0627\u0633\u062a\u0628\u062f\u0627\u0644',
@@ -1204,7 +1229,7 @@ const sw=(id,on,en,ar,hen,har)=>`<label class="swr" for="${id}"><span class="swt
 const gc=(en,ar,body,g)=>`<div class="card gc gc-${en.toLowerCase().replace(/[^a-z]/g,'')}" data-stg="${g||1}"><h3>${T(en,ar)}</h3>${body}</div>`;
 return gc('Security','\u0627\u0644\u0623\u0645\u0627\u0646',
   f3('s_tsk','Turnstile site key','\u0645\u0641\u062a\u0627\u062d Turnstile',s.turnstileSiteKey,'dir="ltr"','Optional bot protection. Leave empty to turn it off.','\u062d\u0645\u0627\u064a\u0629 \u0645\u0646 \u0627\u0644\u0628\u0648\u062a\u0627\u062a (\u0627\u062e\u062a\u064a\u0627\u0631\u064a). \u0633\u064a\u0628\u0647 \u0641\u0627\u0636\u064a \u0644\u0648 \u0645\u0634 \u0639\u0627\u064a\u0632\u0647\u0627.')
-  +sw('s_sec',!!s.secureApi,'Use the secure API for orders','\u0627\u0633\u062a\u062e\u062f\u0645 \u0627\u0644\u0640 API \u0627\u0644\u0622\u0645\u0646 \u0644\u0644\u0637\u0644\u0628\u0627\u062a','Turn off only if orders stop working.','\u0642\u0641\u0644\u0647 \u0628\u0633 \u0644\u0648 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0642\u0641\u062a.'))+`${S.isOwner||S.demo?`<div class="card" data-stg="4" style="border:1px solid var(--bad)"><h3 style="color:var(--bad)">${T('Danger zone','\u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u062e\u0637\u0631')}</h3><small class="mut">${T('Use once before entering real stock. Deletes all products, orders, invoices, purchase orders and stock movements, and restarts the numbers (INV0001, FRF0001, PO0001).','\u0627\u0633\u062a\u062e\u062f\u0645\u0647 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0642\u0628\u0644 \u0645\u0627 \u062a\u062f\u062e\u0644 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0627\u0644\u062d\u0642\u064a\u0642\u064a. \u0628\u064a\u0645\u0633\u062d \u0643\u0644 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 \u0648\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 \u0648\u062d\u0631\u0643\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646\u060c \u0648\u064a\u0628\u062f\u0623 \u0627\u0644\u062a\u0631\u0642\u064a\u0645 \u0645\u0646 \u062c\u062f\u064a\u062f (INV0001\u060c FRF0001\u060c PO0001).')}</small><div class="bar" style="margin-top:10px"><button class="btn red" id="rst" style="width:100%;justify-content:center;box-sizing:border-box">${T('Reset system','\u062a\u0635\u0641\u064a\u0631 \u0627\u0644\u0633\u064a\u0633\u062a\u0645')}</button></div></div>`:''}`+`${colrCard()}${espCard()}`+`<div class="bar" data-stg="1" style="margin-top:12px"><button class="btn" id="asave" style="width:100%;justify-content:center;box-sizing:border-box">${T('Save admin settings','\u062d\u0641\u0638 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0625\u062f\u0627\u0631\u0629')}</button></div>`}
+  +sw('s_sec',!!s.secureApi,'Use the secure API for orders','\u0627\u0633\u062a\u062e\u062f\u0645 \u0627\u0644\u0640 API \u0627\u0644\u0622\u0645\u0646 \u0644\u0644\u0637\u0644\u0628\u0627\u062a','Turn off only if orders stop working.','\u0642\u0641\u0644\u0647 \u0628\u0633 \u0644\u0648 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0642\u0641\u062a.'))+`${bkCard()}${S.isOwner||S.demo?`<div class="card" data-stg="4" style="border:1px solid var(--bad)"><h3 style="color:var(--bad)">${T('Danger zone','\u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u062e\u0637\u0631')}</h3><small class="mut">${T('Use once before entering real stock. Deletes all products, orders, invoices, purchase orders and stock movements, and restarts the numbers (INV0001, FRF0001, PO0001).','\u0627\u0633\u062a\u062e\u062f\u0645\u0647 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0642\u0628\u0644 \u0645\u0627 \u062a\u062f\u062e\u0644 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0627\u0644\u062d\u0642\u064a\u0642\u064a. \u0628\u064a\u0645\u0633\u062d \u0643\u0644 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 \u0648\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 \u0648\u062d\u0631\u0643\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646\u060c \u0648\u064a\u0628\u062f\u0623 \u0627\u0644\u062a\u0631\u0642\u064a\u0645 \u0645\u0646 \u062c\u062f\u064a\u062f (INV0001\u060c FRF0001\u060c PO0001).')}</small><div class="bar" style="margin-top:10px"><button class="btn red" id="rst" style="width:100%;justify-content:center;box-sizing:border-box">${T('Reset system','\u062a\u0635\u0641\u064a\u0631 \u0627\u0644\u0633\u064a\u0633\u062a\u0645')}</button></div></div>`:''}`+`${colrCard()}${espCard()}`+`<div class="bar" data-stg="1" style="margin-top:12px"><button class="btn" id="asave" style="width:100%;justify-content:center;box-sizing:border-box">${T('Save admin settings','\u062d\u0641\u0638 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0625\u062f\u0627\u0631\u0629')}</button></div>`}
 
 const grRow=(g,p)=>`<div class="row gr" style="display:flex;gap:3px;align-items:center;padding:4px;margin:0;min-width:0"><input data-gn list="govl" style="flex:1;min-width:0;padding:6px 7px;font-size:13px" value="${esc(g||'')}" maxlength="40" placeholder="${T('Governorate','\u0627\u0644\u0645\u062d\u0627\u0641\u0638\u0629')}"><input data-gp type="number" min="0" max="2000" value="${esc(p==null?'':p)}" placeholder="${T('Price','\u0627\u0644\u0633\u0639\u0631')}" style="width:52px;flex:none;min-width:0;padding:6px 4px;font-size:13px"><button class="x" data-gx style="flex:none;padding:0 4px">\u00d7</button></div>`;
 const flRow=l=>`<div class="row fl1" data-aen="${esc(JSON.stringify((l&&l.autoEn)||{}))}"><input placeholder="${T('Name','\u0627\u0644\u0627\u0633\u0645')}" value="${esc((l&&l.t)||'')}"><input dir="ltr" placeholder="https://..." value="${esc((l&&l.u)||'')}"><input style="display:none" dir="ltr" placeholder="${T('English name (auto)','\u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a (\u062a\u0644\u0642\u0627\u0626\u064a)')}" data-orig="${esc((l&&l.tEn)||'')}" value="${esc((l&&l.tEn)||'')}"><button class="x" data-fx>\u00d7</button></div>`;
@@ -1424,7 +1449,7 @@ function alrCalc(){const c=Date.now()-30*864e5,sold={};
 function alr(){const a=alrCalc(),none=`<div class="mut">${T('All good','\u0633\u0644\u064a\u0645\u060c \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629')}</div>`,sec=(t,n,b)=>`<div class="card" style="margin-top:12px"><h3>${t} <small class="mut">${n}</small></h3>${b}</div>`;
  return `<h2>${T('Smart alerts','\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0630\u0643\u064a\u0629')}</h2><p class="sub">${T('Low stock with a suggested reorder quantity, late customer balances and duplicate data.','\u0645\u062e\u0632\u0648\u0646 \u0646\u0627\u0642\u0635 \u0645\u0639 \u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u0645\u0642\u062a\u0631\u062d\u0629 \u0644\u0644\u0634\u0631\u0627\u0621\u060c \u0648\u0641\u0644\u0648\u0633 \u0645\u062a\u0623\u062e\u0631\u0629 \u0639\u0646\u062f \u0627\u0644\u0639\u0645\u0644\u0627\u0621\u060c \u0648\u0628\u064a\u0627\u0646\u0627\u062a \u0645\u0643\u0631\u0631\u0629.')}</p>
  <div class="grid kpis"><div class="kpi"><small>${T('Low stock','\u062a\u062d\u062a \u062d\u062f \u0627\u0644\u0637\u0644\u0628')}</small><b class="low">${fn(a.low.length)}</b></div><div class="kpi"><small>${T('Late balances (14+ days)','\u0645\u062a\u0623\u062e\u0631 \u0623\u0643\u062a\u0631 \u0645\u0646 14 \u064a\u0648\u0645')}</small><b class="bad">${fn(a.od.length)}</b></div><div class="kpi"><small>${T('Duplicate products','\u0645\u0646\u062a\u062c\u0627\u062a \u0645\u0643\u0631\u0631\u0629')}</small><b>${fn(a.dp.length)}</b></div><div class="kpi"><small>${T('Duplicate customers','\u0639\u0645\u0644\u0627\u0621 \u0645\u0643\u0631\u0631\u064a\u0646')}</small><b>${fn(a.dc.length)}</b></div></div>
- ${sec(T('Reorder suggestions','\u0627\u0642\u062a\u0631\u0627\u062d \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0637\u0644\u0628'),fn(a.low.length),(a.low.length?`<div class="bar" style="margin-bottom:8px"><button class="btn" id="alrall">${T('One purchase order for all','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621 \u0648\u0627\u062d\u062f \u0628\u0643\u0644 \u0627\u0644\u0646\u0627\u0642\u0635')}</button></div>`:'')+(a.low.map(x=>`<div class="row"><div class="g"><b>${esc(x.p.name)}</b><small>${x.p.code} \u00b7 ${T('In stock','\u0627\u0644\u0631\u0635\u064a\u062f')} ${fn(x.p.stock)} \u00b7 ${T('sold in 30 days','\u0627\u062a\u0628\u0627\u0639 \u0641\u064a 30 \u064a\u0648\u0645')} ${fn(x.sold)}</small></div><button class="btn sm g2" data-ar="${esc(x.p.id)}|${x.sug}">${T('Order','\u0627\u0637\u0644\u0628')} ${fn(x.sug)}</button></div>`).join('')||none))}
+ ${sec(T('Reorder suggestions','\u0627\u0642\u062a\u0631\u0627\u062d \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0637\u0644\u0628'),fn(a.low.length),(a.low.length?`<div class="bar" style="margin-bottom:8px"><button class="btn" id="alrall">${T('One purchase order for all','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621 \u0648\u0627\u062d\u062f \u0628\u0643\u0644 \u0627\u0644\u0646\u0627\u0642\u0635')}</button></div>`:'')+(a.low.map(x=>`<div class="row"><div class="g"><b>${esc(x.p.name)}</b><small>${x.p.code} \u00b7 ${T('In stock','\u0627\u0644\u0631\u0635\u064a\u062f')} ${fn(x.p.stock)} \u00b7 ${T('sold in 30 days','\u0627\u062a\u0628\u0627\u0639 \u0641\u064a 30 \u064a\u0648\u0645')} ${fn(x.sold)} \u00b7 ${daysLeftTxt(x.p)}</small></div><button class="btn sm g2" data-ar="${esc(x.p.id)}|${x.sug}">${T('Order','\u0627\u0637\u0644\u0628')} ${fn(x.sug)}</button></div>`).join('')||none))}
  ${sec(T('Late customer balances','\u0641\u0644\u0648\u0633 \u0645\u062a\u0623\u062e\u0631\u0629 \u0639\u0646\u062f \u0627\u0644\u0639\u0645\u0644\u0627\u0621'),fn(a.od.length),a.od.map(x=>`<div class="row" data-iv="${x.r.id}" style="cursor:pointer"><div class="g"><b>${esc(x.r.data.customerName)} \u00b7 ${esc(x.r.data.no)}</b><small>${fn(x.days)} ${T('days','\u064a\u0648\u0645')} \u00b7 ${esc(x.r.data.phone||'')}</small></div><b class="bad">${fm(invDue(x.r))}</b></div>`).join('')||none)}
  ${sec(T('Duplicate products','\u0645\u0646\u062a\u062c\u0627\u062a \u0628\u0646\u0641\u0633 \u0627\u0644\u0627\u0633\u0645'),fn(a.dp.length),a.dp.map(g=>`<div class="row"><div class="g"><b>${esc(g[0].name)}</b><small>${g.map(p=>p.code).join(' \u00b7 ')}</small></div></div>`).join('')||none)}
  ${sec(T('Duplicate customers','\u0639\u0645\u0644\u0627\u0621 \u0628\u0646\u0641\u0633 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0648\u0627\u0633\u0645\u064a\u0646 \u0645\u062e\u062a\u0644\u0641\u064a\u0646'),fn(a.dc.length),a.dc.map(g=>`<div class="row"><div class="g"><b>${esc(g[0].phone)}</b><small>${g.map(c=>esc(c.name)).join(' \u00b7 ')}</small></div></div>`).join('')||none)}`}
@@ -1449,7 +1474,7 @@ AFTER.invo=()=>{bind0('#shop',()=>{const m=modal(`<div class="mh"><b>${T('Open s
   $('#sok',m).onclick=()=>run(async()=>{const v=$('#sc',m).value;if(!/^\d+$/.test(v))throw new Error(T('Enter the counted cash','\u0627\u0643\u062a\u0628 \u0627\u0644\u0643\u0627\u0634 \u0627\u0644\u0644\u064a \u0639\u062f\u064a\u062a\u0647'));const c=parseInt(v,10);await Q.upd(sh,Object.assign({},sh.data,{closedAt:nowStr(),counted:c,expected:x.exp,diff:c-x.exp,cashIn:x.i,cashOut:x.u,note:$('#sn',m).value.trim()}));m.remove()},T('Shift closed','\u062a\u0645 \u0642\u0641\u0644 \u0627\u0644\u0648\u0631\u062f\u064a\u0629'))})};
 
 /* ---------- shell ---------- */
-const VIEWS={close,vars,ledg,cnt,pos,alr,cats,aud,dash,sales,invo,prod,inv,buy,ret,tre,acc,cust,hr,promo,rep,revs,team,set:setv};
+const VIEWS={today:todayv,ph:phView,sup:supView,close,vars,ledg,cnt,pos,alr,cats,aud,dash,sales,invo,prod,inv,buy,ret,tre,acc,cust,hr,promo,rep,revs,team,set:setv};
 const parseRoute=()=>{const h=location.hash.replace('#/','').split('?')[0];route=VIEWS[h]&&permOK(h)?h:(S.role==='staff'?(visApps()[0]||[])[0]||'sales':'dash')};
 const go=r=>{const h='#/'+r+(S.demo?'?demo':'');filt={};if(location.hash===h){route=r;render();scrollTo(0,0)}else location.hash=h};
 function gsearch(v){const box=$('#gsr');if(!box)return;v=v.trim().toLowerCase();if(v.length<2){box.classList.remove('on');return}
@@ -1461,19 +1486,24 @@ function gsearch(v){const box=$('#gsr');if(!box)return;v=v.trim().toLowerCase();
  $$('[data-so]',box).forEach(e=>e.onclick=()=>{box.classList.remove('on');ordModal(e.dataset.so)});$$('[data-sp]',box).forEach(e=>e.onclick=()=>{box.classList.remove('on');prodModal(e.dataset.sp)});$$('[data-sc]',box).forEach(e=>e.onclick=()=>{box.classList.remove('on');route='cust';filt={q:e.dataset.sc};location.hash='#/cust'+(S.demo?'?demo':'');render()})}
 function render(){const root=$('#root');if(!S.ready)return;
  const cur=visApps().find(a=>a[0]===route)||visApps()[0],nw=S.O.filter(o=>o.status==='\u062c\u062f\u064a\u062f').length,lo=S.P.filter(p=>p.stock<=S.low).length,badge={sales:nw,inv:lo};
- const nav=visApps().map(a=>`<a class="ni ${route===a[0]?'on':''}" data-go="${a[0]}">${ic(a[3],19)}<span>${T(a[1],a[2])}</span>${badge[a[0]]?`<span class="b">${badge[a[0]]}</span>`:''}</a>`).join('');
+ const NGRP=[[['pos','sales','ret','today'],'البيع','Selling'],[['inv','buy'],'المخزون','Stock'],[['tre','acc','close','rep'],'الحسابات','Accounts'],[['prod','sup','set','cust','hr','promo','vars','revs','team','aud'],'الإدارة','Admin']];
+ const NSIDE=['cnt','invo','alr','ledg'];const vA=visApps().filter(a=>NSIDE.indexOf(a[0])<0);
+ const SIMPLE=localStorage.getItem('erpsimple')!=='0';const SKEYS=['today','sales','inv','prod','sup','rep','dash','set'];const vB=SIMPLE?vA.filter(a=>SKEYS.indexOf(a[0])>=0):vA;
+ const nva=a=>`<a class="ni ${route===a[0]?'on':''}" data-go="${a[0]}">${ic(a[3],19)}<span>${T(a[1],a[2])}</span>${badge[a[0]]?`<span class="b">${badge[a[0]]}</span>`:''}</a>`;
+ const navSeen={};const navHome=vB.filter(a=>a[0]==='dash').map(nva).join('');
+ const nav=navHome+NGRP.map(g=>{const items=g[0].map(k=>vB.find(a=>a[0]===k)).filter(Boolean);if(!items.length)return '';items.forEach(a=>navSeen[a[0]]=1);return `<div class="ngh">${T(g[2],g[1])}</div>`+items.map(nva).join('')}).join('')+(()=>{const rest=vB.filter(a=>!navSeen[a[0]]&&a[0]!=='dash');return (rest.length?`<div class="ngh">${T('More','المزيد')}</div>`+rest.map(nva).join(''):'')+`<a class="ni" data-simple="1" style="margin-top:10px;opacity:.72">${ic('gear',18)}<span>${SIMPLE?T('Advanced','متقدم'):T('Simple mode','وضع بسيط')}</span></a>`})();
  const bn=(S.role==='staff'?visApps().slice(0,4).map(a=>a[0]):['dash','pos','sales','inv']).map(k=>{const a=APPS.find(x=>x[0]===k);return `<a data-go="${k}" class="${route===k?'on':''}">${ic(a[3],21)}<span>${T(a[1],a[2])}</span></a>`}).join('')+`<a id="mo">${ic('more',21)}<span>${T('More','\u0627\u0644\u0645\u0632\u064a\u062f')}</span></a>`;
  const th=document.documentElement.dataset.theme==='light';
- root.innerHTML=`<div class="shell"><aside class="side" id="side"><div class="brand" data-go="dash"><i>${esc(BRAND().charAt(0).toUpperCase())}</i>${esc(BRAND())}</div>${S.demo?'':`<button class="btn sm g2" id="lo2" style="margin:2px 14px 10px;width:calc(100% - 28px);display:flex;gap:8px;align-items:center;justify-content:center">${ic('out',17)}<span>${T('Logout','\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c')}</span></button>`}<nav>${nav}</nav><div class="sf">${S.role==='staff'?'':`<a class="ni" id="xla">${ic('xl',19)}<span>Excel</span></a>`}<a class="ni" href="/">${ic('store',19)}<span>${T('View store','\u0639\u0631\u0636 \u0627\u0644\u0645\u062a\u062c\u0631')}</span></a>${S.demo?'':`<a class="ni" id="lo">${ic('out',19)}<span>${T('Log out','\u062e\u0631\u0648\u062c')}</span></a>`}</div></aside><div class="scrim" id="scrim"></div>
+ root.innerHTML=`<div class="shell"><aside class="side" id="side"><div class="brand" data-go="dash"><i>${esc(BRAND().charAt(0).toUpperCase())}</i>${esc(BRAND())}</div><nav>${nav}</nav><div class="sf">${S.role==='staff'?'':`<a class="ni" id="xla">${ic('xl',19)}<span>Excel</span></a>`}<a class="ni" href="/">${ic('store',19)}<span>${T('View store','\u0639\u0631\u0636 \u0627\u0644\u0645\u062a\u062c\u0631')}</span></a>${S.demo?'':`<a class="ni" id="lo">${ic('out',19)}<span>${T('Log out','\u062e\u0631\u0648\u062c')}</span></a>`}</div></aside><div class="scrim" id="scrim"></div>
  <div class="content">${S.roleUnverified?`<div class="demo">${T('Could not verify your permissions, so access is limited. ','\u062a\u0639\u0630\u0631 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0635\u0644\u0627\u062d\u064a\u0627\u062a\u0643\u060c \u0641\u0627\u0644\u0648\u0635\u0648\u0644 \u0645\u062d\u062f\u0648\u062f. ')}<a href="#" id="rr" style="text-decoration:underline;color:inherit">${T('Retry','\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629')}</a></div>`:''}${S.noTables?`<div class="demo">${T('Run the SQL file (erp.sql) in Supabase to enable suppliers, purchases, expenses and employees.','\u0634\u063a\u0651\u0644 \u0645\u0644\u0641 erp.sql \u0641\u064a Supabase \u0639\u0634\u0627\u0646 \u062a\u0641\u062a\u062d \u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646 \u0648\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a \u0648\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a \u0648\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646.')}</div>`:''}
- <header class="top"><button class="ib menu" id="mn">${ic('menu',20)}</button><h1>${T(cur[1],cur[2])}</h1><div class="sw">${ic('search',17)}<input id="gs" placeholder="${T('Search orders, products, customers   ( / )','\u0627\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0639\u0645\u0644\u0627\u0621   ( / )')}" autocomplete="off"><div class="sr" id="gsr"></div></div><span class="grow"></span><button class="ib" id="th" title="Theme">${ic(th?'moon':'sun',18)}</button><button class="ib" id="lg" title="Language">${ic('globe',18)}</button><button class="ib" id="kp" title="Password">${ic('lock',18)}</button><button class="ib" id="rf" title="Refresh">${ic('refresh',18)}</button></header>
+ <header class="top"><button class="ib menu" id="mn">${ic('menu',20)}</button><h1>${T(cur[1],cur[2])}</h1><div class="sw">${ic('search',17)}<input id="gs" placeholder="${T('Search orders, products, customers   ( / )','\u0627\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0639\u0645\u0644\u0627\u0621   ( / )')}" autocomplete="off"><div class="sr" id="gsr"></div></div><span class="grow"></span><button class="ib" id="smt" data-simple="1" title="Simple mode">${ic('dash',18)}</button><button class="ib" id="th" title="Theme">${ic(th?'moon':'sun',18)}</button><button class="ib" id="lg" title="Language">${ic('globe',18)}</button><button class="ib" id="kp" title="Password">${ic('lock',18)}</button><button class="ib" id="rf" title="Refresh">${ic('refresh',18)}</button></header>
  <main>${VIEWS[route]()}</main></div><nav class="bnav">${bn}</nav>`;
  const on=(s,f)=>$$(s).forEach(f),bind=(id,ev,f)=>{const el=$(id);if(el)el[ev]=f};
  on('[data-go]',e=>e.onclick=()=>go(e.dataset.go));
  bind('#mn','onclick',()=>{$('#side').classList.add('open');$('#scrim').classList.add('on')});bind('#mo','onclick',()=>{$('#side').classList.add('open');$('#scrim').classList.add('on')});bind('#scrim','onclick',()=>{$('#side').classList.remove('open');$('#scrim').classList.remove('on')});
  bind('#th','onclick',()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;localStorage.setItem('erptheme',n);render()});
  bind('#gs','oninput',e=>gsearch(e.target.value));bind('#gs','onblur',()=>setTimeout(()=>$('#gsr')&&$('#gsr').classList.remove('on'),250));
- on('[data-ord]',e=>e.onclick=()=>ordModal(e.dataset.ord));on('[data-adj]',e=>e.onclick=()=>adjModal(e.dataset.adj));on('[data-po]',e=>e.onclick=()=>poModal(e.dataset.po));on('[data-pe]',e=>e.onclick=()=>prodModal(e.dataset.pe));on('[data-iv]',e=>e.onclick=()=>invView(S.R.invoice.find(r=>r.id==e.dataset.iv)));
+ on('[data-ord]',e=>e.onclick=ev=>{if(ev.target.closest&&ev.target.closest('a,button'))return;ordModal(e.dataset.ord)});on('[data-adj]',e=>e.onclick=()=>adjModal(e.dataset.adj));on('[data-po]',e=>e.onclick=()=>poModal(e.dataset.po));on('[data-pe]',e=>e.onclick=()=>prodModal(e.dataset.pe));on('[data-iv]',e=>e.onclick=()=>invView(S.R.invoice.find(r=>r.id==e.dataset.iv)));
  on('[data-sst]',e=>e.onclick=()=>supStatement(e.dataset.sst));on('[data-es]',e=>e.onclick=ev=>{ev.stopPropagation();supModal(e.dataset.es)});on('[data-ex]',e=>e.onclick=()=>exModal(e.dataset.ex));on('[data-ee]',e=>e.onclick=()=>emModal(e.dataset.ee));
  on('[data-kpi]',e=>{e.onclick=()=>kpiModal(e.dataset.kpi);e.onkeydown=ev=>{if(ev.key==='Enter')kpiModal(e.dataset.kpi)}});on('[data-dp]',e=>e.onclick=()=>{filt.dp=e.dataset.dp;render()});on('[data-vw]',e=>e.onclick=()=>{S.view=e.dataset.vw;render()});
  on('[data-q]',e=>e.onclick=()=>({prod:()=>prodModal(),po:()=>poModal(),ex:()=>exModal(),inv:()=>invForm(),sup:()=>supModal()})[e.dataset.q]());
@@ -1485,7 +1515,7 @@ function render(){const root=$('#root');if(!S.ready)return;
  bind('#aib','onclick',aiReport);
  bind('#x1','onclick',()=>csv('orders',['id','date','customer','phone','governorate','status','subtotal','promo_code','discount','gift_wrap','shipping','total','item_codes','items'],S.O.map(o=>[o.id,oDate(o),o.customerName,o.phone,o.governorate,o.status,o.subtotal,o.promoCode||'',N(o.discount),N(o.giftWrapFee),o.shipping,o.total,ordCodes(o),ordDesc(o)])));
  bind('#x2','onclick',()=>csv('inventory',['code','name','stock','cost','price'],S.P.map(p=>[p.code,p.name,p.stock,p.cost,p.price])));
- bind('#xla','onclick',()=>{try{excelAll();toast(T('Downloading all files...','\u062c\u0627\u0631\u064a \u062a\u0646\u0632\u064a\u0644 \u0643\u0644 \u0627\u0644\u0645\u0644\u0641\u0627\u062a...'))}catch(e){toast(String(e.message||e))}});
+ bind('#xla','onclick',()=>{try{excelPick();toast(T('Downloading all files...','\u062c\u0627\u0631\u064a \u062a\u0646\u0632\u064a\u0644 \u0643\u0644 \u0627\u0644\u0645\u0644\u0641\u0627\u062a...'))}catch(e){toast(String(e.message||e))}});
  bind('#x4','onclick',()=>csv('customers',['name','phone','governorate','orders','total_spent','last_order'],custs().map(c=>[c.name,c.phone,c.gov,c.n,c.sum,c.last])));
  bind('#x3','onclick',()=>csv('expenses',['date','category','amount','note'],S.R.expense.map(e=>[e.data.date,e.data.category,e.data.amount,e.data.note])));
  AFTER[route]&&AFTER[route]();
@@ -2068,6 +2098,1750 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
 
 /* presence heartbeat: every 45s while the ERP is open and visible */
 {const hb=async()=>{if(S.demo||S._hbOff||document.hidden||!sess())return;try{await RPC('admin_heartbeat',{})}catch(e){if(e&&(e.status===404||/admin_heartbeat|schema cache|not find/i.test(e.message||'')))S._hbOff=1}};setInterval(hb,45000);setTimeout(hb,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)hb()})}
+
+/* ===== additions ===== */
+/* ================== Farafero ERP \u2014 additions (Dec 19 2026) ==================
+   1) \u00ab\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629\u00bb morning screen      2) profit per product report
+   3) WhatsApp link per order        4) automatic + manual backup
+   5) stock forecast (days left)                                            */
+
+/* ---------- shared helpers ---------- */
+
+function soldMap(days) {
+  const c = Date.now() - days * 864e5,
+    m = {};
+  S.O.filter((o) => !o._inv && o.status !== "\u0645\u0644\u063a\u064a" && sdt(oDate(o)) >= c).forEach((o) =>
+    (o.items || []).forEach((l) => {
+      if (l.id) m[l.id] = (m[l.id] || 0) + N(l.quantity);
+    }),
+  );
+  S.R.invoice
+    .filter((r) => r.data.status !== "pending" && sdt(r.data.date) >= c)
+    .forEach((r) =>
+      (r.data.lines || []).forEach((l) => {
+        if (l.productId)
+          m[l.productId] = (m[l.productId] || 0) + N(l.qty || l.quantity);
+      }),
+    );
+  return m;
+}
+var _s30c = { t: 0, m: null };
+function sold30() {
+  if (!_s30c.m || Date.now() - _s30c.t > 5000)
+    _s30c = { t: Date.now(), m: soldMap(30) };
+  return _s30c.m;
+}
+/* days until a product runs out at its last-30-days selling rate; null = no sales history */
+function daysLeft(p) {
+  const s = N(sold30()[p.id] || 0);
+  if (s <= 0) return null;
+  const rate = s / 30;
+  if (rate <= 0) return null;
+  return Math.floor(N(p.stock) / rate);
+}
+function daysLeftTxt(p) {
+  const d = daysLeft(p);
+  if (d === null) return T("No sales yet", "\u0645\u0641\u064a\u0634 \u0645\u0628\u064a\u0639\u0627\u062a");
+  if (d <= 0) return T("Out today", "\u0628\u064a\u062e\u0644\u0635 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629");
+  return T("Lasts " + fn(d) + " days", "\u064a\u0643\u0641\u064a " + fn(d) + " \u064a\u0648\u0645");
+}
+
+/* ---------- 3) WhatsApp link per order ---------- */
+
+function defOrdMsg() {
+  return (
+    "\u0623\u0647\u0644\u0627\u064b {customer}\u060c\n" +
+    "\u0637\u0644\u0628\u0643 \u0645\u0646 {store}\n" +
+    "\u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628: {no}\n" +
+    "{items}\n" +
+    "\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a: {total}\n" +
+    "\u062d\u0627\u0644\u0629 \u0627\u0644\u0637\u0644\u0628: {status}"
+  );
+}
+function ordMsgTpl() {
+  const t = String((S.store && S.store.orderMsgTpl) || "").trim();
+  return t || defOrdMsg();
+}
+function ordWaText(o) {
+  const items = ordLines(o)
+    .map(
+      (l) =>
+        "\u2022 " +
+        (l.code ? l.code + " " : "") +
+        l.name +
+        " \u00d7" +
+        fn(l.q) +
+        " = " +
+        fm(l.pr * l.q),
+    )
+    .join("\n");
+  const map = {
+    store: BRAND(),
+    no: o.id,
+    customer: o.customerName || "",
+    items: items,
+    total: fm(o.total),
+    status: o.status || "",
+    date: oDate(o),
+    phone: o.phone || "",
+  };
+  return ordMsgTpl().replace(/\{(\w+)\}/g, (m, k) =>
+    map[k] != null && map[k] !== "" ? map[k] : m,
+  );
+}
+function ordWaHref(o) {
+  const digits = String(o.phone || "").replace(/\D/g, "");
+  if (!digits) return "";
+  return wa(o.phone) + "?text=" + encodeURIComponent(ordWaText(o));
+}
+function ordWaBtn(o, cls) {
+  const h = ordWaHref(o);
+  if (!h) return "";
+  return `<a class="btn sm ${cls || "g2"}" href="${esc(h)}" target="_blank" rel="noopener noreferrer" style="flex:none;margin-top:6px">${T("WhatsApp", "\u0648\u0627\u062a\u0633\u0627\u0628")}</a>`;
+}
+
+/* ---------- 1) \u00ab\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629\u00bb ---------- */
+function tgridCss() {
+  if (document.getElementById("tgridcss")) return;
+  var s = document.createElement("style");
+  s.id = "tgridcss";
+  s.textContent =
+    ".tgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}@media(min-width:760px){.tgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}";
+  document.head.appendChild(s);
+}
+tgridCss();
+
+
+function todayEmpty(txt) {
+  return `<div class="mut" style="padding:10px 0">${txt}</div>`;
+}
+function todayCard(title, big, sub, body, goTo, goTxt) {
+  return `<div class="card" style="margin:0;min-height:150px"><div class="bar" style="justify-content:space-between;align-items:center;margin:0 0 4px"><h3 style="margin:0;border:0;padding:0">${title}</h3>${
+    goTo
+      ? `<button class="btn sm g2" data-go="${goTo}">${goTxt || T("Open", "\u0627\u0641\u062a\u062d")}</button>`
+      : ""
+  }</div><b style="font-size:26px;font-weight:800;display:block;margin:2px 0">${big}</b><small class="mut">${sub}</small>${
+    body ? `<div style="margin-top:8px">${body}</div>` : ""
+  }</div>`;
+}
+function todayv() {
+  const y = lymd(Date.now() - 864e5),
+    td = today(),
+    del = live(),
+    yo = del.filter((o) => oDate(o) === y),
+    to = del.filter((o) => oDate(o) === td),
+    ysum = yo.reduce((a, o) => a + N(o.total), 0),
+    tsum = to.reduce((a, o) => a + N(o.total), 0);
+  const mv = treMoves(),
+    bal = (k) =>
+      mv
+        .filter((x) => x.method === k)
+        .reduce((s, x) => s + (x.dir === "in" ? x.amount : -x.amount), 0),
+    tdm = (k) =>
+      mv
+        .filter((x) => String(x.date).startsWith(td) && x.method === k)
+        .reduce((s, x) => s + (x.dir === "in" ? x.amount : -x.amount), 0);
+  const cash = bal("cash"),
+    methods = [
+      ["cash", T("Cash", "\u0646\u0642\u062f\u064a")],
+      ["insta", "InstaPay"],
+      ["card", T("Card", "\u0643\u0627\u0631\u062a")],
+    ],
+    anyToday = methods.some(([k]) => tdm(k) !== 0),
+    todayRows = anyToday
+      ? methods
+          .map(([k, n]) => {
+            const v = tdm(k);
+            if (!v) return "";
+            return `<div class="row" style="padding:6px 0"><div class="g">${n}</div><b class="${v < 0 ? "bad" : "ok"}">${v > 0 ? "+" : ""}${fm(v)}</b></div>`;
+          })
+          .join("")
+      : todayEmpty(T("No movement today", "\u0645\u0641\u064a\u0634 \u062d\u0631\u0643\u0629 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629"));
+  const low = S.P.filter((p) => p.stock <= S.low).sort(
+      (a, b) => a.stock - b.stock,
+    ),
+    wait = S.O.filter((o) => o.status === "\u062c\u062f\u064a\u062f");
+  const lowBody = low.length
+    ? low
+        .slice(0, 5)
+        .map(
+          (p) =>
+            `<div class="row" data-pe="${esc(p.id)}" style="cursor:pointer;padding:7px 0"><div class="g"><b>${esc(p.name)}</b><small>${p.code} \u00b7 ${daysLeftTxt(p)}</small></div>${phBtn(p.id)}<b class="low" style="margin-inline-start:8px">${fn(p.stock)}</b></div>`,
+        )
+        .join("")
+    : todayEmpty(T("Every product is above the limit", "\u0643\u0644 \u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0641\u0648\u0642 \u0627\u0644\u062d\u062f"));
+  const waitBody = wait.length
+    ? wait
+        .slice(0, 5)
+        .map(
+          (o) =>
+            `<div class="row" data-ord="${esc(o.id)}" style="cursor:pointer;padding:7px 0"><div class="g"><b>${esc(o.customerName)}</b><small>${esc(o.id)} \u00b7 ${oDate(o)}</small></div><b>${fm(o.total)}</b></div>`,
+        )
+        .join("")
+    : todayEmpty(
+        T(
+          "Nothing waiting \u2014 every order is confirmed",
+          "\u0645\u0641\u064a\u0634 \u0637\u0644\u0628\u0627\u062a \u0645\u0633\u062a\u0646\u064a\u0629 \u2014 \u0643\u0644\u0647 \u0645\u062a\u0623\u0643\u062f",
+        ),
+      );
+  const dtxt = new Date().toLocaleDateString(LANG === "ar" ? "ar-EG" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return `<h2>${T("Today", "\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629")}</h2><p class="sub">${esc(dtxt)} \u00b7 ${T("A calm look at yesterday and at what needs you before the day starts.", "\u0646\u0638\u0631\u0629 \u0633\u0631\u064a\u0639\u0629 \u0639\u0644\u0649 \u0627\u0645\u0628\u0627\u0631\u062d \u0648\u0639\u0644\u0649 \u0627\u0644\u0644\u064a \u0645\u062d\u062a\u0627\u062c \u062a\u062f\u062e\u0651\u0644 \u0642\u0628\u0644 \u0645\u0627 \u062a\u0628\u062f\u0623 \u064a\u0648\u0645\u0643.")}</p>
+ <div class="tgrid">
+  ${todayCard(
+    T("Yesterday's sales", "\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0645\u0628\u0627\u0631\u062d"),
+    fm(ysum),
+    yo.length
+      ? fn(yo.length) + " " + T("delivered orders", "\u0623\u0648\u0631\u062f\u0631 \u0645\u062a\u0633\u0644\u0651\u0645")
+      : T(
+          "No delivered orders yesterday",
+          "\u0645\u0641\u064a\u0634 \u0623\u0648\u0631\u062f\u0631\u0627\u062a \u0627\u062a\u0633\u0644\u0645\u062a \u0627\u0645\u0628\u0627\u0631\u062d",
+        ),
+    `<div class="row" style="padding:6px 0"><div class="g">${T("Delivered today so far", "\u0627\u062a\u0633\u0644\u0651\u0645 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629 \u0644\u062d\u062f \u062f\u0644\u0648\u0642\u062a\u064a")}<br><small>${fn(to.length)} ${T("orders", "\u0623\u0648\u0631\u062f\u0631")}</small></div><b>${fm(tsum)}</b></div>`,
+    "rep",
+    T("Reports", "\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631"),
+  )}
+  ${todayCard(
+    T("Cash in the drawer", "\u0627\u0644\u0643\u0627\u0634 \u0641\u064a \u0627\u0644\u062f\u0631\u062c"),
+    fm(cash),
+    T("Cash box balance now", "\u0631\u0635\u064a\u062f \u0627\u0644\u062e\u0632\u0646\u0629 \u0627\u0644\u0646\u0642\u062f\u064a \u062f\u0644\u0648\u0642\u062a\u064a"),
+    `<div style="margin-top:6px;font-size:12px" class="mut">${T("Today by method", "\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629 \u062d\u0633\u0628 \u0627\u0644\u0637\u0631\u064a\u0642\u0629")}</div>` + todayRows,
+    "tre",
+    T("Treasury", "\u0627\u0644\u062e\u0632\u0646\u0629"),
+  )}
+  ${todayCard(
+    T("Needs reordering", "\u0645\u062d\u062a\u0627\u062c \u0637\u0644\u0628 \u062a\u0627\u0646\u064a"),
+    fn(low.length),
+    low.length
+      ? T("products at or under the limit", "\u0635\u0646\u0641 \u0639\u0646\u062f \u0627\u0644\u062d\u062f \u0623\u0648 \u062a\u062d\u062a\u0647")
+      : T("Nothing under the limit", "\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u062d\u062a \u0627\u0644\u062d\u062f"),
+    lowBody,
+    "alr",
+    T("Alerts", "\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a"),
+  )}
+  ${todayCard(
+    T("Waiting for confirmation", "\u0637\u0644\u0628\u0627\u062a \u0645\u0633\u062a\u0646\u064a\u0629 \u062a\u0623\u0643\u064a\u062f"),
+    fn(wait.length),
+    wait.length
+      ? T("orders need a decision", "\u0623\u0648\u0631\u062f\u0631 \u0645\u062d\u062a\u0627\u062c \u0642\u0631\u0627\u0631")
+      : T("Nothing waiting", "\u0645\u0641\u064a\u0634 \u0645\u0633\u062a\u0646\u064a"),
+    waitBody,
+    "sales",
+    T("Sales", "\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a"),
+  )}
+ </div>`;
+}
+
+/* ---------- 2) profit per product ---------- */
+
+function profitRange() {
+  const r = filt.pr || "30";
+  let from = lymd(Date.now() - 29 * 864e5),
+    to = today();
+  if (r === "custom") {
+    from = filt.pf || from;
+    to = filt.pt || to;
+  } else if (r === "all") {
+    from = "0000-00-00";
+    to = "9999-99-99";
+  } else {
+    from = lymd(Date.now() - (N(r) - 1) * 864e5);
+  }
+  return { from, to, r };
+}
+function profitData() {
+  const { from, to } = profitRange(),
+    inR = (d) => d && d >= from && d <= to,
+    m = {};
+  const add = (id, name, q, rev, cost) => {
+    if (!id) return;
+    const x = (m[id] = m[id] || { id, name, q: 0, rev: 0, cost: 0 });
+    x.q += N(q);
+    x.rev += N(rev);
+    x.cost += N(cost);
+  };
+  S.O.filter(
+    (o) => o.status === "\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645" && !o._inv && inR(oDate(o)),
+  ).forEach((o) =>
+    (o.items || []).forEach((l) =>
+      add(
+        l.id,
+        l.name,
+        N(l.quantity),
+        N(l.price) * N(l.quantity),
+        lcost(o, l) * N(l.quantity),
+      ),
+    ),
+  );
+  S.R.invoice
+    .filter(
+      (r) =>
+        r.data.status !== "pending" &&
+        inR(String(r.data.date || "").slice(0, 10)),
+    )
+    .forEach((r) =>
+      (r.data.lines || []).forEach((l) => {
+        const p = S.P.find((x) => x.id === l.productId),
+          q = N(l.qty || l.quantity),
+          unit =
+            l.unitCost != null
+              ? N(l.unitCost)
+              : l.cost != null
+                ? N(l.cost)
+                : p
+                  ? N(p.cost)
+                  : 0;
+        add(l.productId, l.name, q, N(l.price) * q, unit * q);
+      }),
+    );
+  return Object.values(m).map((x) => {
+    const p = S.P.find((y) => y.id === x.id),
+      hasCost = !!(p && N(p.cost) > 0),
+      profit = hasCost ? x.rev - x.cost : null;
+    return {
+      p,
+      id: x.id,
+      name: (p && p.name) || x.name || "",
+      code: p ? p.code : "",
+      buy: p ? N(p.cost) : 0,
+      sell: p ? N(p.price) : 0,
+      q: x.q,
+      rev: x.rev,
+      cost: hasCost ? x.cost : 0,
+      profit,
+      margin: hasCost && x.rev > 0 ? (profit / x.rev) * 100 : null,
+      hasCost,
+    };
+  });
+}
+function profitCard() {
+  const { from, to, r } = profitRange(),
+    rows = profitData(),
+    sort = filt.psort || "profit",
+    cmp = {
+      profit: (a, b) => (b.profit || 0) - (a.profit || 0),
+      margin: (a, b) => (b.margin == null ? -1 : b.margin) - (a.margin == null ? -1 : a.margin),
+      units: (a, b) => b.q - a.q,
+      rev: (a, b) => b.rev - a.rev,
+    }[sort] || ((a, b) => (b.profit || 0) - (a.profit || 0));
+  const sorted = rows.slice().sort(cmp),
+    costed = rows.filter((x) => x.hasCost),
+    nocost = rows.filter((x) => !x.hasCost),
+    trev = costed.reduce((a, x) => a + x.rev, 0),
+    tprof = costed.reduce((a, x) => a + (x.profit || 0), 0);
+  const seg = (k, en, ar) =>
+    `<span data-psort="${k}" class="${sort === k ? "on" : ""}">${T(en, ar)}</span>`;
+  const body = sorted.length
+    ? `<div class="tw"><table><tr><th>${T("Product", "\u0627\u0644\u0645\u0646\u062a\u062c")}</th><th>${T("Buy", "\u0634\u0631\u0627\u0621")}</th><th>${T("Sell", "\u0628\u064a\u0639")}</th><th>${T("Sold", "\u0645\u0628\u064a\u0639")}</th><th>${T("Revenue", "\u0625\u064a\u0631\u0627\u062f")}</th><th>${T("Cost", "\u062a\u0643\u0644\u0641\u0629")}</th><th>${T("Profit", "\u0631\u0628\u062d")}</th><th>${T("Margin", "\u0647\u0627\u0645\u0634")}</th></tr>${sorted
+        .map(
+          (x) =>
+            `<tr><td>${cdt("", x.name)}${esc(x.name)}</td><td>${x.hasCost ? fm(x.buy) : `<span class="mut">\u2014</span>`}</td><td>${fm(x.sell)}</td><td>${fn(x.q)}</td><td>${fm(x.rev)}</td><td>${x.hasCost ? fm(x.cost) : `<span class="mut">\u2014</span>`}</td><td class="${x.profit == null ? "mut" : x.profit >= 0 ? "ok" : "bad"}">${x.profit == null ? "\u2014" : fm(x.profit)}</td><td class="${x.margin == null ? "mut" : x.margin >= 0 ? "ok" : "bad"}">${x.margin == null ? `<small>${T("no purchase price", "\u0645\u0641\u064a\u0634 \u0633\u0639\u0631 \u0634\u0631\u0627\u0621")}</small>` : fn(x.margin) + "%"}</td></tr>`,
+        )
+        .join("")}</table></div>
+   <div class="bar" style="margin:10px 0 0"><span class="mut">${T("Products with a purchase price", "\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0627\u0644\u0644\u064a \u0644\u064a\u0647\u0627 \u0633\u0639\u0631 \u0634\u0631\u0627\u0621")}: ${T("revenue", "\u0625\u064a\u0631\u0627\u062f")} ${fm(trev)} \u00b7 ${T("profit", "\u0631\u0628\u062d")} ${fm(tprof)}${trev > 0 ? " \u00b7 " + T("margin", "\u0647\u0627\u0645\u0634") + " " + fn((tprof / trev) * 100) + "%" : ""}</span></div>`
+    : `<div class="mut">${T("No sales in this period", "\u0645\u0641\u064a\u0634 \u0645\u0628\u064a\u0639\u0627\u062a \u0641\u064a \u0627\u0644\u0641\u062a\u0631\u0629 \u062f\u064a")}</div>`;
+  return `<div class="card"><h3>${T("Profit per product", "\u0645\u0643\u0633\u0628 \u0643\u0644 \u0635\u0646\u0641")}</h3><small class="mut">${T("What each product sold for, what it cost you, and what it left. Only confirmed sales.", "\u0643\u0644 \u0635\u0646\u0641 \u0627\u062a\u0628\u0627\u0639 \u0628\u0643\u0627\u0645\u060c \u0648\u0643\u0644\u0641\u0643 \u0643\u0627\u0645\u060c \u0648\u0641\u0627\u0636\u0644 \u0645\u0646\u0647 \u0642\u062f \u0625\u064a\u0647. \u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0645\u0624\u0643\u062f\u0629 \u0628\u0633.")}</small>
+ <div class="bar" style="margin-top:10px"><select id="prr"><option value="7" ${r === "7" ? "selected" : ""}>${T("Last 7 days", "\u0622\u062e\u0631 7 \u0623\u064a\u0627\u0645")}</option><option value="30" ${r === "30" ? "selected" : ""}>${T("Last 30 days", "\u0622\u062e\u0631 30 \u064a\u0648\u0645")}</option><option value="90" ${r === "90" ? "selected" : ""}>${T("Last 90 days", "\u0622\u062e\u0631 90 \u064a\u0648\u0645")}</option><option value="all" ${r === "all" ? "selected" : ""}>${T("All time", "\u0643\u0644 \u0627\u0644\u0641\u062a\u0631\u0629")}</option><option value="custom" ${r === "custom" ? "selected" : ""}>${T("Custom range", "\u0641\u062a\u0631\u0629 \u0645\u062e\u0635\u0635\u0629")}</option></select><input id="prf" type="date" value="${r === "all" ? "" : esc(from)}" style="max-width:170px"><input id="prt" type="date" value="${r === "all" ? "" : esc(to)}" style="max-width:170px"></div>
+ <div class="seg" style="margin-bottom:10px">${seg("profit", "By profit", "\u0628\u0627\u0644\u0645\u0643\u0633\u0628")}${seg("margin", "By margin", "\u0628\u0627\u0644\u0647\u0627\u0645\u0634")}${seg("units", "By units", "\u0628\u0627\u0644\u0643\u0645\u064a\u0629")}${seg("rev", "By revenue", "\u0628\u0627\u0644\u0625\u064a\u0631\u0627\u062f")}</div>
+ ${body}${
+   nocost.length
+     ? `<div class="mut" style="margin-top:10px;font-size:13px">${T(nocost.length + " products sold with no purchase price recorded, so their profit and margin are not counted:", nocost.length + " \u0635\u0646\u0641 \u0627\u062a\u0628\u0627\u0639 \u0645\u0646 \u063a\u064a\u0631 \u0633\u0639\u0631 \u0634\u0631\u0627\u0621 \u0645\u0633\u062c\u0651\u0644\u060c \u0641\u0645\u0643\u0633\u0628\u0647\u0645 \u0648\u0647\u0627\u0645\u0634\u0647\u0645 \u0645\u0634 \u0645\u062d\u0633\u0648\u0628\u064a\u0646:")} ${nocost
+         .slice(0, 8)
+         .map((x) => esc(x.name))
+         .join(" \u00b7 ")}${nocost.length > 8 ? " \u2026" : ""}</div>`
+     : ""
+ }</div>`;
+}
+
+/* ---------- 4) backups ---------- */
+
+function bkPayload() {
+  const o = {
+    app: "farafero-erp",
+    v: 1,
+    at: new Date().toISOString(),
+    date: today(),
+    counts: {
+      products: S.P.length,
+      orders: (S.O0 || []).length,
+      records: (S._rec || []).length,
+    },
+    data: {
+      settings: S.store || {},
+      products: S.P.map((p) => ({ id: p.id, stock: p.stock, data: p.raw || {} })),
+      orders: S.O0 || [],
+      records: (S._rec || []).map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        data: r.data,
+        created_at: r.created_at,
+      })),
+      promo: S.PC || [],
+    },
+  };
+  let txt = JSON.stringify(o);
+  if (txt.length > 4e6) {
+    o.data.products = o.data.products.map((p) => {
+      const d = Object.assign({}, p.data);
+      delete d.image;
+      delete d.images;
+      return { id: p.id, stock: p.stock, data: d };
+    });
+    o.imagesStripped = true;
+    txt = JSON.stringify(o);
+  }
+  return { obj: o, txt };
+}
+function bkFile(obj, txt) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" }));
+  a.download =
+    "farafero-backup-" +
+    (obj.date || today()) +
+    "-" +
+    String(obj.at || "").slice(11, 16).replace(":", "") +
+    ".json";
+  a.click();
+}
+function bkDownloadNow() {
+  const b = bkPayload();
+  bkFile(b.obj, b.txt);
+  toast(
+    T(
+      "Backup downloaded (" + Math.round(b.txt.length / 1024) + " KB)",
+      "\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u062a\u0646\u0632\u0644\u062a (" + Math.round(b.txt.length / 1024) + " \u0643\u064a\u0644\u0648)",
+    ),
+  );
+}
+async function bkDaily(manual) {
+  if (S.demo || !S.ready || !S.isOwner) {
+    if (manual)
+      toast(T("Only the owner can back up", "\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629 \u0644\u0635\u0627\u062d\u0628 \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0633"), 1);
+    return;
+  }
+  if (!manual && localStorage.getItem("erpbk") === today()) return;
+  try {
+    const last = await A(
+      "/rest/v1/erp_records?select=id,created_at&kind=eq.backup&order=id.desc&limit=1",
+    );
+    if (
+      !manual &&
+      last &&
+      last.length &&
+      String(last[0].created_at || "").slice(0, 10) === today()
+    ) {
+      localStorage.setItem("erpbk", today());
+      return;
+    }
+    const b = bkPayload();
+    await A("/rest/v1/erp_records", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: { kind: "backup", data: b.obj },
+    });
+    localStorage.setItem("erpbk", today());
+    const all = await A(
+      "/rest/v1/erp_records?select=id&kind=eq.backup&order=id.asc",
+    );
+    if (all && all.length > 7) {
+      for (const r of all.slice(0, all.length - 7))
+        await A("/rest/v1/erp_records?id=eq." + r.id, {
+          method: "DELETE",
+          headers: { Prefer: "return:minimal" },
+        });
+    }
+    if (manual)
+      toast(T("Backup saved on the server", "\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u062a\u062d\u0641\u0638\u062a \u0639\u0644\u0649 \u0627\u0644\u0633\u064a\u0631\u0641\u0631"));
+    bkList();
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    if (manual) {
+      if (/check constraint|kind_check/i.test(msg))
+        toast(
+          T(
+            "The server refuses the backup type until one SQL line is run in Supabase (sent to you). Until then use \"Download a backup\".",
+            "\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0628\u064a\u0631\u0641\u0636 \u0646\u0648\u0639 \u0627\u0644\u0646\u0633\u062e\u0629 \u0644\u062d\u062f \u0645\u0627 \u062a\u062a\u0634\u063a\u0651\u0644 \u0633\u0637\u0631 SQL \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0641\u064a Supabase (\u0628\u0639\u062a\u0647\u0648\u0644\u0643). \u0644\u062d\u062f \u0633\u0627\u0639\u062a\u0647\u0627 \u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629\u00bb.",
+          ),
+          1,
+        );
+      else toast(msg, 1);
+    }
+  }
+}
+async function bkList() {
+  const box = document.getElementById("bkl");
+  if (!box || !S.isOwner) return;
+  box.innerHTML = `<small class="mut">${T("Loading\u2026", "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644\u2026")}</small>`;
+  try {
+    const l = await A(
+      "/rest/v1/erp_records?select=id,created_at,data&kind=eq.backup&order=id.desc&limit=10",
+    );
+    box.innerHTML = l && l.length
+      ? `<div style="margin-top:10px">${l
+          .map((r) => {
+            const d = (r.data && r.data.at) || r.created_at || "",
+              c = (r.data && r.data.counts) || {};
+            return `<div class="row" style="padding:7px 0"><div class="g"><b>${esc(String(d).slice(0, 16).replace("T", " "))}</b><small>${fn(c.products || 0)} ${T("products", "\u0635\u0646\u0641")} \u00b7 ${fn(c.orders || 0)} ${T("orders", "\u0623\u0648\u0631\u062f\u0631")} \u00b7 ${fn(c.records || 0)} ${T("records", "\u0633\u062c\u0644")}</small></div><button class="btn sm g2" data-bk="get" data-id="${esc(r.id)}">${T("Download", "\u0646\u0632\u0651\u0644")}</button></div>`;
+          })
+          .join("")}</div>`
+      : `<small class="mut">${T("No saved backups yet.", "\u0645\u0641\u064a\u0634 \u0646\u0633\u062e \u0645\u062d\u0641\u0648\u0638\u0629 \u0644\u0633\u0647.")}</small>`;
+  } catch (e) {
+    box.innerHTML = `<small class="mut">${T("Could not load the backup list.", "\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u062c\u064a\u0628 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0646\u0633\u062e.")}</small>`;
+  }
+}
+async function bkGet(id) {
+  try {
+    const r = await A(
+      "/rest/v1/erp_records?select=id,created_at,data&id=eq." +
+        encodeURIComponent(id) +
+        "&limit=1",
+    );
+    if (!r || !r.length) throw new Error("not found");
+    const obj = r[0].data || {};
+    bkFile(obj, JSON.stringify(obj));
+  } catch (e) {
+    toast(String((e && e.message) || e), 1);
+  }
+}
+function bkCard() {
+  return `<div class="card" data-stg="1"><h3>${T("Backup", "\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629")}</h3><small class="mut">${T(
+    "A full copy of products, orders, invoices, purchases, expenses and settings. One copy is saved on the server automatically every day, and the last 7 are kept.",
+    "\u0646\u0633\u062e\u0629 \u0643\u0627\u0645\u0644\u0629 \u0645\u0646 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 \u0648\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a \u0648\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a \u0648\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a. \u0628\u062a\u062a\u0639\u0645\u0644 \u0646\u0633\u062e\u0629 \u0639\u0644\u0649 \u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u062a\u0644\u0642\u0627\u0626\u064a \u0645\u0631\u0629 \u0643\u0644 \u064a\u0648\u0645\u060c \u0648\u0622\u062e\u0631 7 \u0646\u0633\u062e \u0628\u062a\u062a\u062d\u0641\u0638.",
+  )}</small><div class="bar" style="margin-top:10px"><button class="btn" data-bk="dl">${T("Download a backup", "\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629")}</button><button class="btn g2" data-bk="srv">${T("Back up on the server now", "\u0646\u0633\u062e\u0629 \u0639\u0644\u0649 \u0627\u0644\u0633\u064a\u0631\u0641\u0631")}</button><button class="btn g2" data-bk="list">${T("Saved backups", "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629")}</button></div><div id="bkl"></div><small class="hint">${T(
+    "Where it lives: the server copy sits in your Supabase project (erp_records table, kind = backup) and the download is a JSON file on your device. Nothing here ever overwrites live data. To restore one, download it and send it to me on WhatsApp and I will put it back for you.",
+    "\u0641\u064a\u0646 \u0628\u062a\u062a\u062d\u0641\u0638: \u0646\u0633\u062e\u0629 \u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0641\u064a Supabase \u0628\u062a\u0627\u0639\u0643 (\u062c\u062f\u0648\u0644 erp_records\u060c \u0627\u0644\u0646\u0648\u0639 backup)\u060c \u0648\u0627\u0644\u062a\u0646\u0632\u064a\u0644 \u0645\u0644\u0641 JSON \u0639\u0644\u0649 \u062c\u0647\u0627\u0632\u0643. \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0647\u0646\u0627 \u0628\u062a\u0643\u062a\u0628 \u0639\u0644\u0649 \u0628\u064a\u0627\u0646\u0627\u062a\u0643 \u0627\u0644\u062d\u0627\u0644\u064a\u0629. \u0644\u0648 \u0627\u062d\u062a\u062c\u062a \u062a\u0631\u062c\u0651\u0639 \u0646\u0633\u062e\u0629\u060c \u0646\u0632\u0651\u0644\u0647\u0627 \u0648\u0627\u0628\u0639\u062a\u0647\u0627 \u0644\u064a \u0639\u0644\u0649 \u0648\u0627\u062a\u0633\u0627\u0628 \u0648\u0623\u0646\u0627 \u0623\u0631\u062c\u0651\u0639\u0647\u0627 \u0644\u0643.",
+  )}</small></div>`;
+}
+function bkInit() {
+  if (window.__bkIn) return;
+  window.__bkIn = 1;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-bk]");
+    if (!b) return;
+    e.preventDefault();
+    const a = b.dataset.bk;
+    if (a === "dl") bkDownloadNow();
+    else if (a === "srv") bkDaily(true);
+    else if (a === "list") bkList();
+    else if (a === "get") bkGet(b.dataset.id);
+  });
+}
+
+/* ---------- settings hooks: order message template ---------- */
+var _setvTpl = null;
+
+bkInit();
+setTimeout(function () {
+  try {
+    bkDaily();
+  } catch (e) {}
+}, 7000);
+setInterval(function () {
+  try {
+    bkDaily();
+  } catch (e) {}
+}, 6 * 36e5);
+
+/* report + today bindings */
+AFTER.rep = function () {
+  const r = document.getElementById("prr");
+  if (r)
+    r.onchange = () => {
+      filt.pr = r.value;
+      filt.pf = filt.pt = "";
+      render();
+    };
+  const f = document.getElementById("prf"),
+    t = document.getElementById("prt");
+  if (f)
+    f.onchange = () => {
+      filt.pr = "custom";
+      filt.pf = f.value;
+      render();
+    };
+  if (t)
+    t.onchange = () => {
+      filt.pr = "custom";
+      filt.pt = t.value;
+      render();
+    };
+  document.querySelectorAll("[data-psort]").forEach(
+    (e) =>
+      (e.onclick = () => {
+        filt.psort = e.dataset.psort;
+        render();
+      }),
+  );
+};
+
+/* ---------- 6) quiet line icons on every section header ---------- */
+
+var XIC = {
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+  coins:
+    '<circle cx="9" cy="9" r="5"/><path d="M14.5 8.2A5 5 0 1 1 9 16"/><path d="M9 6.5v5M7.6 9h2.8"/>',
+  wallet:
+    '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="17" cy="14.5" r="1.2"/>',
+  box: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
+  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.1a2 2 0 0 0 2-1.5L21.5 8H6"/>',
+  users:
+    '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 4.5a3.5 3.5 0 0 1 0 7M22 20c0-2.6-1.7-4.6-4.5-5.5"/>',
+  truck:
+    '<path d="M1 4h13v12H1zM14 8h4l3 3v5h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  cloud:
+    '<path d="M7 18a4 4 0 0 1 .6-8A5.5 5.5 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z"/><path d="M12 14v5M9.5 16.5L12 19l2.5-2.5"/>',
+  chat:
+    '<path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.2-4.6A8 8 0 0 1 9 4h4a8 8 0 0 1 8 8z"/>',
+  tag: '<path d="M20.5 12.5l-8 8a2 2 0 0 1-2.8 0L3 14V3h11l6.5 6.5a2 2 0 0 1 0 3z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
+  calc:
+    '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 7h8M8 12h2M12 12h2M16 12h.5M8 16h2M12 16h2M16 16h.5"/>',
+  book: '<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/>',
+  star: '<path d="M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1-5.5-2.9-5.5 2.9 1-6.1L3 9.5l6.3-.9z"/>',
+  barcode: '<path d="M4 5v14M8 5v14M11.5 5v9M15 5v14M19 5v14"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  alert: '<path d="M12 3.5L22 20H2z"/><path d="M12 9.5v5M12 17.2v.3"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-9 9"/>',
+  palette:
+    '<path d="M12 21a9 9 0 1 1 9-9c0 2.2-1.8 3.5-4 3.5h-1.5a2 2 0 0 0-1.6 3.2A1.8 1.8 0 0 1 12 21z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.5M3.5 12h.5M3.5 18h.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22.4 11a2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.5 1z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>',
+  ruler:
+    '<path d="M3 16.5L16.5 3l4.5 4.5L7.5 21z"/><path d="M7 12.5l2 2M10.5 9l2 2M14 5.5l2 2"/>',
+  dot: '<circle cx="12" cy="12" r="3.5"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+};
+var XMAP = [
+  [["\u0645\u062d\u062a\u0627\u062c", "reorder"], "alert"],
+  [["\u0645\u0628\u064a\u0639\u0627\u062a", "\u0625\u064a\u0631\u0627\u062f", "sales", "revenue", "\u0628\u064a\u0639"], "chart"],
+  [["\u0631\u0628\u062d", "\u0645\u0643\u0633\u0628", "profit", "margin"], "coins"],
+  [["\u0643\u0627\u0634", "\u062e\u0632\u0646\u0629", "treasury", "cash", "\u062f\u0631\u062c"], "wallet"],
+  [["\u0645\u062e\u0632\u0648\u0646", "\u0635\u0646\u0641", "\u0623\u0635\u0646\u0627\u0641", "inventory", "stock", "\u064a\u0643\u0641\u064a"], "box"],
+  [["\u0637\u0644\u0628\u0627\u062a", "\u0623\u0648\u0631\u062f\u0631", "orders", "order"], "cart"],
+  [["\u0639\u0645\u0644\u0627\u0621", "customers", "\u0639\u0645\u064a\u0644"], "users"],
+  [["\u0645\u0648\u0631\u062f", "\u0645\u0634\u062a\u0631\u064a\u0627\u062a", "supplier", "purchas"], "truck"],
+  [["\u0645\u0635\u0631\u0648\u0641", "expense"], "receipt"],
+  [["\u0645\u0648\u0638\u0641", "employees", "\u062d\u0636\u0648\u0631"], "users"],
+  [["\u0646\u0633\u062e\u0629", "backup", "\u0627\u062d\u062a\u064a\u0627\u0637"], "cloud"],
+  [["\u0648\u0627\u062a\u0633\u0627\u0628", "\u0631\u0633\u0627\u0644\u0629", "whatsapp", "\u062a\u0648\u0627\u0635\u0644"], "chat"],
+  [["\u062a\u0642\u0631\u064a\u0631", "\u062a\u0642\u0627\u0631\u064a\u0631", "report"], "chart"],
+  [["\u0625\u0639\u062f\u0627\u062f\u0627\u062a", "settings"], "gear"],
+  [["\u0623\u0645\u0627\u0646", "security"], "shield"],
+  [["\u0644\u0648\u062c\u0648", "logo"], "image"],
+  [["\u0623\u0644\u0648\u0627\u0646", "colors"], "palette"],
+  [["\u0634\u062d\u0646", "shipping", "\u062a\u0648\u0635\u064a\u0644"], "truck"],
+  [["\u062e\u0635\u0645", "promo", "\u0643\u0648\u062f"], "tag"],
+  [["\u0645\u0631\u062a\u062c\u0639", "returns"], "undo"],
+  [["\u0645\u062d\u0627\u0633\u0628", "accounting", "\u0642\u064a\u0648\u062f", "journal"], "book"],
+  [["\u062a\u0642\u0641\u064a\u0644", "close", "shift"], "lock"],
+  [["\u0645\u0642\u0627\u0633", "sizes"], "ruler"],
+  [["\u0645\u0634\u0631\u0641", "admins", "\u0635\u0644\u0627\u062d\u064a"], "shield"],
+  [["\u0633\u062c\u0644", "activity", "log"], "list"],
+  [["\u0645\u0631\u0627\u062c\u0639\u0627\u062a", "reviews"], "star"],
+  [["\u0628\u0627\u0631\u0643\u0648\u062f", "barcode"], "barcode"],
+  [["\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629", "today", "\u064a\u0648\u0645"], "sun"],
+  [["\u0648\u0642\u062a", "\u064a\u0643\u0641\u064a", "days"], "clock"],
+  [["\u0645\u0644\u0635\u0642", "label"], "tag"],
+  [["\u0628\u0627\u0646\u0631", "banner", "\u0635\u0648\u0631\u0629"], "image"],
+  [["\u062a\u0646\u0628\u064a\u0647", "alert"], "alert"],
+  [["\u0645\u0644\u0641", "file", "\u0635\u0641\u062d\u0627\u062a"], "file"],
+];
+function pickIcon(txt) {
+  const t = String(txt || "").toLowerCase();
+  for (const [keys, name] of XMAP)
+    for (const k of keys) if (t.indexOf(k.toLowerCase()) >= 0) return name;
+  return "dot";
+}
+function xsvg(name, size) {
+  const s = size || 16;
+  return `<svg class="hico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XIC[name] || XIC.dot}</svg>`;
+}
+function decorIcons() {
+  const root = document.getElementById("root");
+  if (!root) return;
+  root.querySelectorAll(".card h3, #setv .sect-h").forEach((h) => {
+    if (h.dataset.ic) return;
+    h.dataset.ic = "1";
+    const name = pickIcon(h.textContent);
+    h.insertAdjacentHTML("afterbegin", xsvg(name, 17));
+  });
+  root.querySelectorAll("table th").forEach((th) => {
+    if (th.dataset.ic) return;
+    const t = (th.textContent || "").trim();
+    if (t !== "\u064a\u0643\u0641\u064a" && t !== "Lasts") return;
+    th.dataset.ic = "1";
+    th.insertAdjacentHTML("afterbegin", xsvg("clock", 13));
+  });
+}
+var _rend0 = render;
+render = function () {
+  _rend0.apply(null, arguments);
+  try {
+    decorIcons();
+  } catch (e) {}
+};
+
+(function () {
+  if (document.getElementById("hicocss")) return;
+  var s = document.createElement("style");
+  s.id = "hicocss";
+  s.textContent =
+    ".hico{vertical-align:-3px;margin-inline-end:7px;color:var(--gold);opacity:.8;flex:none}th .hico{vertical-align:-2px;margin-inline-end:4px;opacity:.6}";
+  document.head.appendChild(s);
+})();
+
+(function () {
+  if (document.getElementById("nghcss")) return;
+  var s = document.createElement("style");
+  s.id = "nghcss";
+  s.textContent =
+    ".ngh{font-size:10.5px;letter-spacing:.7px;color:var(--mut);opacity:.7;padding:13px 12px 3px;font-weight:700}";
+  document.head.appendChild(s);
+})();
+
+/* ---------- 7) product history timeline ---------- */
+
+function phBtn(id) {
+  return `<button class="btn sm g2" data-ph="${esc(id)}" style="flex:none">${T("History", "\u0633\u062c\u0644")}</button>`;
+}
+function phEvents(p) {
+  const ev = [],
+    pid = String(p.id);
+  (S.R.stockmove || []).forEach((r) => {
+    const d = r.data || {};
+    if (String(d.productId) !== pid) return;
+    ev.push({
+      t: String(d.date || r.created_at || "").slice(0, 16).replace("T", " "),
+      delta: N(d.delta),
+      title:
+        d.reason ||
+        T("Stock movement (no reason recorded)", "\u062d\u0631\u0643\u0629 \u0645\u062e\u0632\u0648\u0646 \u0645\u0646 \u063a\u064a\u0631 \u0633\u0628\u0628 \u0645\u0633\u062c\u0651\u0644"),
+      sub: T("Stock record", "\u0633\u062c\u0644 \u0627\u0644\u0645\u062e\u0632\u0648\u0646"),
+      ref: pid,
+      act: "stock",
+      iso: String(d.date || r.created_at || ""),
+    });
+  });
+  (S.R.purchase || []).forEach((r) => {
+    if (r.data.status === "cancelled") return;
+    (r.data.lines || []).forEach((l) => {
+      if (String(l.productId) !== pid) return;
+      ev.push({
+        t: String(r.data.date || "").slice(0, 16).replace("T", " "),
+        delta: N(l.qty),
+        title: T("Purchase receipt", "\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0634\u062a\u0631\u064a\u0627\u062a"),
+        sub:
+          (r.data.supplierName || T("supplier not recorded", "\u0627\u0644\u0645\u0648\u0631\u062f \u0645\u0634 \u0645\u0633\u062c\u0651\u0644")) +
+          " \u00b7 " +
+          poLabel(r) +
+          (N(l.cost) ? " \u00b7 " + fm(l.cost) : ""),
+        ref: String(r.id),
+        act: "purchase",
+        iso: String(r.data.date || r.created_at || ""),
+      });
+    });
+  });
+  S.O.filter((o) => !o._inv && o.status !== "\u0645\u0644\u063a\u064a").forEach((o) => {
+    (o.items || []).forEach((l) => {
+      if (String(l.id) !== pid) return;
+      ev.push({
+        t: String(o.createdAt || "").slice(0, 16).replace("T", " "),
+        delta: -N(l.quantity),
+        title: T("Sale", "\u0628\u064a\u0639"),
+        sub:
+          (o.id || T("order number missing", "\u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f")) +
+          " \u00b7 " +
+          (o.customerName || ""),
+        ref: String(o.id || ""),
+        act: "order",
+        iso: String(o.createdAt || ""),
+      });
+    });
+  });
+  (S.R.invoice || [])
+    .filter((r) => r.data.status !== "pending")
+    .forEach((r) => {
+      (r.data.lines || []).forEach((l) => {
+        if (String(l.productId) !== pid) return;
+        ev.push({
+          t: String(r.data.date || "").slice(0, 16).replace("T", " "),
+          delta: -N(l.qty || l.quantity),
+          title: T("Invoice sale", "\u0628\u064a\u0639 \u0628\u0641\u0627\u062a\u0648\u0631\u0629"),
+          sub: (r.data.no || "") + " \u00b7 " + (r.data.customerName || ""),
+          ref: String(r.data.no || ""),
+          act: "invoice",
+          iso: String(r.data.date || r.created_at || ""),
+        });
+      });
+    });
+  (S.R.ret || []).forEach((r) => {
+    const d = r.data || {};
+    (d.lines || []).forEach((l) => {
+      if (String(l.productId) !== pid) return;
+      const inSide = d.type === "sale";
+      ev.push({
+        t: String(d.date || "").slice(0, 16).replace("T", " "),
+        delta: (inSide ? 1 : -1) * N(l.qty || l.quantity),
+        title: T("Return", "\u0645\u0631\u062a\u062c\u0639"),
+        sub: d.refNo || T("return number missing", "\u0631\u0642\u0645 \u0627\u0644\u0645\u0631\u062a\u062c\u0639 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f"),
+        ref: String(r.id),
+        act: "ret",
+        iso: String(d.date || r.created_at || ""),
+      });
+    });
+  });
+  return ev.sort((a, b) => String(a.t).localeCompare(String(b.t)));
+}
+var _phAud = null,
+  _phAudT = 0;
+async function phAudLoad() {
+  if (_phAud && Date.now() - _phAudT < 60000) return _phAud;
+  try {
+    _phAud = (await RPC("admin_audit_list", { p_limit: 3000 })) || [];
+  } catch (e) {
+    _phAud = [];
+  }
+  _phAudT = Date.now();
+  return _phAud;
+}
+function phActor(x) {
+  if (!_phAud || !_phAud.length) return "";
+  const t = Date.parse(String(x.iso || x.t).replace(" ", "T"));
+  const acts =
+    x.act === "order"
+      ? ["stock", "order_status", "order"]
+      : x.act === "ret"
+        ? ["stock", "order"]
+        : [x.act];
+  let best = null,
+    bd = 1e15;
+  _phAud.forEach((r) => {
+    if (!r || acts.indexOf(String(r.action)) < 0) return;
+    if (String(r.ref || "") !== String(x.ref || "")) return;
+    const rt = Date.parse(String(r.at || ""));
+    if (isNaN(rt) || isNaN(t)) return;
+    const d = Math.abs(rt - t);
+    if (d < bd) {
+      bd = d;
+      best = r;
+    }
+  });
+  if (best && bd <= 12 * 60000) return String(best.person || "").trim();
+  return "";
+}
+function phView() {
+  const p = S.P.find((x) => String(x.id) === String(_phId || (filt && filt.ph) || ""));
+  if (!p)
+    return `<h2>${T("Product history", "\u0633\u062c\u0644 \u0627\u0644\u0635\u0646\u0641")}</h2><div class="card"><div class="mut">${T("Pick a product first.", "\u0627\u062e\u062a\u0627\u0631 \u0635\u0646\u0641 \u0627\u0644\u0623\u0648\u0644.")}</div></div>`;
+  const ev = phEvents(p),
+    sum = ev.reduce((a, x) => a + x.delta, 0),
+    opening = N(p.stock) - sum,
+    tin = ev.filter((x) => x.delta > 0).reduce((a, x) => a + x.delta, 0),
+    tout = ev.filter((x) => x.delta < 0).reduce((a, x) => a - x.delta, 0),
+    last = ev.length ? ev[ev.length - 1].t : "";
+  let bal = opening;
+  const rows = [];
+  const openRow = `<div class="phr"><div class="phd">\u2014</div><div class="g"><b>${T("Opening balance", "\u0631\u0635\u064a\u062f \u0627\u0641\u062a\u062a\u0627\u062d\u064a")}</b><small>${T("balance before the first recorded movement", "\u0627\u0644\u0631\u0635\u064a\u062f \u0642\u0628\u0644 \u0623\u0648\u0644 \u062d\u0631\u0643\u0629 \u0645\u0633\u062c\u0651\u0644\u0629")}</small></div><b class="${opening < 0 ? "bad" : "mut"}">${fn(opening)}</b><span class="phb">${fn(opening)}</span></div>`;
+  ev.forEach((x) => {
+    bal += x.delta;
+    x.bal = bal;
+  });
+  let curM = "";
+  for (let i = ev.length - 1; i >= 0; i--) {
+    const x = ev[i];
+    const m = String(x.t).slice(0, 7),
+      mTxt = m
+        ? new Date(m + "-01T00:00:00").toLocaleDateString(
+            LANG === "ar" ? "ar-EG" : "en-GB",
+            { month: "long", year: "numeric" },
+          )
+        : T("Date not recorded", "\u0627\u0644\u062a\u0627\u0631\u064a\u062e \u0645\u0634 \u0645\u0633\u062c\u0651\u0644");
+    if (m !== curM) {
+      curM = m;
+      rows.push(`<div class="phm">${esc(mTxt)}</div>`);
+    }
+    rows.push(
+      `<div class="phr"><div class="phd">${esc(String(x.t).slice(5) || "\u2014")}<small class="pha">${esc(phActor(x) || T("not recorded", "\u0645\u0634 \u0645\u0633\u062c\u0651\u0644"))}</small></div><div class="g"><b>${esc(x.title)}</b><small>${esc(x.sub || "")}</small></div><b class="${x.delta >= 0 ? "ok" : "bad"}">${x.delta > 0 ? "+" : ""}${fn(x.delta)}</b><span class="phb">${fn(x.bal)}</span></div>`,
+    );
+  }
+  if (!ev.length)
+    rows.push(
+      `<div class="mut" style="padding:14px 0">${T("No movements recorded for this product yet.", "\u0645\u0641\u064a\u0634 \u062d\u0631\u0643\u0627\u062a \u0645\u0633\u062c\u0651\u0644\u0629 \u0644\u0644\u0635\u0646\u0641 \u062f\u0647 \u0644\u0633\u0647.")}</div>`,
+    );
+  else if (opening !== 0) rows.push(openRow);
+  return `<h2>${T("Product history", "\u0633\u062c\u0644 \u0627\u0644\u0635\u0646\u0641")}</h2><p class="sub">${esc(p.name)} \u00b7 ${p.code}</p>
+ <div class="bar"><button class="btn g2" data-go="inv">${T("Back to inventory", "\u0631\u062c\u0648\u0639 \u0644\u0644\u0645\u062e\u0632\u0648\u0646")}</button><button class="btn g2" data-pe="${esc(p.id)}">${T("Edit product", "\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0635\u0646\u0641")}</button></div>
+ <div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:12px"><div class="kpi"><small>${T("Current stock", "\u0627\u0644\u0631\u0635\u064a\u062f \u0627\u0644\u062d\u0627\u0644\u064a")}</small><b>${fn(p.stock)}</b></div><div class="kpi"><small>${T("Total in", "\u0625\u062c\u0645\u0627\u0644\u064a \u062f\u0627\u062e\u0644")}</small><b class="ok">${fn(tin)}</b></div><div class="kpi"><small>${T("Total out", "\u0625\u062c\u0645\u0627\u0644\u064a \u062e\u0627\u0631\u062c")}</small><b class="bad">${fn(tout)}</b></div><div class="kpi"><small>${T("Last movement", "\u0622\u062e\u0631 \u062d\u0631\u0643\u0629")}</small><b style="font-size:15px">${esc(last || T("none", "\u0645\u0641\u064a\u0634"))}</b></div></div>
+ <div class="card"><h3>${T("Timeline", "\u0627\u0644\u062d\u0631\u0643\u0629 \u064a\u0648\u0645 \u0628\u064a\u0648\u0645")}</h3><div style="font-size:12px;margin-bottom:8px" class="mut">${T("buy", "\u0634\u0631\u0627\u0621")} ${fm(p.cost)} \u00b7 ${T("sell", "\u0628\u064a\u0639")} ${fm(p.price)} \u00b7 ${T("price changes are not recorded in the system", "\u062a\u063a\u064a\u064a\u0631\u0627\u062a \u0627\u0644\u0633\u0639\u0631 \u0645\u0634 \u0645\u062a\u0633\u062c\u0651\u0644\u0629 \u0641\u064a \u0627\u0644\u0646\u0638\u0627\u0645")}</div><div id="pht">${rows.join("")}</div></div>`;
+}
+var _phId = "";
+async function phOpen(id) {
+  _phId = id;
+  try {
+    await phAudLoad();
+  } catch (e) {}
+  const h = "#/ph" + (S.demo ? "?demo" : "");
+  if (location.hash === h) {
+    route = "ph";
+    render();
+    scrollTo(0, 0);
+  } else location.hash = h;
+}
+function phInit() {
+  if (window.__phIn) return;
+  window.__phIn = 1;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-ph]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    phOpen(b.dataset.ph);
+  });
+  if (!document.getElementById("phcss")) {
+    const s = document.createElement("style");
+    s.id = "phcss";
+    s.textContent =
+      "#pht .phm{font-size:12px;font-weight:700;color:var(--gold);opacity:.85;padding:10px 2px 4px;border-bottom:1px solid var(--line)}#pht .phr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}#pht .phd{width:96px;flex:none;font-size:11.5px;color:var(--mut);direction:ltr;text-align:start}#pht .g{flex:1;min-width:0}#pht .g b{display:block;font-size:13.5px}#pht .g small{color:var(--mut);font-size:11.5px}#pht .pha{display:block;font-size:10.5px;color:var(--gold);opacity:.75;margin-top:2px}#pht .phb{width:54px;flex:none;text-align:end;font-size:12px;color:var(--mut)}";
+    document.head.appendChild(s);
+  }
+}
+phInit();
+
+/* ---------- 8) merged screens: tab strips + suppliers screen ---------- */
+
+var TABS = {
+  sales: [
+    ["sales", "\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a", "Sales"],
+    ["invo", "\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631", "Invoices"],
+  ],
+  invo: [
+    ["sales", "\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a", "Sales"],
+    ["invo", "\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631", "Invoices"],
+  ],
+  inv: [
+    ["inv", "\u0627\u0644\u0645\u062e\u0632\u0648\u0646", "Inventory"],
+    ["cnt", "\u0627\u0644\u062c\u0631\u062f", "Stock count"],
+    ["alr", "\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a", "Alerts"],
+  ],
+  cnt: [
+    ["inv", "\u0627\u0644\u0645\u062e\u0632\u0648\u0646", "Inventory"],
+    ["cnt", "\u0627\u0644\u062c\u0631\u062f", "Stock count"],
+    ["alr", "\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a", "Alerts"],
+  ],
+  alr: [
+    ["inv", "\u0627\u0644\u0645\u062e\u0632\u0648\u0646", "Inventory"],
+    ["cnt", "\u0627\u0644\u062c\u0631\u062f", "Stock count"],
+    ["alr", "\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a", "Alerts"],
+  ],
+  buy: [
+    ["buy", "\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a", "Purchases"],
+    ["sup", "\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646", "Suppliers"],
+  ],
+  sup: [
+    ["buy", "\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a", "Purchases"],
+    ["sup", "\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646", "Suppliers"],
+  ],
+  acc: [
+    ["acc", "\u0627\u0644\u0645\u062d\u0627\u0633\u0628\u0629", "Accounting"],
+    ["ledg", "\u0627\u0644\u0642\u064a\u0648\u062f", "Journal"],
+  ],
+  ledg: [
+    ["acc", "\u0627\u0644\u0645\u062d\u0627\u0633\u0628\u0629", "Accounting"],
+    ["ledg", "\u0627\u0644\u0642\u064a\u0648\u062f", "Journal"],
+  ],
+};
+function tabStrip(k) {
+  const g = TABS[k || route];
+  if (!g) return "";
+  return `<div class="seg tabs" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px">${g
+    .map(
+      (t) =>
+        `<span data-go="${t[0]}" class="${(k || route) === t[0] ? "on" : ""}">${T(t[2], t[1])}</span>`,
+    )
+    .join("")}</div>`;
+}
+
+/* ---------- full supplier page (#/sup?id=...) ---------- */
+function supOpenId() {
+  var m = /[?&]id=([^&]+)/.exec(location.hash || "");
+  return m ? decodeURIComponent(m[1]) : "";
+}
+function supPage(s) {
+  var all = (S.R.purchase || []).filter(function (r) {
+    return String(r.data.supplierId) === String(s.id);
+  });
+  var act = all
+    .filter(function (r) { return r.data.status !== "cancelled"; })
+    .sort(function (a, b) {
+      return String(a.data.date || "").localeCompare(String(b.data.date || ""));
+    });
+  var tot = act.reduce(function (a, r) { return a + poTotal(r); }, 0);
+  var paid = act.reduce(function (a, r) { return a + Math.min(N(r.data.paid), poTotal(r)); }, 0);
+  var due = act.reduce(function (a, r) { return a + poDue(r); }, 0);
+  var ev = [];
+  act.forEach(function (r) {
+    var d = String(r.data.date || "").slice(0, 10);
+    var pays = r.data.payments || [];
+    var sum = pays.reduce(function (a, x) { return a + N(x.amount); }, 0);
+    var old = Math.max(0, N(r.data.paid) - sum);
+    ev.push({ d: d, po: r, amt: poTotal(r), lab: poLabel(r), pay: 0 });
+    if (old > 0)
+      ev.push({ d: d, po: r, amt: -old, lab: poLabel(r) + " \u00b7 " + T("earlier payments", "\u062f\u0641\u0639\u0627\u062a \u0633\u0627\u0628\u0642\u0629"), pay: 1 });
+    pays.forEach(function (x) {
+      ev.push({
+        d: String(x.date || d).slice(0, 10),
+        po: r,
+        amt: -N(x.amount),
+        lab: poLabel(r) + (x.note ? " \u00b7 " + esc(x.note) : ""),
+        pay: 1,
+      });
+    });
+  });
+  ev.sort(function (a, b) {
+    return String(a.d).localeCompare(String(b.d)) || a.pay - b.pay;
+  });
+  var bal = 0;
+  ev.forEach(function (e) { bal += e.amt; e.bal = bal; });
+  var rows = ev
+    .slice()
+    .reverse()
+    .map(function (e) {
+      return (
+        '<div class="row" data-suppo="' + esc(e.po.id) + '" style="cursor:pointer"><div class="g"><b>' +
+        (e.pay ? T("Payment", "\u062f\u0641\u0639\u0629") : T("Invoice", "\u0641\u0627\u062a\u0648\u0631\u0629")) +
+        ' <span dir="ltr">' + esc(e.lab) + '</span></b><small class="mut">' + esc(e.d) + "</small></div>" +
+        '<div style="text-align:end"><b class="' + (e.pay ? "ok" : "") + '">' +
+        '<span dir="ltr" style="unicode-bidi:isolate-override">' + (e.pay ? "-" : "+") + fm(Math.abs(e.amt)) + '</span></b><br><small class="mut">' +
+        T("balance", "\u0627\u0644\u0631\u0635\u064a\u062f") + " " + fm(e.bal) + "</small></div></div>"
+      );
+    })
+    .join("");
+  return (
+    '<a class="mut" href="#/sup" style="display:inline-block;margin:0 0 6px;font-size:14px;text-decoration:none">\u2039 ' + T("Back to suppliers", "\u0631\u062c\u0648\u0639 \u0644\u0644\u0645\u0648\u0631\u062f\u064a\u0646") + "</a>" +
+    "<h2>" + esc(s.data.name || "") + "</h2>" +
+    '<p class="sub">' + esc(s.data.phone || "") + (s.data.note ? " \u00b7 " + esc(s.data.note) : "") + "</p>" +
+    '<div class="bar"><button class="btn sm g2" data-supnew="' + esc(s.id) + '">' + T("+ Purchase order", "+ \u0623\u0645\u0631 \u0634\u0631\u0627\u0621") + "</button>" +
+    '<button class="btn sm g2" data-es="' + esc(s.id) + '">' + T("Edit", "\u062a\u0639\u062f\u064a\u0644") + "</button></div>" +
+    '<div class="card"><div class="row"><div class="g">' + T("Total purchases", "\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a") + " (" + fn(act.length) + ")</div><b>" + fm(tot) + "</b></div>" +
+    '<div class="row"><div class="g">' + T("Paid", "\u0627\u0644\u0645\u062f\u0641\u0648\u0639") + '</div><b class="ok">' + fm(paid) + "</b></div>" +
+    '<div class="tot"><span>' + T("Still owed", "\u0627\u0644\u0645\u0633\u062a\u062d\u0642") + '</span><span class="' + (due ? "bad" : "ok") + '">' + fm(due) + "</span></div></div>" +
+    '<h3 class="sect">' + T("Account activity", "\u062d\u0631\u0643\u0629 \u0627\u0644\u062d\u0633\u0627\u0628") + "</h3>" +
+    '<div class="card">' + (rows || '<div class="mut">' + T("No purchases yet", "\u0645\u0641\u064a\u0634 \u0645\u0634\u062a\u0631\u064a\u0627\u062a \u0644\u0633\u0647") + "</div>") + "</div>"
+  );
+}
+function supView() {
+  var oid = supOpenId();
+  if (oid) {
+    var one = (S.R.supplier || []).filter(function (x) { return String(x.id) === String(oid); })[0];
+    if (one) return supPage(one);
+  }
+  const l = (S.R.supplier || []).slice().sort((a, b) =>
+    String(a.data.name || "").localeCompare(String(b.data.name || "")),
+  );
+  const lastBuy = (id) => {
+    const l = (S.R.purchase || []).filter(
+      (r) => r.data.status !== "cancelled" && String(r.data.supplierId) === String(id),
+    );
+    if (!l.length) return "";
+    return String(
+      l.map((r) => String(r.data.date || "").slice(0, 10)).sort().slice(-1)[0] || "",
+    );
+  };
+  const due = (id) =>
+    (S.R.purchase || [])
+      .filter((r) => r.data.status !== "cancelled" && String(r.data.supplierId) === String(id))
+      .reduce((a, r) => a + poDue(r), 0);
+  return `<h2>${T("Suppliers", "\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646")}</h2><p class="sub">${T("Everyone you buy from, with what is still owed to them.", "\u0643\u0644 \u0627\u0644\u0644\u064a \u0628\u062a\u0634\u062a\u0631\u064a \u0645\u0646\u0647\u060c \u0648\u0643\u0627\u0645 \u0644\u0633\u0647 \u0639\u0644\u064a\u0647.")}</p>
+ <div class="bar"><button class="btn" id="newsup">${T("+ Supplier", "+ \u0645\u0648\u0631\u062f")}</button></div>
+ <div class="card">${
+   l
+     .map(
+       (s) =>
+         `<div class="row"><div class="g"><b data-supopen="${esc(s.id)}" style="cursor:pointer">${esc(s.data.name || "")} \u203a</b><small>${esc(s.data.phone || "")}${s.data.note ? " \u00b7 " + esc(s.data.note) : ""}${lastBuy(s.id) ? " \u00b7 " + T("last purchase", "\u0622\u062e\u0631 \u0634\u0631\u0627\u0621") + " " + esc(lastBuy(s.id)) : " \u00b7 " + T("no purchases yet", "\u0645\u0641\u064a\u0634 \u0645\u0634\u062a\u0631\u064a\u0627\u062a \u0644\u0633\u0647")}</small></div><div style="text-align:end"><b class="${due(s.id) > 0 ? "bad" : "mut"}">${fm(due(s.id))}</b><br><small class="mut">${T("still owed", "\u0645\u0633\u062a\u062d\u0642")}</small></div><button class="btn sm g2" data-sst="${esc(s.id)}">${T("Statement", "\u0643\u0634\u0641")}</button><button class="btn sm g2" data-es="${esc(s.id)}">${T("Edit", "\u062a\u0639\u062f\u064a\u0644")}</button></div>`,
+     )
+     .join("") ||
+   `<div class="mut">${T("No suppliers yet. Tap \u00ab+ Supplier\u00bb.", "\u0645\u0641\u064a\u0634 \u0645\u0648\u0631\u062f\u064a\u0646 \u0644\u0633\u0647. \u0627\u0636\u063a\u0637 \u00ab+ \u0645\u0648\u0631\u062f\u00bb.")}</div>`
+ }</div>`;
+}
+function mergeInit() {
+  if (window.__mgIn) return;
+  window.__mgIn = 1;
+  ["sales", "invo", "inv", "cnt", "alr", "buy", "acc", "ledg"].forEach((k) => {
+    const f = VIEWS[k];
+    if (typeof f !== "function") return;
+    VIEWS[k] = function () {
+      return tabStrip(k) + f.apply(null, arguments);
+    };
+  });
+}
+mergeInit();
+
+/* ---------- simple mode toggle ---------- */
+(function () {
+  if (window.__smIn) return;
+  window.__smIn = 1;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-simple]");
+    if (!b) return;
+    e.preventDefault();
+    var on = localStorage.getItem("erpsimple") !== "0";
+    localStorage.setItem("erpsimple", on ? "0" : "1");
+    try {
+      if (!on) {
+        route = "today";
+        location.hash = "#/today" + (S.demo ? "?demo" : "");
+      }
+      render();
+      var side = document.getElementById("side"),
+        scrim = document.getElementById("scrim");
+      if (window.innerWidth < 900 && side) {
+        side.classList.add("open");
+        if (scrim) scrim.classList.add("on");
+      }
+      toast(
+        on
+          ? T("Advanced: every tool is shown", "\u0645\u062a\u0642\u062f\u0645: \u0643\u0644 \u0627\u0644\u0623\u062f\u0648\u0627\u062a \u0638\u0627\u0647\u0631\u0629")
+          : T("Simple mode: the main screens only", "\u0648\u0636\u0639 \u0628\u0633\u064a\u0637: \u0627\u0644\u0634\u0627\u0634\u0627\u062a \u0627\u0644\u0623\u0633\u0627\u0633\u064a\u0629 \u0628\u0633"),
+      );
+    } catch (err) {}
+  });
+})();
+
+/* ---------- supplier page wiring ---------- */
+(function () {
+  if (window.__supPg) return;
+  window.__supPg = 1;
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("[data-supopen],[data-supnew],[data-suppo]") : null;
+    if (!t) return;
+    if (t.hasAttribute("data-supopen")) {
+      location.hash = "#/sup?id=" + encodeURIComponent(t.getAttribute("data-supopen"));
+      return;
+    }
+    if (t.hasAttribute("data-supnew")) {
+      var sid = t.getAttribute("data-supnew");
+      poModal();
+      setTimeout(function () {
+        var sel = document.getElementById("sp");
+        if (sel) sel.value = sid;
+      }, 40);
+      return;
+    }
+    if (t.hasAttribute("data-suppo")) poModal(t.getAttribute("data-suppo"));
+  });
+})();
+
+/* ---------- Excel chooser: pick which exports to download ---------- */
+const xIn=(d,f,t)=>{if(!f&&!t)return true;d=String(d==null?'':d).slice(0,10);if(!d)return false;if(f&&d<f)return false;if(t&&d>t)return false;return true};
+const xymd=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+function xlSheets(){
+ let A0=null;const acc=()=>A0||(A0=accCalc('all'));
+ const sup=id=>{const s=(S.R.supplier||[]).find(x=>x.id==id);return s?s.data.name:''};
+ const sd=v=>v==null?'':v;
+ return [
+ {k:'prod',en:'Products',ar:'\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a',name:'products',head:['code','id','name','selling_price','old_price','cost_price','stock'],
+  rows:()=>S.P.map(p=>[p.code,p.id,p.name,N(p.price),N(p.oldPrice||(p.raw&&p.raw.oldPrice)),N(p.cost),N(p.stock)])},
+ {k:'inv',en:'Inventory',ar:'\u0627\u0644\u0645\u062e\u0632\u0648\u0646',name:'inventory',head:['code','name','stock','cost','price'],
+  rows:()=>S.P.map(p=>[p.code,p.name,N(p.stock),N(p.cost),N(p.price)])},
+ {k:'sales',en:'Sales',ar:'\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a',name:'sales',dated:1,head:['id','date','customer','payment','subtotal','discount','shipping','total','cost','profit','item_codes','items'],
+  rows:(f,t)=>acc().f.os.filter(o=>xIn(oDate(o),f,t)).map(o=>[o.id,oDate(o),o.customerName,o.paymentMethod||'',N(o.subtotal),N(o.discount),N(o.shipping),N(o.total),cogs(o),N(o.total)-cogs(o),ordCodes(o),ordDesc(o)])},
+ {k:'invo',en:'Invoices',ar:'\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631',name:'invoices',dated:1,head:['no','date','customer','total','items'],
+  rows:(f,t)=>S.R.invoice.slice().filter(r=>xIn(sd(r.data.date),f,t)).sort((a,b)=>String(a.data.date).localeCompare(String(b.data.date))).map(r=>[sd(r.data.no),sd(r.data.date),sd(r.data.customerName),N(r.data.total),(r.data.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+(l.name||'')+' x'+l.qty).join('; ')])},
+ {k:'po',en:'Purchase orders',ar:'\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a',name:'purchase-orders',dated:1,head:['po','date','supplier','status','total','paid','remaining','items'],
+  rows:(f,t)=>S.R.purchase.slice().filter(r=>xIn(sd(r.data.date),f,t)).sort((a,b)=>(+a.id||0)-(+b.id||0)).map(r=>[poLabel(r),sd(r.data.date),sup(r.data.supplierId),sd(r.data.status),poTotal(r),N(r.data.paid),Math.max(0,poTotal(r)-N(r.data.paid)),(r.data.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+(l.name||'')+' x'+l.qty+' @'+l.cost).join('; ')])},
+ {k:'sup',en:'Suppliers',ar:'\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646',name:'suppliers',head:['name','phone','note'],
+  rows:()=>S.R.supplier.map(r=>[sd(r.data.name),sd(r.data.phone),sd(r.data.note)])},
+ {k:'cust',en:'Customers',ar:'\u0627\u0644\u0639\u0645\u0644\u0627\u0621',name:'customers',head:['name','phone','governorate','orders','total_spent','last_order'],
+  rows:()=>custs().map(c=>[c.name,c.phone,c.gov,N(c.n),N(c.sum),c.last])},
+ {k:'emp',en:'Employees',ar:'\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646',name:'employees',head:['name','role','salary','phone'],
+  rows:()=>S.R.employee.map(r=>[sd(r.data.name),sd(r.data.role),N(r.data.salary),sd(r.data.phone)])},
+ {k:'exp',en:'Expenses',ar:'\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a',name:'expenses',dated:1,head:['date','category','amount','method','note'],
+  rows:(f,t)=>S.R.expense.filter(e=>xIn(sd(e.data.date),f,t)).map(e=>[sd(e.data.date),sd(e.data.category),N(e.data.amount),sd(e.data.method),sd(e.data.note)])},
+ {k:'tre',en:'Treasury',ar:'\u0627\u0644\u062e\u0632\u0646\u0629',name:'treasury',dated:1,head:['date','details','method','in','out'],
+  rows:(f,t)=>treMoves().filter(x=>xIn(sd(x.date),f,t)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(x=>[sd(x.date),sd(x.label),mNm(x.method),x.dir==='in'?N(x.amount):'',x.dir==='out'?N(x.amount):''])},
+ {k:'ord',en:'Orders',ar:'\u0627\u0644\u0637\u0644\u0628\u0627\u062a',name:'orders',dated:1,head:['id','date','customer','phone','governorate','status','subtotal','promo_code','discount','gift_wrap','shipping','total','item_codes','items'],
+  rows:(f,t)=>S.O.filter(o=>xIn(oDate(o),f,t)).map(o=>[o.id,oDate(o),o.customerName,o.phone,o.governorate,o.status,N(o.subtotal),o.promoCode||'',N(o.discount),N(o.giftWrapFee),N(o.shipping),N(o.total),ordCodes(o),ordDesc(o)])},
+ {k:'rev',en:'Revenue',ar:'\u0627\u0644\u0625\u064a\u0631\u0627\u062f\u0627\u062a',name:'revenue',dated:1,head:['date','id','customer','payment','revenue'],
+  rows:(f,t)=>acc().f.os.slice().filter(o=>xIn(oDate(o),f,t)).sort((a,b)=>oDate(a).localeCompare(oDate(b))).map(o=>[oDate(o),o.id,o.customerName,o.paymentMethod||'',N(o.total)])}
+ ]}
+function excelPick(){
+ const SH=xlSheets(),st={f:'',t:''};SH.forEach(s=>st[s.k]=true);
+ let ck='',CC=null;
+ const counts=()=>{const k=st.f+'|'+st.t;if(ck===k&&CC)return CC;ck=k;CC={};let tot=0;SH.forEach(s=>{const n=s.rows(st.f,st.t).length;CC[s.k]=n;tot+=n});CC._t=tot;return CC};
+ const m=modal(`<div class="mh"><b>${T('Excel files','\u0645\u0644\u0641\u0627\u062a Excel')}</b><button class="x">\u00d7</button></div>
+ <p class="mut" style="margin:0 0 10px">${T('Pick the files you want. The date range only affects the files that have dates.','\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0644\u064a \u0639\u0627\u064a\u0632\u0647\u0627. \u0627\u0644\u0645\u062f\u0649 \u0627\u0644\u0632\u0645\u0646\u064a \u0628\u064a\u0623\u062b\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0644\u064a \u0644\u064a\u0647\u0627 \u062a\u0648\u0627\u0631\u064a\u062e \u0628\u0633.')}</p>
+ <div class="f2"><div><label>${T('From','\u0645\u0646 \u062a\u0627\u0631\u064a\u062e')}</label><input id="xf" type="date"></div><div><label>${T('To','\u0625\u0644\u0649 \u062a\u0627\u0631\u064a\u062e')}</label><input id="xt" type="date"></div></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+  <button class="btn sm g2" data-xq="today">${T('Today','\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629')}</button>
+  <button class="btn sm g2" data-xq="7">${T('7 days','\u0622\u062e\u0631 \u0667 \u0623\u064a\u0627\u0645')}</button>
+  <button class="btn sm g2" data-xq="30">${T('30 days','\u0622\u062e\u0631 \u0663\u0660 \u064a\u0648\u0645')}</button>
+  <button class="btn sm g2" data-xq="month">${T('This month','\u0627\u0644\u0634\u0647\u0631 \u062f\u0647')}</button>
+  <button class="btn sm g2" data-xq="all">${T('All time','\u0643\u0644 \u0627\u0644\u0641\u062a\u0631\u0629')}</button>
+ </div>
+ <div class="row" style="margin-top:12px"><small class="mut" id="xsum"></small><button class="btn sm g2" id="xtg"></button></div>
+ <div id="xl2" style="margin-top:4px"></div>
+ <div style="position:sticky;bottom:-20px;margin:10px -20px -20px;padding:12px 20px 18px;background:var(--card);border-top:1px solid var(--line);display:flex;gap:8px"><button class="btn" id="xgo" style="flex:1;justify-content:center">${T('Download selected','\u062d\u0645\u0651\u0644 \u0627\u0644\u0645\u062e\u062a\u0627\u0631')}</button><button class="btn g2" id="xe2" style="flex:1;justify-content:center">${T('Download all','\u062d\u0645\u0651\u0644 \u0627\u0644\u0643\u0644')}</button></div>`);
+ const paint=()=>{
+  const C=counts();
+  $('#xl2',m).innerHTML=SH.map(s=>`<label style="display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;margin:0"><input type="checkbox" data-xk="${s.k}" ${st[s.k]?'checked':''} style="width:auto;margin:0"><span style="flex:1;font-weight:600">${T(s.en,s.ar)}${s.dated?'':' <small class="mut" style="font-weight:400">'+T('no dates','\u0628\u062f\u0648\u0646 \u062a\u0627\u0631\u064a\u062e')+'</small>'}</span><small class="mut" style="white-space:nowrap">${fn(C[s.k])} ${T('rows','\u0635\u0641')}</small></label>`).join('');
+  const c=SH.filter(s=>st[s.k]).length;
+  $('#xsum',m).textContent=fn(c)+' / '+fn(SH.length)+' '+T('files','\u0645\u0644\u0641')+' \u00b7 '+fn(C._t)+' '+T('rows','\u0635\u0641');
+  $('#xtg',m).textContent=(c===SH.length?T('Clear all','\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0643\u0644'):T('Select all','\u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0643\u0644'));
+  $$('[data-xk]',m).forEach(b=>b.onchange=()=>{st[b.dataset.xk]=b.checked;paint()})};
+ const setD=(f,t)=>{st.f=f;st.t=t;$('#xf',m).value=f;$('#xt',m).value=t;paint()};
+ $('#xf',m).onchange=()=>setD($('#xf',m).value,$('#xt',m).value);
+ $('#xt',m).onchange=()=>setD($('#xf',m).value,$('#xt',m).value);
+ $$('[data-xq]',m).forEach(b=>b.onclick=()=>{const q=b.dataset.xq,td=today();
+  if(q==='all')return setD('','');
+  if(q==='today')return setD(td,td);
+  if(q==='month')return setD(td.slice(0,8)+'01',td);
+  const d=new Date(td+'T00:00:00');d.setDate(d.getDate()-(Number(q)-1));setD(xymd(d),td)});
+ $('#xtg',m).onclick=()=>{const all=SH.every(s=>st[s.k]);SH.forEach(s=>st[s.k]=!all);paint()};
+ const go=keys=>{const sel=SH.filter(s=>keys.indexOf(s.k)>=0);
+  if(!sel.length){toast(T('Pick at least one file','\u0627\u062e\u062a\u0627\u0631 \u0645\u0644\u0641 \u0648\u0627\u062d\u062f \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644'),1);return}
+  m.remove();
+  toast(T('Downloading ','\u062c\u0627\u0631\u064a \u062a\u0646\u0632\u064a\u0644 ')+fn(sel.length)+' '+T('files...','\u0645\u0644\u0641...'));
+  sel.forEach((s,i)=>setTimeout(()=>{try{csv(s.name,s.head,s.rows(st.f,st.t))}catch(e){toast(String(e.message||e),1)}},i*800))};
+ $('#xgo',m).onclick=()=>go(SH.filter(s=>st[s.k]).map(s=>s.k));
+ $('#xe2',m).onclick=()=>go(SH.map(s=>s.k));
+ paint();
+}
+
+/* ---------- stock count: history, coverage and in-progress summary ---------- */
+let CNTAB='count';
+const xp=id=>(S.P||[]).find(x=>x.id===id)||{};
+const nbs=x=>'<span dir="ltr" style="direction:ltr;unicode-bidi:isolate-override">'+esc(String(x))+'</span>';
+const cntMoney=v=>'<span dir="ltr" style="direction:ltr;unicode-bidi:isolate-override">'+(v<0?'-':'')+esc(fn(Math.abs(v)))+'</span>'+T(' EGP',' \u062c.\u0645');
+const cntRecs=()=>(S.R.count||[]).slice().sort((a,b)=>String((b.data&&b.data.date)||b.created_at||'').localeCompare(String((a.data&&a.data.date)||a.created_at||'')));
+const cntLines=r=>(r&&r.data&&r.data.lines)||[];
+const cntDiffs=r=>cntLines(r).filter(x=>N(x.diff)!==0);
+const cntVal=r=>cntDiffs(r).reduce((s,x)=>s+N(x.diff)*N(xp(x.productId).cost),0);
+let _whoMap=null;
+const isUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''));
+async function whoLoad(){if(_whoMap)return _whoMap;_whoMap={};try{((await RPC('admin_staff_info',{}))||[]).forEach(x=>{if(x&&x.id)_whoMap[x.id]=String(x.name||x.email||'').trim()})}catch(e){}return _whoMap}
+const whoName=v=>{if(!v)return '';const s=String(v).trim();if(!isUuid(s))return s;return (_whoMap&&_whoMap[s])||''};
+const cntWho=r=>{const d=(r&&r.data)||{};const n=whoName(d.by)||whoName(d.byId);return n?esc(n):T('not recorded','\u0645\u0634 \u0645\u0633\u062c\u0651\u0644')};
+const xnm=x=>{const p=xp(x.productId),alive=!!p.id,nm=String(p.name||x.name||'').trim(),cd=String(p.code||x.code||'').trim();
+ if(nm&&!isUuid(nm))return {cd:isUuid(cd)?'':cd,nm:nm};
+ return {cd:'',nm:alive?T('Unnamed product','\u0635\u0646\u0641 \u0628\u062f\u0648\u0646 \u0627\u0633\u0645'):T('Deleted product','\u0635\u0646\u0641 \u0645\u062d\u0630\u0648\u0641')}};
+const cntWhen=r=>String((r&&r.data&&r.data.date)||(r&&r.created_at)||'').slice(0,16);
+const cntN=r=>{const d=(r&&r.data)||{};return d.counted!=null?N(d.counted):cntLines(r).length};
+function cntTop(){
+ const L=cntRecs()[0],since=lymd(Date.now()-30*864e5),seen={};
+ cntRecs().forEach(r=>{const d=String((r.data&&r.data.date)||r.created_at||'').slice(0,10);if(d>=since)cntLines(r).forEach(x=>{if(x.productId)seen[x.productId]=1})});
+ const left=S.P.filter(p=>!seen[p.id]).length,v=L?cntVal(L):0;
+ return `<div class="grid kpis" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+ <div class="kpi"><small>${T('Last count','\u0622\u062e\u0631 \u062c\u0631\u062f')}</small><b>${L?nbs(cntWhen(L).slice(0,10)):'\u2014'}</b><small>${L?cntWho(L)+' \u00b7 '+nbs(fn(cntN(L)))+' '+T('items','\u0635\u0646\u0641')+' \u00b7 '+nbs(fn(cntDiffs(L).length))+' '+T('differences','\u0641\u0631\u0642')+(cntDiffs(L).length?' \u00b7 <span class="'+(v<0?'bad':'ok')+'">'+cntMoney(v)+'</span>':''):T('No count saved yet','\u0645\u0641\u064a\u0634 \u062c\u0631\u062f \u0645\u0633\u062c\u0651\u0644 \u0644\u0633\u0647')}</small></div>
+ <div class="kpi"><small>${T('Not counted in 30 days','\u0645\u0646 \u063a\u064a\u0631 \u062c\u0631\u062f \u0663\u0660 \u064a\u0648\u0645')}</small><b class="${left?'bad':''}">${nbs(fn(left))} ${T('items','\u0635\u0646\u0641')}</b><small>${T('out of','\u0645\u0646')} ${nbs(fn(S.P.length))}</small></div>
+ </div>`;
+}
+const cntTabs=()=>`<div class="bar" style="margin-bottom:10px"><button class="btn sm ${CNTAB==='count'?'':'g2'}" data-ctab="count">${T('Count','\u0627\u0644\u0639\u062f\u0651')}</button><button class="btn sm ${CNTAB==='hist'?'':'g2'}" data-ctab="hist">${T('Count history','\u0633\u062c\u0644 \u0627\u0644\u062c\u0631\u062f')}</button></div>`;
+function cntHist(){
+ const R=cntRecs();
+ if(!R.length)return `<div class="card"><div class="mut">${T('No counts saved yet. Apply a count and it shows up here.','\u0645\u0641\u064a\u0634 \u062c\u0631\u062f \u0645\u062d\u0641\u0648\u0638 \u0644\u0633\u0647. \u0627\u0639\u062a\u0645\u062f \u062c\u0631\u062f \u0648\u0647\u064a\u062a\u0633\u062c\u0644 \u0647\u0646\u0627.')}</div></div>`;
+ return `<div class="card">${R.map(r=>{const D=cntDiffs(r),up=D.filter(x=>N(x.diff)>0),dn=D.filter(x=>N(x.diff)<0),v=cntVal(r),old=r.data&&r.data.counted==null;
+  const upS=up.length?'<span class="ok">'+nbs('+'+fn(up.reduce((s,x)=>s+N(x.diff),0)))+'</span>':'';
+  const dnS=dn.length?'<span class="bad">'+nbs('-'+fn(Math.abs(dn.reduce((s,x)=>s+N(x.diff),0))))+'</span>':'';
+  const dif=upS&&dnS?upS+' / '+dnS:(upS||dnS);
+  return `<div class="row"><div class="g"><b>${nbs(cntWhen(r))}</b><small>${cntWho(r)} \u00b7 ${nbs(fn(cntN(r)))} ${T('items','\u0635\u0646\u0641')}${old?' \u00b7 '+T('differences only','\u0627\u0644\u0641\u0631\u0648\u0642 \u0628\u0633'):''}</small><small>${D.length?dif+' \u00b7 '+(v<0?'<span class="bad">':'<span class="ok">')+cntMoney(v)+'</span>':'<span class="mut">'+T('no differences','\u0645\u0641\u064a\u0634 \u0641\u0631\u0648\u0642')+'</span>'}</small></div><button class="btn sm g2" data-cdet="${esc(String(r.id))}">${T('Details','\u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644')}</button></div>`}).join('')}</div>`;
+}
+function cntDetail(id){
+ const r=(S.R.count||[]).find(x=>String(x.id)===String(id));if(!r)return;
+ const L=cntLines(r).slice().sort((a,b)=>(N(b.diff)!==0)-(N(a.diff)!==0)||Math.abs(N(b.diff))-Math.abs(N(a.diff)));
+ const m=modal(`<div class="mh"><b>${T('Count details','\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u062c\u0631\u062f')} \u00b7 ${nbs(cntWhen(r))}</b><button class="x">\u00d7</button></div>
+ <p class="mut" style="margin:0 0 8px">${cntWho(r)} \u00b7 ${nbs(fn(cntN(r)))} ${T('items','\u0635\u0646\u0641')} \u00b7 ${nbs(fn(cntDiffs(r).length))} ${T('differences','\u0641\u0631\u0642')}</p>
+ <div class="tw"><table><tr><th>${T('Item','\u0627\u0644\u0635\u0646\u0641')}</th><th>${T('Expected','\u0627\u0644\u0645\u062a\u0648\u0642\u0639')}</th><th>${T('Counted','\u0627\u0644\u0645\u0639\u062f\u0648\u062f')}</th><th>${T('Difference','\u0627\u0644\u0641\u0631\u0642')}</th></tr>${L.map(x=>{const d=N(x.diff);return `<tr><td>${(()=>{const r2=xnm(x);return (r2.cd?esc(r2.cd)+' ':'')+esc(r2.nm)})()}</td><td>${nbs(fn(x.system))}</td><td>${nbs(fn(x.counted))}</td><td class="${d>0?'ok':d<0?'bad':'mut'}">${nbs((d>0?'+':'')+fn(d))}</td></tr>`}).join('')}</table></div>`);
+ return m;
+}
+function cnt2(){
+ const head=`<h2>${T('Stock count','\u0627\u0644\u062c\u0631\u062f')}</h2>`+cntTop()+cntTabs();
+ if(CNTAB==='hist')return head+cntHist();
+ return head+`<input id="cq" autocomplete="off" placeholder="${T('Scan the barcode or search','\u0627\u0645\u0633\u062d \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0623\u0648 \u0627\u0628\u062d\u062b')}" style="font-size:16px;margin-bottom:10px">
+ <div class="bar" style="margin-bottom:8px"><button class="btn sm g2" data-cf="">${T('All','\u0627\u0644\u0643\u0644')}</button><button class="btn sm g2" data-cf="done">${T('Counted only','\u0627\u0644\u0644\u064a \u0627\u062a\u0639\u062f \u0628\u0633')}</button><button class="btn sm g2" data-cf="diff">${T('Differences only','\u0627\u0644\u0641\u0631\u0642 \u0628\u0633')}</button></div>
+ <div class="card" id="clist" style="padding:2px 14px"></div>
+ <div class="cntbar"><span id="csum" class="mut"></span><button class="btn" id="cok">${T('Apply the count','\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u062c\u0631\u062f')}</button></div>`;
+}
+function cntLeft(){
+ const cs=$('#csum'),list=$('#clist');if(!cs||!list)return;
+ let n=0;$$('.crow',list).forEach(r=>{const i=r.querySelector('.cv');if(i&&i.value!=='')n++});
+ if(!n)return;
+ cs.insertAdjacentHTML('beforeend',' \u00b7 <span class="mut">'+nbs(fn(S.P.length-n))+' '+T('left to count','\u0645\u062a\u0628\u0642\u064a')+'</span>');
+}
+const _afterCnt0=AFTER.cnt;
+AFTER.cnt=()=>{
+ $$('[data-ctab]').forEach(b=>b.onclick=()=>{CNTAB=b.dataset.ctab;render()});
+ if(CNTAB==='hist'){$$('[data-cdet]').forEach(b=>b.onclick=()=>cntDetail(b.dataset.cdet));return}
+ _afterCnt0();
+ if(!_whoMap)whoLoad().then(()=>{if(route==='cnt')render()});
+ const list=$('#clist');if(!list)return;
+ $$('.cv',list).forEach(i=>{const h=i.oninput;i.oninput=()=>{h&&h();cntLeft()}});
+ cntLeft();
+ const cok=$('#cok');
+ if(cok)cok.onclick=()=>run(async()=>{
+  const all=[],ch=[];
+  $$('.crow',list).forEach(r=>{const i=r.querySelector('.cv');if(!i||i.value==='')return;const p=S.P.find(x=>x.id===i.dataset.p);if(!p)return;const c=parseInt(i.value,10);if(isNaN(c)||c<0)throw new Error(T('Whole numbers only','\u0623\u0631\u0642\u0627\u0645 \u0635\u062d\u064a\u062d\u0629 \u0628\u0633'));const d=c-p.stock;all.push({productId:p.id,code:p.code,name:p.name,system:p.stock,counted:c,diff:d});if(d)ch.push({p:p,d:d,c:c})});
+  if(!all.length)throw new Error(T('Count at least one item first','\u0639\u062f\u0651 \u0635\u0646\u0641 \u0648\u0627\u062d\u062f \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644 \u0627\u0644\u0623\u0648\u0644'));
+  const msg=ch.length?T('Save the count and adjust X items in stock?','\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062c\u0631\u062f \u0648\u062a\u0639\u062f\u064a\u0644 X \u0635\u0646\u0641 \u0641\u064a \u0627\u0644\u0645\u062e\u0632\u0648\u0646\u061f').replace('X',ch.length):T('No differences. Save this count in the history without changing stock?','\u0645\u0641\u064a\u0634 \u0641\u0631\u0648\u0642. \u0623\u0633\u062c\u0651\u0644 \u0627\u0644\u062c\u0631\u062f \u0641\u064a \u0627\u0644\u0633\u062c\u0644 \u0645\u0646 \u063a\u064a\u0631 \u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0645\u062e\u0632\u0648\u0646\u061f');
+  if(!confirm(msg))return;
+  for(const x of ch)await Q.adjust(x.p.id,x.d,T('Stock count','\u062c\u0631\u062f'));
+  await whoLoad();await Q.add('count',{date:nowStr(),by:whoName(S.me)||'',byId:S.me||'',role:S.role||'',total:S.P.length,counted:all.length,lines:all});
+  CNTS={};CNTF='';await load();toast(T('Count saved','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062c\u0631\u062f'));
+ },T('Count saved','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062c\u0631\u062f'));
+};
+VIEWS.cnt=cnt2;
+
+/* ---------- mobile: inventory cards, product menu, edit dialog ---------- */
+function mcss() {
+  if (document.getElementById("mcss")) return;
+  const s = document.createElement("style");
+  s.id = "mcss";
+  s.textContent = `
+.only-phone{display:none}
+.only-desk{display:none!important}
+.mcards{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+@media (min-width:900px){.mcards{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}}
+.mcard{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 13px;box-shadow:var(--sh)}
+.mthumb{display:none;flex:none}
+.mthumb img{width:46px;height:46px;object-fit:cover;border-radius:10px;display:block}
+@media (min-width:900px){.mthumb{display:block}}
+.mmain{flex:1;min-width:0}
+.mct{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+.mct b{font-size:15px;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcq{flex:none;font-size:13px;font-weight:800;color:var(--ok);white-space:nowrap}
+.mcq.low{color:var(--bad)}
+.mcb{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12.5px;color:var(--mut);flex-wrap:nowrap;min-width:0}
+.mcb>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mcb .mcx{opacity:.45;flex:none}
+.mcm{margin-inline-start:auto;flex:none;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mut);display:flex;align-items:center;justify-content:center;padding:0}
+.mcc{display:none}
+@media (min-width:900px){.mcc{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--mut);flex-wrap:wrap}.mcc .mcx{opacity:.45}}
+.cmf-lbl{display:inline;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.cmenu{position:fixed;z-index:120;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.55);max-height:60vh;overflow:auto}
+.cmi{padding:11px 12px;border-radius:10px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmi.on{background:rgba(212,175,90,.16);color:var(--gold,#d4af5a);font-weight:700}
+.cmi:hover{background:rgba(255,255,255,.06)}
+.mmenu{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.mmenu .btn{width:100%;justify-content:flex-start;gap:10px;min-height:48px;box-sizing:border-box}
+.fld{display:block;margin-top:14px}
+.fld .fl{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.fld .fh{font-weight:600;color:var(--mut);font-size:11.5px}
+.fld input,.fld select{width:100%;box-sizing:border-box}
+.fld .fhint{display:block;margin-top:6px;color:var(--mut);font-size:11.5px;line-height:1.5}
+.adjm>div{display:flex;flex-direction:column;padding:0;overflow:hidden}.adjm .mh{padding:16px 20px 2px;margin:0}.adjm .mbody{overflow:auto;padding:2px 20px 14px}.adjm .mpri{position:static;margin:0;padding:12px 20px 18px;border-radius:0}.adjm .fld,.adjm .fhint,.adjm .mbody .mut{text-align:start}.adjm .fld input,.adjm .fld select{text-align:start}.mpri{position:sticky;bottom:0;margin:18px -20px -20px;padding:12px 20px 18px;background:var(--card);border-top:1px solid var(--line)}
+.mpri .btn{width:100%;justify-content:center;min-height:48px}
+`;
+  document.head.appendChild(s);
+}
+function mInvCards() {
+  const q = (filt.q || "").toLowerCase();
+  const l = S.P.filter(
+    (p) =>
+      (!filt.nb || !p.ownBc) &&
+      (!q || (p.name + p.code + " " + (p.barcode || "")).toLowerCase().includes(q)),
+  );
+  if (!l.length)
+    return `<div class="mcards"><div class="card"><div class="mut">${T("No products", "\u0645\u0641\u064a\u0634 \u0645\u0646\u062a\u062c\u0627\u062a")}</div></div></div>`;
+  return `<div class="mcards">${l
+    .map(
+      (p) => `<div class="mcard">
+  <div class="mthumb">${thm(p)}</div>
+  <div class="mmain">
+  <div class="mct"><b>${esc(p.name)}</b><span class="mcq ${p.stock <= S.low ? "low" : ""}">${nbs(fn(p.stock))} ${T("pcs", "\u0642\u0637\u0639\u0629")}</span></div>
+  <div class="mcb"><span>${esc(p.code)}</span><span class="mcx">\u00b7</span><span>${cntMoney(p.price)}</span><span class="mcx">\u00b7</span><span>${daysLeftTxt(p)}</span><button class="mcm" data-pmenu="${esc(p.id)}">${ic("more", 18)}</button></div>
+  <div class="mcc"><span>${T("Cost", "\u0627\u0644\u062a\u0643\u0644\u0641\u0629")} ${fm(p.cost)}</span><span class="mcx">\u00b7</span><span>${T("Margin", "\u0627\u0644\u0647\u0627\u0645\u0634")} ${p.price ? Math.round((p.price - p.cost) / p.price * 100) : 0}%</span>${p.barcode && p.barcode !== p.code ? `<span class="mcx">\u00b7</span><span dir="ltr">${esc(p.barcode)}</span>` : ""}</div>
+  </div>
+ </div>`,
+    )
+    .join("")}</div>`;
+}
+function prodMenu(id) {
+  const p = S.P.find((x) => x.id === id);
+  if (!p) return;
+  const m = modal(`<div class="mh"><b>${esc(p.name)}</b><button class="x">\u00d7</button></div>
+ <div class="mut" style="margin:-2px 0 2px">${esc(p.code)} \u00b7 ${T("In stock", "\u0641\u064a \u0627\u0644\u0645\u062e\u0632\u0648\u0646")} ${nbs(fn(p.stock))} ${T("pcs", "\u0642\u0637\u0639\u0629")} \u00b7 ${cntMoney(p.price)}</div>
+ <div class="mmenu">
+  <button class="btn g2" data-mm="ph">${ic("receipt", 18)}<span>${T("Product history", "\u0633\u062c\u0644 \u0627\u0644\u0635\u0646\u0641")}</span></button>
+  <button class="btn g2" data-mm="lbl">${ic("prod", 18)}<span>${T("Barcode label", "\u0645\u0644\u0635\u0642 \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f")}</span></button>
+  <button class="btn g2" data-mm="adj">${ic("gear", 18)}<span>${T("Edit product", "\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0635\u0646\u0641")}</span></button>
+ </div>`);
+  $$("[data-mm]", m).forEach((b) => {
+    b.onclick = () => {
+      const k = b.dataset.mm;
+      m.remove();
+      if (k === "ph") phOpen(id);
+      else if (k === "lbl") labelSheet(p);
+      else adjModal(id);
+    };
+  });
+}
+function adjModal2(id) {
+  const p = S.P.find((x) => x.id === id);
+  if (!p) return;
+  const m = modal(`<div class="mh"><b>${T("Edit product", "\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0635\u0646\u0641")}</b><button class="x">\u00d7</button></div>
+ <div class="mbody"><div class="mut" style="margin:0 0 2px">${esc(p.name)} \u00b7 ${esc(p.code)}</div>
+ <label class="fld"><span class="fl">${T("New quantity", "\u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629")}<span class="fh">${T("now", "\u062f\u0644\u0648\u0642\u062a\u064a")} ${nbs(fn(p.stock))} ${T("pcs", "\u0642\u0637\u0639\u0629")}</span></span>
+  <input id="d" type="number" step="1" min="0" max="100000" inputmode="numeric" value="${p.stock}">
+  <span class="fhint">${T("It replaces the current quantity, nothing is added to it.", "\u0628\u062a\u062a\u062d\u0644 \u0645\u062d\u0644 \u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629\u060c \u0645\u0634 \u0628\u062a\u062a\u0636\u0627\u0641 \u0639\u0644\u064a\u0647\u0627.")}</span></label>
+ <label class="fld"><span class="fl">${T("Reason", "\u0627\u0644\u0633\u0628\u0628")}</span>
+  <select id="r"><option value="\u062c\u0631\u062f">${T("Stock count", "\u062c\u0631\u062f")}</option><option value="\u062a\u0627\u0644\u0641">${T("Damaged", "\u062a\u0627\u0644\u0641")}</option><option value="\u0647\u062f\u064a\u0629 / \u0639\u064a\u0646\u0629">${T("Gift / sample", "\u0647\u062f\u064a\u0629 / \u0639\u064a\u0646\u0629")}</option><option value="\u0645\u0631\u062a\u062c\u0639">${T("Return", "\u0645\u0631\u062a\u062c\u0639")}</option><option value="\u0623\u062e\u0631\u0649">${T("Other", "\u0623\u062e\u0631\u0649")}</option></select></label>
+ <label class="fld"><span class="fl">${T("Purchase price (cost)", "\u0633\u0639\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 (\u0627\u0644\u062a\u0643\u0644\u0641\u0629)")}<span class="fh">${T("per piece", "\u0644\u0644\u0642\u0637\u0639\u0629")}</span></span>
+  <input id="c" type="number" step="1" inputmode="numeric" value="${p.cost || ""}"></label>
+</div><div class="mpri"><button class="btn" id="ok">${T("Save changes", "\u062d\u0641\u0638 \u0627\u0644\u062a\u0639\u062f\u064a\u0644")}</button></div>`);
+  m.classList.add("adjm");
+  $("#ok", m).onclick = () =>
+    run(
+      async () => {
+        const raw = $("#d", m).value.trim(),
+          c = $("#c", m).value;
+        if (raw === "" || !/^\d+$/.test(raw))
+          throw new Error(
+            T(
+              "Enter the quantity as a whole number (0 or more)",
+              "\u0627\u0643\u062a\u0628 \u0627\u0644\u0643\u0645\u064a\u0629 \u0631\u0642\u0645 \u0635\u062d\u064a\u062d (0 \u0623\u0648 \u0623\u0643\u062a\u0631)",
+            ),
+          );
+        const cur = S.P.find((x) => x.id === id),
+          d = Math.min(100000, parseInt(raw, 10)) - cur.stock;
+        if (d) await Q.adjust(id, d, $("#r", m).value);
+        if (String(c) !== String(cur.cost || "")) await Q.cost(id, c);
+        m.remove();
+      },
+      T("Saved", "\u062a\u0645 \u0627\u0644\u062d\u0641\u0638"),
+    );
+}
+const _afterInv0 = AFTER.inv;
+AFTER.inv = () => {
+  mcss();
+  _afterInv0 && _afterInv0();
+  const t = document.querySelector("#root .card.tw");
+  if (t) {
+    t.classList.add("only-desk");
+    t.insertAdjacentHTML("beforebegin", mInvCards());
+  }
+  $$("[data-pmenu]").forEach(
+    (b) => (b.onclick = () => prodMenu(b.dataset.pmenu)),
+  );
+};
+adjModal = adjModal2;
+
+/* \u00ab\u0643\u0644 \u0627\u0644\u0623\u0642\u0633\u0627\u0645\u00bb is a navigation button: it opens the categories screen, where a section's
+   name and details are edited. The invisible native <select> that sat over it and swallowed
+   taps is removed, and category filtering gets its own small button beside it. */
+function catMenu() {
+  mcss();
+  const b = document.querySelector("#root #pcb");
+  if (!b) return;
+  const sel = document.querySelector("#root #pc");
+  if (sel) {
+    b._cmOpts = Array.prototype.map.call(sel.options, (o) => ({
+      v: o.value,
+      t: o.textContent,
+    }));
+    sel.remove();
+  }
+  const sp = b.querySelector("span");
+  if (sp) sp.textContent = T("Categories", "\u0627\u0644\u0623\u0642\u0633\u0627\u0645");
+  const chev = b.parentElement && b.parentElement.querySelector('span[style*="pointer-events:none"]');
+  if (chev) chev.style.transform = "rotate(90deg)";
+  if (!b.dataset.cm) {
+    b.dataset.cm = "1";
+    b.onclick = (ev) => {
+      if (ev) ev.preventDefault();
+      S.cv = null;
+      S.cq = "";
+      location.hash = "#/cats";
+    };
+  }
+  const opts = b._cmOpts || [];
+  const cur = opts.filter((o) => o.v === (filt.c || ""))[0];
+  const label = filt.c && cur ? cur.t : "";
+  let f = document.querySelector("#root #cmf");
+  if (!f) {
+    f = document.createElement("button");
+    f.className = "btn g2";
+    f.id = "cmf";
+    f.style.cssText = "flex:0 1 auto;min-width:0;max-width:46%;padding:0 10px;gap:6px";
+    f.onclick = (ev) => {
+      if (ev) ev.stopPropagation();
+      openCatMenu(f, b);
+    };
+    b.parentElement.insertBefore(f, b);
+  }
+  f.title = T("Filter by category", "\u062a\u0635\u0641\u064a\u0629 \u0628\u0627\u0644\u0642\u0633\u0645");
+  f.setAttribute("aria-label", f.title);
+  const showLbl = !!label || window.innerWidth >= 900;
+  f.innerHTML =
+    ic("list", 16) +
+    (showLbl
+      ? '<span class="cmf-lbl">' + esc(label || T("All categories", "\u0643\u0644 \u0627\u0644\u0623\u0642\u0633\u0627\u0645")) + "</span>"
+      : "");
+  f.style.width = f.style.minWidth = showLbl ? "auto" : "44px";
+  f.style.outline = filt.c ? "2px solid var(--gold,#d4af5a)" : "";
+}
+function openCatMenu(anchor, b) {
+  const now = Date.now();
+  if (anchor._cmAt && now - anchor._cmAt < 450) {
+    anchor._cmAt = now;
+    return;
+  }
+  anchor._cmAt = now;
+  const cur0 = document.querySelector(".cmenu");
+  if (cur0 && anchor.dataset.open) {
+    cur0.remove();
+    delete anchor.dataset.open;
+    return;
+  }
+  document.querySelectorAll(".cmenu").forEach((x) => x.remove());
+  anchor.dataset.open = "1";
+  const opts = (b && b._cmOpts) || [{ v: "", t: "" }];
+  const cur = filt.c || "";
+  const m = document.createElement("div");
+  m.className = "cmenu";
+  m.innerHTML = opts
+    .map(
+      (o) =>
+        `<div class="cmi${o.v === cur ? " on" : ""}" data-c="${esc(o.v)}">${esc(o.t)}</div>`,
+    )
+    .join("");
+  (document.querySelector("#root") || document.body).appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.top = Math.round(r.bottom + 6) + "px";
+  m.style.left = Math.round(r.left) + "px";
+  m.style.width = Math.round(Math.max(r.width, 200)) + "px";
+  if (r.bottom + 60 + m.offsetHeight > window.innerHeight)
+    m.style.top = Math.round(Math.max(8, r.top - 6 - m.offsetHeight)) + "px";
+  const close = () => {
+    anchor._cmAt = 0;
+    delete anchor.dataset.open;
+    m.remove();
+    document.removeEventListener("click", outside, true);
+    document.removeEventListener("keydown", escKey, true);
+    window.removeEventListener("scroll", close, true);
+  };
+  const outside = (e) => {
+    if (!m.contains(e.target) && e.target !== anchor) close();
+  };
+  const escKey = (e) => {
+    if (e.key === "Escape") close();
+  };
+  setTimeout(() => {
+    document.addEventListener("click", outside, true);
+    document.addEventListener("keydown", escKey, true);
+    window.addEventListener("scroll", close, true);
+  }, 0);
+  m.querySelectorAll("[data-c]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        filt.c = el.dataset.c || "";
+        close();
+        render();
+      }),
+  );
+}
+const _afterProd0 = AFTER.prod;
+AFTER.prod = () => {
+  _afterProd0 && _afterProd0();
+  catMenu();
+};
+
+/* A cancelled order must read as both sides: the sale (+) and the refund (-), netting zero.
+   The day close used to skip cancelled invoices entirely, so only the return side showed and
+   the drawer went negative. Pair each cancelled invoice with its same-day return and count
+   the sale side too. */
+const _dayCalc0 = dayCalc;
+dayCalc = function () {
+  const d = _dayCalc0();
+  const t = d.t;
+  const inv = (S.R && S.R.invoice) || [];
+  const rets = (S.R && S.R.ret) || [];
+  inv.forEach((r) => {
+    const x = r.data || {};
+    if (String(x.date || "").slice(0, 10) !== t) return;
+    if (x.status !== "cancelled") return;
+    const paired = rets.some((q) => {
+      const y = q.data || {};
+      return (
+        String(y.refId) === String(r.id) &&
+        String(y.date || "").slice(0, 10) === t &&
+        /sale|\u0628\u064a\u0639/i.test(String(y.type))
+      );
+    });
+    if (!paired) return;
+    const tot = Math.round(N(x.total));
+    if (!tot) return;
+    const b = pmBucket(x.payment);
+    if (d.B[b]) d.B[b].in += tot;
+    d.sales += tot;
+    d.nInv++;
+  });
+  d.exp_cash = d.B.cash.in - d.B.cash.out;
+  return d;
+};
+
+/* The sidebar is docked beside the content on a wide screen; the hamburger drawer is for
+   phones only. On desktop the hamburger used to still fire and drop a dark scrim over the
+   page with the drawer on top of it. */
+function sbFix() {
+  const side = document.querySelector(".side");
+  const sc = document.querySelector("#scrim");
+  const mn = document.querySelector("#mn");
+  const wide = window.innerWidth >= 900;
+  if (wide) {
+    if (sc) sc.classList.remove("on");
+    if (side) side.classList.remove("open");
+    if (mn) mn.style.display = "none";
+  } else if (mn) mn.style.display = "";
+}
+if (!window._sbFixOn) {
+  window._sbFixOn = 1;
+  document.addEventListener(
+    "click",
+    (e) => {
+      const t = e.target && e.target.closest && e.target.closest("#mn");
+      if (t && window.innerWidth >= 900) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        sbFix();
+      }
+    },
+    true,
+  );
+  window.addEventListener("resize", sbFix);
+}
+sbFix();
+const _render0 = typeof render === "function" ? render : null;
+if (_render0 && !window._sbWrap) {
+  window._sbWrap = 1;
+  render = function () {
+    const r = _render0.apply(this, arguments);
+    try {
+      sbFix();
+    } catch (e) {}
+    return r;
+  };
+}
+
+/* on a phone, tapping a section in the drawer must close the drawer; it used to stay open
+   on top of the page after navigation. */
+if (!window._sbNavOn) {
+  window._sbNavOn = 1;
+  document.addEventListener(
+    "click",
+    (e) => {
+      const it =
+        e.target && e.target.closest && e.target.closest(".side .ni[data-go], .side [data-go]");
+      if (!it) return;
+      const close = () => {
+        const side = document.querySelector(".side");
+        const sc = document.querySelector("#scrim");
+        if (side) side.classList.remove("open");
+        if (sc) sc.classList.remove("on");
+      };
+      close();
+      setTimeout(close, 60);
+    },
+    true,
+  );
+}
+
+/* sidebar geometry, stated explicitly for each width so a stale state can never leave the
+   drawer peeking over the page on a phone */
+(function sbCss() {
+  if (document.getElementById("sbcss")) return;
+  const st = document.createElement("style");
+  st.id = "sbcss";
+  st.textContent =
+    "@media (max-width:899px){" +
+    ".side{position:fixed!important;top:0;bottom:0;inset-inline-start:0;z-index:70;width:240px;height:100vh;transform:translateX(105%)!important;visibility:hidden;transition:transform .25s,visibility .25s}" +
+    ".side.open{transform:none!important;visibility:visible}" +
+    "}" +
+    "@media (min-width:900px){" +
+    ".side{position:sticky!important;transform:none!important;visibility:visible!important;top:0;height:100vh}" +
+    "}";
+  document.head.appendChild(st);
+})();
+
+/* the quick-jump palette: a proper search sheet on a phone, black and gold, results
+   straight under the field, an obvious close control. */
+(function palFix() {
+  if (window._palFix) return;
+  window._palFix = 1;
+  const css =
+    "#f3k{align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 10px}" +
+    "#f3k .bx{width:min(620px,100%);max-height:88vh;display:flex;flex-direction:column;background:#0f0f12;border:1px solid rgba(212,162,76,.5);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.75)}" +
+    "#f3k .hd{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid rgba(212,162,76,.22)}" +
+    "#f3k .hd .sic{flex:none;display:flex;color:#d4a24c}" +
+    "#f3k .hd input{flex:1;min-width:0;width:auto;padding:10px 2px;border:0;font:600 16px inherit;background:transparent;color:#f3eadc;outline:none}" +
+    "#f3k .hd .xx{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(212,162,76,.4);background:rgba(212,162,76,.1);color:#efcf8a;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}" +
+    "#f3k .ls{max-height:64vh;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:2px}" +
+    "#f3k .ls:empty::before{content:attr(data-empty);display:block;padding:18px 12px;color:#a89485;font-size:14px}" +
+    "#f3k .r{padding:14px;border-radius:12px;font-size:15px;display:flex;align-items:center;gap:10px}" +
+    "#f3k .r.on,#f3k .r:hover{background:linear-gradient(90deg,rgba(212,162,76,.24),rgba(212,162,76,.05));color:#efcf8a}" +
+    "#f3k .ft{display:none}" +
+    "@media (min-width:900px){#f3k .ft{display:block}}";
+  const st = document.createElement("style");
+  st.id = "palfix";
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  const ICON =
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+
+  function shape() {
+    const k = document.getElementById("f3k");
+    if (!k) return;
+    const bx = k.querySelector(".bx");
+    if (!bx) return;
+    let hd = bx.querySelector(".hd");
+    if (!hd) {
+      hd = document.createElement("div");
+      hd.className = "hd";
+      const inp = bx.querySelector("input");
+      hd.innerHTML = '<span class="sic">' + ICON + "</span>";
+      if (inp) hd.appendChild(inp);
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "xx";
+      x.setAttribute("aria-label", "\u0625\u063a\u0644\u0627\u0642");
+      x.innerHTML = "\u00d7";
+      x.onclick = () => k.classList.remove("open");
+      hd.appendChild(x);
+      bx.insertBefore(hd, bx.firstChild);
+    }
+    const ls = bx.querySelector(".ls");
+    if (ls && !ls.dataset.empty)
+      ls.dataset.empty = localStorage.getItem("erplang") === "en"
+        ? "Type a page name\u2026"
+        : "\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0635\u0641\u062d\u0629\u2026";
+  }
+  const obs = new MutationObserver(() => {
+    const k = document.getElementById("f3k");
+    if (k && k.classList.contains("open")) shape();
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  setTimeout(shape, 1200);
+})();
+
+/* suppliers: their own screen in the sidebar, not buried inside Purchases */
+try {
+  if (!APPS.some((a) => a[0] === "sup"))
+    APPS.push(["sup", "Suppliers", "\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646", "cust", "#b69cff"]);
+  if (typeof supView === "function") VIEWS.sup = supView;
+} catch (e) {}
+
+
+function tplField(s){
+ return `<div class="fg"><label for="s_owat">${T('WhatsApp order message','\u0631\u0633\u0627\u0644\u0629 \u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0644\u0637\u0644\u0628')}</label><textarea id="s_owat" rows="6" style="min-height:150px;line-height:1.9">${esc(String(s.orderMsgTpl||'').trim()||defOrdMsg())}</textarea><small class="hint">${T('Used by the WhatsApp button on every order. These words are replaced: {customer} {store} {no} {items} {total} {status} {date}','\u0628\u064a\u0633\u062a\u062e\u062f\u0645\u0647\u0627 \u0632\u0631\u0627\u0631 \u0648\u0627\u062a\u0633\u0627\u0628 \u0641\u064a \u0643\u0644 \u0623\u0648\u0631\u062f\u0631. \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u062f\u064a \u0628\u062a\u062a\u0628\u062f\u0644: {customer} {store} {no} {items} {total} {status} {date}')}</small></div>`;
+}
+
 })();
 </script><script id="f3eu">(function(){
 'use strict';
@@ -2111,7 +3885,8 @@ var q=0;new MutationObserver(function(){if(q)return;q=requestAnimationFrame(func
 /* command palette */
 var k=D.createElement('div');k.id='f3k';k.innerHTML='<div class="bx"><input type="text" autocomplete="off"><div class="ls"></div><div class="ft"></div></div>';D.body.appendChild(k);
 var inp=$('input',k),ls=$('.ls',k),sel=0,items=[];
-function build(){items=$$('.side .ni[data-go]').map(function(a){return{t:(a.innerText||'').trim(),go:a.dataset.go,el:a}});if(!items.length)items=$$('.ni[data-go]').map(function(a){return{t:(a.innerText||'').trim(),go:a.dataset.go,el:a}});
+function cl(a){return (a.textContent||'').replace(/[0-9\u0660-\u0669]+\s*$/,'').replace(/\s+/g,' ').trim()}
+function build(){items=$$('.side .ni[data-go]').map(function(a){return{t:cl(a),go:a.dataset.go,el:a}});if(!items.length)items=$$('.ni[data-go]').map(function(a){return{t:cl(a),go:a.dataset.go,el:a}});
 var seen={};items=items.filter(function(x){if(!x.t||seen[x.go])return false;seen[x.go]=1;return true});
 [['#new-invoice',L('\u0641\u0627\u062A\u0648\u0631\u0629 \u062C\u062F\u064A\u062F\u0629','New invoice')],['#new-product',L('\u0645\u0646\u062A\u062C \u062C\u062F\u064A\u062F','New product')]].forEach(function(a){var b=$$('.quick button,[data-new]').filter(function(x){return (x.innerText||'').indexOf(a[1].split(' ')[0])>-1})[0]})}
 function render(f){f=(f||'').toLowerCase();ls.innerHTML='';var shown=items.filter(function(x){return !f||x.t.toLowerCase().indexOf(f)>-1||x.go.indexOf(f)>-1});if(sel>=shown.length)sel=0;shown.forEach(function(x,i){var r=D.createElement('div');r.className='r'+(i===sel?' on':'');r.textContent=x.t;var s=D.createElement('small');s.textContent=L('\u0627\u0641\u062A\u062D','Open');r.appendChild(s);r.onclick=function(){go(x)};ls.appendChild(r)});k._shown=shown}
