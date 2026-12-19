@@ -582,7 +582,7 @@ const poRet=r=>retFor(r.id,'purchase').reduce((a,x)=>a+N(x.data.amount),0);
 const invRet=r=>retFor(r.id,'sale').reduce((a,x)=>a+N(x.data.amount),0);
 const invPaid=r=>{const d=r.data;if(d.status==='pending')return 0;return (d.paid==null?N(d.total):N(d.paid))+(d.pays||[]).reduce((a,x)=>a+N(x.amount),0)};
 const invDue=r=>r.data.status==='pending'?0:Math.max(0,N(r.data.total)-invRet(r)-invPaid(r));
-const receivables=()=>S.R.invoice.reduce((a,r)=>a+invDue(r),0);
+
 const poDue=r=>r.data.status==='cancelled'?0:Math.max(0,poTotal(r)-poRet(r)-N(r.data.paid));
 function buy(){const sup=S.R.supplier,po=S.R.purchase.slice().reverse(),act=po.filter(r=>r.data.status!=='cancelled');
   const sp=s=>{const t=act.filter(r=>r.data.supplierId===s.id);return{n:t.length,tot:t.reduce((a,r)=>a+poTotal(r),0),due:t.reduce((a,r)=>a+poDue(r),0)}};
@@ -801,7 +801,7 @@ const THEMES=[['','Default look (black and gold)','\u0627\u0644\u0634\u0643\u064
 const GRE={ramadan:['\u0631\u0645\u0636\u0627\u0646 \u0643\u0631\u064a\u0645','Ramadan Kareem'],fitr:['\u0639\u064a\u062f \u0641\u0637\u0631 \u0645\u0628\u0627\u0631\u0643\u060c \u0643\u0644 \u0633\u0646\u0629 \u0648\u0627\u0646\u062a \u0637\u064a\u0628','Eid Mubarak'],adha:['\u0639\u064a\u062f \u0623\u0636\u062d\u0649 \u0645\u0628\u0627\u0631\u0643\u060c \u0643\u0644 \u0633\u0646\u0629 \u0648\u0627\u0646\u062a \u0637\u064a\u0628','Eid al-Adha Mubarak'],christmas:['\u0643\u0631\u064a\u0633\u0645\u0627\u0633 \u0633\u0639\u064a\u062f','Merry Christmas'],valentine:['\u0639\u064a\u062f \u062d\u0628 \u0633\u0639\u064a\u062f',"Happy Valentine's Day"],mother:['\u0639\u064a\u062f \u0623\u0645 \u0633\u0639\u064a\u062f\u060c \u0633\u062a \u0627\u0644\u062d\u0628\u0627\u064a\u0628',"Happy Mother's Day"],sale:['\u0628\u0644\u0627\u0643 \u0641\u0631\u0627\u064a\u062f\u0627\u064a \u0648\u0635\u0644','Black Friday is here']};
 document.addEventListener('change',e=>{if(e.target&&e.target.name==='stheme'){const g=GRE[e.target.value]||['',''];const a=document.getElementById('grA'),b=document.getElementById('grE');if(a)a.placeholder=g[0];if(b)b.placeholder=g[1]}});
 /* ---- auto-translate (MyMemory, free, no key) ---- */
-const TRC={};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function trn1(){return null}
 async function trLines(t){const L=String(t||'').split('\n'),o=[];for(const l of L){if(!l.trim()){o.push('');continue}const x=await trn1(l);if(x==null)return null;o.push(x)}return o.join('\n')}
 /* A = marker object {key: arabic source it was translated from}; prev = English value when the form was opened */
@@ -809,20 +809,7 @@ async function fillEn(A,key,ar,en,prev,fails,fn){ar=String(ar||'').trim();en=Str
  if(en&&!(key in A))return en;if(en&&A[key]===ar)return en;return en}
 const autoTag=(A,k)=>A&&A[k]!=null?` <small style="color:var(--gold)">\u00b7 ${T('auto-translated','\u062a\u0631\u062c\u0645\u0629 \u062a\u0644\u0642\u0627\u0626\u064a\u0629')}</small>`:'';
 const failToast=()=>{};
-async function trAll(quiet){return;if(S._tra)return;S._tra=1;try{const s=S.store||{},fails=[],AM=Object.assign({},s.storeAutoEn||{}),p={storeAutoEn:AM};if(!quiet)toast(T('Translating...','\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0631\u062c\u0645\u0629...'));
- if(Array.isArray(s.announcements)){const pv=s.announcementsEn||[];p.announcementsEn=[];for(let i=0;i<s.announcements.length;i++)p.announcementsEn.push(await fillEn(AM,'ann:'+i,s.announcements[i],pv[i],pv[i],fails))}
- if(Array.isArray(s.promises)&&s.promises.length){const pv=s.promisesEn||[];p.promisesEn=[];for(let i=0;i<s.promises.length;i++)p.promisesEn.push(await fillEn(AM,'prom:'+i,s.promises[i],pv[i],pv[i],fails))}
- if(Array.isArray(s.hero)){p.hero=[];for(const h of s.hero){const ae=Object.assign({},h.autoEn),n=Object.assign({},h);for(const k of ['sub','title','btn'])n[k+'En']=await fillEn(ae,k,h[k],h[k+'En'],h[k+'En'],fails);n.autoEn=ae;p.hero.push(n)}}
- if(s.pages&&typeof s.pages==='object'){const pe=Object.assign({},s.pagesEn);for(const k of Object.keys(s.pages)){const v=await fillEn(AM,'pg:'+k,s.pages[k],pe[k],pe[k],fails,trLines);if(v)pe[k]=v}p.pagesEn=pe}
- if(Array.isArray(s.footerLinks)){p.footerLinks=[];for(const f of s.footerLinks){const ae=Object.assign({},f.autoEn);const n=Object.assign({},f,{tEn:await fillEn(ae,'tEn',f.t,f.tEn,f.tEn,fails),autoEn:ae});p.footerLinks.push(n)}}
- if(s.wheel&&Array.isArray(s.wheel.prizes)){const w=s.wheel,wa=Object.assign({},w.autoEn);p.wheel=Object.assign({},w,{titleEn:await fillEn(wa,'titleEn',w.title,w.titleEn,w.titleEn,fails),autoEn:wa,prizes:[]});for(const z of w.prizes){const za=Object.assign({},z.autoEn);p.wheel.prizes.push(Object.assign({},z,{en:await fillEn(za,'en',z.ar,z.en,z.en,fails),autoEn:za}))}}
- p.storeTaglineEn=await fillEn(AM,'tag',s.storeTagline,s.storeTaglineEn,s.storeTaglineEn,fails);p.storeGreetingTextEn=await fillEn(AM,'greet',s.storeGreetingText,s.storeGreetingTextEn,s.storeGreetingTextEn,fails);
- if(Array.isArray(s.customCats)){p.customCats=[];for(const c of s.customCats){const ae=Object.assign({},c.autoEn);p.customCats.push(Object.assign({},c,{en:await fillEn(ae,'en',c.ar,c.en,c.en,fails),autoEn:ae}))}}
- if(JSON.stringify(Object.keys(p).map(k=>p[k]))!==JSON.stringify(Object.keys(p).map(k=>s[k]))){await saveSettings(p);S.store=Object.assign({},s,p);applyCats()}
- let n=0;const todo=S.P.filter(x=>x.raw&&((x.raw.name&&!x.raw.nameEn)||(x.raw.description&&!x.raw.descriptionEn)));
- for(let i=0;i<todo.length&&fails.length<4;i+=4){const rows=[];for(const x of todo.slice(i,i+4)){const r=x.raw,ae=Object.assign({},r.autoEn);const d=Object.assign({},r,{nameEn:await fillEn(ae,'nameEn',r.name,r.nameEn,r.nameEn,fails),descriptionEn:await fillEn(ae,'descriptionEn',r.description,r.descriptionEn,r.descriptionEn,fails),autoEn:ae});rows.push({id:x.id,data:d});n++}
-  if(S.demo){rows.forEach(r=>{const x=S.P.find(y=>y.id===r.id);x.raw=r.data;x.nameEn=r.data.nameEn})}else await A('/rest/v1/products?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows});await sleep(300)}
- if(n&&!S.demo)await load();if(!quiet)render();if(quiet&&!fails.length)return;if(quiet&&Date.now()-(S._trw||0)<600000)return;S._trw=Date.now();toast(fails.length?T('Done, but '+fails.length+' texts could not be translated (limit or network). Press again later.','\u062e\u0644\u0635\u062a\u060c \u0628\u0633 '+fails.length+' \u0646\u0635 \u0645\u0627 \u0627\u062a\u062a\u0631\u062c\u0645\u0648\u0634 (\u062d\u062f \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0623\u0648 \u0627\u0644\u0646\u062a). \u062f\u0648\u0633 \u062a\u0627\u0646\u064a \u0628\u0639\u062f\u064a\u0646.'):T('Translated. Products updated: '+n,'\u062a\u0645\u062a \u0627\u0644\u062a\u0631\u062c\u0645\u0629. \u0645\u0646\u062a\u062c\u0627\u062a \u0627\u062a\u062d\u062f\u062b\u062a: '+n),fails.length?1:0)}catch(e){}finally{S._tra=0}}
+
 const enCard=s=>{const A=s.storeAutoEn||{},ae=Array.isArray(s.announcementsEn)?s.announcementsEn:[],pe=s.pagesEn||{},anyA=Object.keys(A).some(k=>k.startsWith('ann:'));return `<div class="card" data-stg="1" style="display:none" aria-hidden="true"><h3>${T('English version (auto-translated, editable)','\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a\u0629 (\u062a\u0631\u062c\u0645\u0629 \u062a\u0644\u0642\u0627\u0626\u064a\u0629 \u0648\u062a\u0642\u062f\u0631 \u062a\u0639\u062f\u0644\u0647\u0627)')}</h3><label>${T('Announcements in English (one line each, same order)','\u0627\u0644\u0625\u0639\u0644\u0627\u0646\u0627\u062a \u0628\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a (\u0633\u0637\u0631 \u0644\u0643\u0644 \u0625\u0639\u0644\u0627\u0646 \u0628\u0646\u0641\u0633 \u0627\u0644\u062a\u0631\u062a\u064a\u0628)')}${anyA?autoTag({x:1},'x'):''}</label><textarea id="en_ann" rows="3" dir="ltr">${esc(ae.join('\n'))}</textarea>${[['about','About us','\u0645\u0646 \u0646\u062d\u0646'],['refund','Exchange & return','\u0627\u0644\u0627\u0633\u062a\u0628\u062f\u0627\u0644 \u0648\u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639'],['privacy','Privacy / Terms','\u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629 \u0648\u0627\u0644\u0634\u0631\u0648\u0637'],['shipping','Shipping','\u0627\u0644\u0634\u062d\u0646']].map(x=>`<label>${T(x[1],x[2])} (EN)${autoTag(A,'pg:'+x[0])}</label><textarea data-pgen="${x[0]}" rows="3" dir="ltr">${esc(pe[x[0]]||'')}</textarea>`).join('')}</div>`};
 const themeCard=s=>{const cur=s.storeTheme||'';return `<div class="card" data-stg="1"><h3>${T('Store mood / occasion','\u0645\u0648\u062f \u0627\u0644\u0645\u062a\u062c\u0631 / \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629')}</h3><div id="thm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">${THEMES.map(t=>`<label style="display:flex;gap:8px;align-items:center;padding:8px;border:1px solid ${t[0]===cur?'var(--gold)':'var(--line)'};border-radius:10px;cursor:pointer"><input type="radio" name="stheme" value="${t[0]}" ${t[0]===cur?'checked':''} style="width:auto"><span style="display:inline-flex;width:38px;height:26px;border-radius:7px;overflow:hidden;border:1px solid var(--line);flex:none"><i style="flex:1;background:${t[3]}"></i><i style="flex:1;background:${t[4]}"></i></span><span style="font-size:13px">${T(t[1],t[2])}</span></label>`).join('')}</div><div class="f2" style="margin-top:10px"><div><label>${T('From (optional)','\u0645\u0646 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)')}</label><input id="thf" type="date" value="${esc(s.storeThemeFrom||'')}"></div><div><label>${T('To (optional)','\u0625\u0644\u0649 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)')}</label><input id="tht" type="date" value="${esc(s.storeThemeTo||'')}"></div></div><div style="margin-top:12px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="grOn" ${s.storeGreetingOn===false?'':'checked'} style="width:auto"> ${T('Greeting banner','\u064a\u0627\u0641\u0637\u0629 \u0627\u0644\u062a\u0647\u0646\u0626\u0629')}</label></div><div class="f2" style="margin-top:8px"><div><label>${T('Greeting text (Arabic)','\u0646\u0635 \u0627\u0644\u062a\u0647\u0646\u0626\u0629 \u0628\u0627\u0644\u0639\u0631\u0628\u064a')}</label><input id="grA" value="${esc(s.storeGreetingText||'')}" placeholder="${esc((GRE[cur]||['',''])[0])}"></div><div style="display:none"><label>${T('Greeting text (English)','\u0646\u0635 \u0627\u0644\u062a\u0647\u0646\u0626\u0629 \u0628\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a')}</label><input id="grE" dir="ltr" value="${esc(s.storeGreetingTextEn||'')}" placeholder="${esc((GRE[cur]||['',''])[1])}"></div></div></div>`};
 const TGD=['\u0647\u062f\u0627\u064a\u0627 \u0644\u0643\u0644 \u0645\u0646\u0627\u0633\u0628\u0629.','Gifts for every occasion.'];
@@ -976,28 +963,16 @@ async function upBlob(blob,type){const ext={'image/jpeg':'jpg','image/png':'png'
 async function upImg(file){if(/^image\/(png|webp)$/.test(file.type||'')&&file.size<2*1048576)return upBlob(file,file.type);return upBlob(await shrink(file),'image/jpeg')}
 async function upAud(file){const u=new Uint8Array(await file.slice(0,16).arrayBuffer()),s=(a,b)=>String.fromCharCode(...u.slice(a,b));let t='';if(s(0,3)==='ID3'||(u[0]===0xFF&&(u[1]&0xE0)===0xE0))t='audio/mpeg';else if(s(4,8)==='ftyp')t='audio/mp4';if(!t)throw new Error(T('The audio file must be MP3 or M4A.','\u0645\u0644\u0641 \u0627\u0644\u0635\u0648\u062a \u0644\u0627\u0632\u0645 \u064a\u0643\u0648\u0646 MP3 \u0623\u0648 M4A.'));if(file.size>20*1048576)throw new Error(T('Audio file is over 20 MB.','\u0645\u0644\u0641 \u0627\u0644\u0635\u0648\u062a \u0623\u0643\u0628\u0631 \u0645\u0646 20 \u0645\u064a\u062c\u0627.'));return upBlob(file,t)}
 async function saveSettings(patch,replace){window.__saved=patch;if(window.__nosave)return;window.__stgN=(window.__stgN||0)+1;const cur=((await raw('/rest/v1/settings?select=data&id=eq.1'))[0]||{}).data||{};const next=replace?patch:Object.assign({},cur,patch);await A('/rest/v1/settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{id:1,data:next}]})}
-const L2=(en,ar)=>T(en,ar);
+
 
 /* Excel button: downloads every CSV, one after another */
-function excelAll(){const A0=accCalc('all'),d=x=>x||'',sup=id=>{const s=(S.R.supplier||[]).find(x=>x.id==id);return s?s.data.name:''},
- sheets=[
- {name:'Orders',head:['id','date','customer','phone','governorate','status','subtotal','promo_code','discount','gift_wrap','shipping','total','item_codes','items'],rows:S.O.map(o=>[o.id,oDate(o),o.customerName,o.phone,o.governorate,o.status,N(o.subtotal),o.promoCode||'',N(o.discount),N(o.giftWrapFee),N(o.shipping),N(o.total),ordCodes(o),ordDesc(o)])},
- {name:'Products',head:['code','id','name','selling_price','old_price','cost_price','stock'],rows:S.P.map(p=>[p.code,p.id,p.name,N(p.price),N(p.oldPrice||(p.raw&&p.raw.oldPrice)),N(p.cost),N(p.stock)])},
- {name:'Inventory',head:['code','name','stock','cost','price'],rows:S.P.map(p=>[p.code,p.name,N(p.stock),N(p.cost),N(p.price)])},
- {name:'Customers',head:['name','phone','governorate','orders','total_spent','last_order'],rows:custs().map(c=>[c.name,c.phone,c.gov,N(c.n),N(c.sum),c.last])},
- {name:'Expenses',head:['date','category','amount','method','note'],rows:S.R.expense.map(e=>[d(e.data.date),d(e.data.category),N(e.data.amount),d(e.data.method),d(e.data.note)])},
- {name:'Revenue',head:['date','id','customer','payment','revenue'],rows:A0.f.os.slice().sort((a,b)=>oDate(a).localeCompare(oDate(b))).map(o=>[oDate(o),o.id,o.customerName,o.paymentMethod||'',N(o.total)])},
- {name:'Sales',head:['id','date','customer','payment','subtotal','discount','shipping','total','cost','profit','item_codes','items'],rows:A0.f.os.map(o=>[o.id,oDate(o),o.customerName,o.paymentMethod||'',N(o.subtotal),N(o.discount),N(o.shipping),N(o.total),N(cogs(o)),N(o.total)-N(cogs(o)),ordCodes(o),ordDesc(o)])},
- {name:'Purchase orders',head:['po','date','supplier','status','total','paid','remaining','items'],rows:S.R.purchase.slice().sort((a,b)=>(+a.id||0)-(+b.id||0)).map(r=>[poLabel(r),d(r.data.date),sup(r.data.supplierId),d(r.data.status),poTotal(r),N(r.data.paid),Math.max(0,poTotal(r)-N(r.data.paid)),(r.data.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+(l.name||'')+' x'+l.qty+' @'+l.cost).join('; ')])},
- {name:'Suppliers',head:['name','phone','note'],rows:S.R.supplier.map(r=>[d(r.data.name),d(r.data.phone),d(r.data.note)])},
- {name:'Invoices',head:['no','date','customer','total','items'],rows:S.R.invoice.slice().sort((a,b)=>String(a.data.date).localeCompare(String(b.data.date))).map(r=>[d(r.data.no),d(r.data.date),d(r.data.customerName),N(r.data.total),(r.data.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+(l.name||'')+' x'+l.qty).join('; ')])}];
- sheets.forEach((d,i)=>setTimeout(()=>{csv(d.name.toLowerCase().replace(/ /g,'-'),d.head,d.rows);window.__cn=(window.__cn||0)+1},i*800))}
+
 /* Admins */
 const PERM_OFF=['team:v','team:a','team:e','team:d','set:a','store:a','store:e','store:d','content:a','content:e','content:d','feats:a','feats:e','feats:d','ship:a','ship:e','ship:d','cats:a','cats:e','cats:d','orders:a','pos:a','pos:e','pos:d','sales:a','sales:e','sales:d','revs:d'];  /* act keys the database cannot honour - keep them out of the matrix */
 const PERMK=()=>APPS.filter(a=>STAFF_OK.includes(a[0])&&PERM_OFF.indexOf(a[0])<0);
 const permTxt=ph=>{const w=permRow(ph);let a=w&&Array.isArray(w.data.acts)?w.data.acts:(w&&Array.isArray(w.data.sections)?w.data.sections.map(function(k){return k+':v'}):[]);a=a.filter(function(k){return PERM_OFF.indexOf(k)<0});return T('Open','\u0645\u0641\u062a\u0648\u062d')+' '+fn(a.length)+' '+T('of','\u0645\u0646')+' '+fn(pmAll())};
-const permBoxes=sel=>`<div class="pbx" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:6px">${PERMK().map(a=>`<label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-pk="${a[0]}" ${sel.includes(a[0])?'checked':''} style="width:auto"> ${T(a[1],a[2])}</label>`).join('')}</div>`;
-const permGet=r=>$$('[data-pk]',r).filter(x=>x.checked).map(x=>x.dataset.pk);
+
+
 const permSave=async(ph,list,caps,acts)=>{list=(Array.isArray(list)?list:[]).filter(k=>STAFF_OK.includes(k)&&PERM_OFF.indexOf(k)<0);caps=(Array.isArray(caps)?caps:[]).filter(k=>typeof CAPKEYS==='function'?CAPKEYS().indexOf(k)>=0:true);const w=permRow(ph);acts=Array.isArray(acts)?acts.slice():(w&&Array.isArray(w.data.acts)?w.data.acts.slice():[]);acts=acts.filter(function(k){return PERM_OFF.indexOf(k)<0});if(w)await Q.upd(w,Object.assign({},w.data,{phone:ph,sections:list,caps:caps,acts:acts}));else await Q.add('staffperm',{phone:ph,sections:list,caps:caps,acts:acts});await load();if(!S.demo){const chk=permRow(ph);if(!chk)throw new Error(T('The permissions were not saved on the server. Nothing changed - try again.','\u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0645\u0627\u062a\u062d\u0641\u0638\u062a\u0634 \u0639\u0644\u0649 \u0627\u0644\u0633\u064a\u0631\u0641\u0631. \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a - \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.'));const got=Array.isArray(chk.data.acts)?chk.data.acts.length:0;if(got!==acts.length)throw new Error(T('Only '+got+' of '+acts.length+' permissions reached the server. Try again.','\u0648\u0635\u0644 \u0644\u0644\u0633\u064a\u0631\u0641\u0631 '+fn(got)+' \u0645\u0646 '+fn(acts.length)+' \u0635\u0644\u0627\u062d\u064a\u0629. \u062c\u0631\u0628 \u062a\u0627\u0646\u064a.'))}};
 var __st=document.createElement("style");__st.textContent=".pmc{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 3px;border-radius:5px;border:1px solid #2b2b2b;background:#1a1a1a;font-size:9px;line-height:1;color:#8b8b8b;cursor:pointer;white-space:nowrap;flex:0 0 auto}.pmc input{position:absolute !important;opacity:0 !important;width:0 !important;height:0 !important;margin:0 !important;appearance:none !important;-webkit-appearance:none !important;background:none !important}.pmc.on{background:#c9a24a;border-color:#c9a24a;color:#111;font-weight:700}.pmc span{pointer-events:none;font-size:9px !important;color:inherit;line-height:1;letter-spacing:0 !important}.pmr{overflow:hidden}.pmr>span:first-child{flex:1 1 auto;min-width:84px}";document.head.appendChild(__st);/* PERMMATRIX */const PERMMATRIX=[['\u0627\u0644\u0634\u0627\u062a',[['chat','\u0627\u0644\u0634\u0627\u062a','va']]],['\u0627\u0644\u0628\u064a\u0639',[['dash','\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645','v'],['pos','\u0627\u0644\u0643\u0627\u0634\u064a\u0631','va'],['sales','\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a','vaed'],['invo','\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631','vaed'],['ret','\u0627\u0644\u0645\u0631\u062a\u062c\u0639\u0627\u062a','vaed'],['cust','\u0627\u0644\u0639\u0645\u0644\u0627\u0621','vaed']]],['\u0627\u0644\u0645\u062e\u0632\u0648\u0646',[['prod','\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a','vaed'],['inv','\u0627\u0644\u0645\u062e\u0632\u0648\u0646','vaed'],['cnt','\u0627\u0644\u062c\u0631\u062f','vaed'],['buy','\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a','vaed'],['sup','\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646','vaed'],['vars','\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062a','vaed'],['cats','\u0627\u0644\u0623\u0642\u0633\u0627\u0645','vaed']]],['\u0627\u0644\u0645\u0627\u0644\u064a\u0629',[['tre','\u0627\u0644\u062e\u0632\u0646\u0629','vaed'],['acc','\u0627\u0644\u0645\u062d\u0627\u0633\u0628\u0629','vaed'],['ledg','\u0627\u0644\u0642\u064a\u0648\u062f','vaed'],['close','\u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645','va'],['promo','\u0623\u0643\u0648\u0627\u062f \u0627\u0644\u062e\u0635\u0645','vaed']]],['\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631',[['rep','\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631','v'],['alr','\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a','v'],['revs','\u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0627\u062a','v'],['aud','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637','v']]],['\u0627\u0644\u0645\u062a\u062c\u0631',[['store','\u0627\u0644\u0645\u062a\u062c\u0631','vaed'],['orders','\u0627\u0644\u0637\u0644\u0628\u0627\u062a','vaed'],['ship','\u0627\u0644\u0634\u062d\u0646','vaed'],['content','\u0645\u062d\u062a\u0648\u0649 \u0627\u0644\u0645\u062a\u062c\u0631','vaed'],['feats','\u0645\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0645\u062a\u062c\u0631','vaed']]],['\u0627\u0644\u0625\u062f\u0627\u0631\u0629',[['hr','\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646','vaed'],['set','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a','va'],['backup','\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a','va']]]];/* ERP_ROLES */var ERP_ROLES={cashier:{label:'\u0643\u0627\u0634\u064a\u0631',acts:['pos:va','sales:va','invo:va','cust:va','prod:v']},stock:{label:'\u0623\u0645\u064a\u0646 \u0645\u062e\u0632\u0646',acts:['inv:vaed','prod:vaed','cnt:vaed','buy:vaed','sup:vaed','vars:vaed','cats:vaed','ret:va']},accountant:{label:'\u0645\u062d\u0627\u0633\u0628',acts:['tre:vaed','acc:vaed','ledg:vaed','close:va','sales:v','invo:v','buy:v','cust:v','rep:v']},products:{label:'\u0645\u0633\u0624\u0648\u0644 \u0645\u0646\u062a\u062c\u0627\u062a',acts:['prod:vaed','cats:vaed','vars:vaed','inv:va','content:vaed','feats:vaed']},manager:{label:'\u0645\u062f\u064a\u0631 \u0645\u062a\u062c\u0631',acts:['dash:v','pos:va','sales:vaed','invo:vaed','ret:vaed','cust:vaed','prod:vaed','inv:vaed','cnt:vaed','buy:vaed','sup:vaed','vars:vaed','cats:vaed','tre:vaed','acc:vaed','ledg:vaed','close:va','alr:v','rep:v','revs:v','aud:v','store:vaed','orders:vaed','ship:vaed','content:vaed','feats:vaed','hr:vaed','set:v','backup:v']}};function roleActs(id){var r=ERP_ROLES[id];if(!r)return[];var out=[];r.acts.forEach(function(a){var p=a.split(':'),k=p[0],ls=p[1]||'';if(ls.length>1){ls.split('').forEach(function(c){out.push(k+':'+c)})}else{out.push(a)}});return out}(function(){if(window.__mroleIn)return;window.__mroleIn=1;document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='mrole')return;var m=t.closest('.modal');if(!m)return;if(!t.value)return;roleApply(t.value,m);var el=m.querySelector('#pmcount');if(el){var n=m.querySelectorAll('[data-acts]:checked').length,all=m.querySelectorAll('[data-acts]').length;el.textContent='\u0645\u0641\u062a\u0648\u062d '+n+' \u0645\u0646 '+all}},true);})();
 function pageName(k){var n='';PERMMATRIX.forEach(function(g){g[1].forEach(function(r){if(r[0]===k)n=r[1]})});return n}function rolePages(id){var out=[];roleActs(id).forEach(function(a){if(a.slice(-2)===':v'){var k=a.slice(0,-2);if(out.indexOf(k)<0)out.push(k)}});return out.map(pageName).filter(Boolean)}function roleApply(id,root){root=root||document;var acts=roleActs(id);var n=0;Array.prototype.slice.call(root.querySelectorAll('[data-acts]')).forEach(function(x){var on=acts.indexOf(x.dataset.acts)>=0;x.checked=on;if(on)n++;var L=x.closest('label');if(L){if(on)L.classList.add('on');else L.classList.remove('on')}});return n}
@@ -1087,7 +1062,7 @@ AFTER.cats=()=>{const R0=()=>render();
   $('#cdel').onclick=()=>{if(Object.keys(CATN).length<=1)return toast(T('Keep at least one category','\u0644\u0627\u0632\u0645 \u064a\u0641\u0636\u0644 \u0642\u0633\u0645 \u0648\u0627\u062d\u062f \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644'),1);if(!confirm(T('Delete this category?','\u062d\u0630\u0641 \u0627\u0644\u0642\u0633\u0645 \u062f\u0647\u061f')))return;run(async()=>{if(catIsC(id)){const nx=catCC().filter(x=>x.id!==id);await saveSettings({customCats:nx});S.store.customCats=nx;applyCats()}else await catSetEd(id,{hidden:true});S.cv=null;S.csel=null},T('Deleted','\u062a\u0645 \u0627\u0644\u062d\u0630\u0641'))};
  }};
 /* Activity log page */
-const AUT={reset:['Reset','\u062a\u0635\u0641\u064a\u0631'],login:['Login','\u062f\u062e\u0648\u0644'],order_status:['Order status','\u062d\u0627\u0644\u0629 \u0627\u0644\u0637\u0644\u0628'],order:['Order','\u0637\u0644\u0628'],order_delete:['Order deleted','\u062d\u0630\u0641 \u0637\u0644\u0628'],stock:['Stock','\u0627\u0644\u0645\u062e\u0632\u0648\u0646'],payment:['Payment','\u0627\u0644\u062f\u0641\u0639'],product:['Product','\u0645\u0646\u062a\u062c'],cost:['Cost price','\u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629'],expense:['Expense','\u0645\u0635\u0631\u0648\u0641'],customer:['Customer','\u0639\u0645\u064a\u0644'],settings:['Settings','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a'],promo:['Promo code','\u0643\u0648\u062f \u062e\u0635\u0645'],team:['Team','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646'],password:['Password','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631'],invoice:['Invoice','\u0641\u0627\u062a\u0648\u0631\u0629'],purchase:['Purchase','\u0645\u0634\u062a\u0631\u064a\u0627\u062a'],supplier:['Supplier','\u0645\u0648\u0631\u062f'],hr:['Employees','\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646'],po:['PO','PO'],other:['Other','\u0623\u062e\u0631\u0649'],record:['Record','\u0633\u062c\u0644']};
+
 const AUK=['login','logout','reset','order','order_status','payment','order_delete','stock','stock_set','invoice','sale','purchase','po','cost','product','product_edit','team','customer','count','record','expense','hr','supplier','settings','promo','password','attendance'];
 const STA={pending:['pending','\u0642\u064a\u062f \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631'],confirmed:['confirmed','\u0645\u0624\u0643\u062f'],processing:['processing','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632'],shipped:['shipped','\u0627\u062a\u0634\u062d\u0646'],delivered:['delivered','\u0627\u062a\u0633\u0644\u0645'],cancelled:['cancelled','\u0627\u062a\u0644\u063a\u0649'],canceled:['cancelled','\u0627\u062a\u0644\u063a\u0649'],returned:['returned','\u0645\u0631\u062a\u062c\u0639'],completed:['completed','\u0645\u0643\u062a\u0645\u0644']};
 const audTr0=t=>String(t).replace(/Created supervisor/g,T('added a supervisor','\u0623\u0636\u0627\u0641 \u0645\u0634\u0631\u0641')).replace(/Removed customer/g,T('removed a customer','\u062d\u0630\u0641 \u0639\u0645\u064a\u0644')).replace(/Customer note edited/g,T('edited a customer note','\u0639\u062f\u0651\u0644 \u0645\u0644\u0627\u062d\u0638\u0629 \u0639\u0645\u064a\u0644')).replace(/Cancelled invitation/g,T('cancelled an invitation','\u0623\u0644\u063a\u0649 \u062f\u0639\u0648\u0629')).replace(/Changed password/g,T('changed a password','\u063a\u064a\u0651\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631')).replace(/\(staff\)/g,T('(supervisor)','(\u0645\u0634\u0631\u0641)')).replace(/\(admin\)/g,T('(full admin)','(\u0623\u062f\u0645\u0646 \u0643\u0627\u0645\u0644)')).replace(/\(owner\)/g,T('(the owner)','(\u0635\u0627\u062d\u0628 \u0627\u0644\u062d\u0633\u0627\u0628)'));const audFix=s=>{let x=String(s==null?'':s);x=x.replace(/^Reset\s+(?:supervisor\s+|admin\s+)?password\b\s*:?\s*/i,function(m,v){return m.toLowerCase().indexOf('supervisor')>0?T('reset a supervisor password','\u0635\u0641\u0651\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631 \u0645\u0634\u0631\u0641'):m.toLowerCase().indexOf('admin')>0?T('reset an admin password','\u0635\u0641\u0651\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631 \u0623\u062f\u0645\u0646'):T('reset a password','\u0635\u0641\u0651\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631')});const V={Added:['added','\u0623\u0636\u0627\u0641'],Edited:['edited','\u0639\u062f\u0651\u0644'],Deleted:['deleted','\u062d\u0630\u0641'],Removed:['removed','\u062d\u0630\u0641'],Created:['added','\u0623\u0636\u0627\u0641'],Reset:['reset','\u0635\u0641\u0651\u0631'],Changed:['changed','\u063a\u064a\u0651\u0631'],Updated:['updated','\u062d\u062f\u0651\u062b'],Cancelled:['cancelled','\u0623\u0644\u063a\u0649']};const N={admin:['an admin account','\u062d\u0633\u0627\u0628 \u0623\u062f\u0645\u0646'],supervisor:['a supervisor','\u0645\u0634\u0631\u0641'],staffperm:['supervisor permissions','\u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0645\u0634\u0631\u0641'],team:['a supervisor','\u0645\u0634\u0631\u0641'],password:['a password','\u0643\u0644\u0645\u0629 \u0633\u0631']};x=x.replace(/^(Added|Edited|Deleted|Removed|Created|Reset|Changed|Updated|Cancelled)\s+(admin|supervisor|staffperm|team|password)\b\s*:?\s*/i,function(m,v,n){const a=V[v]||[v,v],b=N[n.toLowerCase()]||[n,n];return T(a[0]+' '+b[0],a[1]+' '+b[1])+' '});x=x.replace(/\s*:\s*:/g,': ').replace(/\s{2,}/g,' ').trim();x=x.replace(/(\u0645\u0634\u0631\u0641)\s*\(\u0645\u0634\u0631\u0641\)/g,'$1');return x};;const audTr=t=>audFix(audTr0(t));const audLine=r=>{const d=audTr(String(r.detail||'')),a=r.action,rf=String(r.ref||''),nb=x=>String(x).replace(/-/g,'\u2011'),R=rf?'\u2066'+nb(rf)+'\u2069':'',who=audWho(r),
@@ -1137,9 +1112,9 @@ const audTr0=t=>String(t).replace(/Created supervisor/g,T('added a supervisor','
  if(a==='password')return X(T('changed his own password','\u063a\u064a\u0651\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0628\u062a\u0627\u0639\u062a\u0647'));
 return X(T('did an action','\u0639\u0645\u0644 \u0639\u0645\u0644\u064a\u0629'))};
 const audWho=r=>r.role==='owner'?T('the owner','\u0635\u0627\u062d\u0628 \u0627\u0644\u062d\u0633\u0627\u0628'):(r.name||r.person||String(r.email||'').replace('@farafero.local',''));
-const audRole=r=>r.role==='owner'?T('owner','\u0627\u0644\u0645\u0627\u0644\u0643'):r.role==='admin'?T('admin','\u0623\u062f\u0645\u0646'):T('supervisor','\u0645\u0634\u0631\u0641');
+
 const cairo=(d,o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'Africa/Cairo'},o)).format(new Date(d));const ARMO=['\u064a\u0646\u0627\u064a\u0631','\u0641\u0628\u0631\u0627\u064a\u0631','\u0645\u0627\u0631\u0633','\u0623\u0628\u0631\u064a\u0644','\u0645\u0627\u064a\u0648','\u064a\u0648\u0646\u064a\u0648','\u064a\u0648\u0644\u064a\u0648','\u0623\u063a\u0633\u0637\u0633','\u0633\u0628\u062a\u0645\u0628\u0631','\u0623\u0643\u062a\u0648\u0628\u0631','\u0646\u0648\u0641\u0645\u0628\u0631','\u062f\u064a\u0633\u0645\u0628\u0631'];const ENMO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const audDate=t=>{let x=cairo(t,{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});if(LANG==='ar'){x=String(x).replace(/[A-Z][a-z]{2}/,function(m){const i=ENMO.indexOf(m);return i>=0?ARMO[i]:m})}return x};
-const cairoDay=d=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));return p};
+
 function aud(){if(!(S.isOwner||S.demo))return `<h2>${T('Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637')}</h2><div class="mut">${T('Only the owner can view the activity log.','\u0627\u0644\u0645\u0627\u0644\u0643 \u0628\u0633 \u0647\u0648 \u0627\u0644\u0644\u064a \u064a\u0642\u062f\u0631 \u064a\u0634\u0648\u0641 \u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637.')}</div>`;
  return `<h2>${T('Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637')}</h2>
  <div class="bar"><button class="btn sm g2" id="aux">${T('Export CSV','\u062a\u0635\u062f\u064a\u0631 CSV')}</button><span class="mut" id="auc" style="align-self:center"></span></div>
@@ -1415,10 +1390,10 @@ const bind0=(id,f)=>{const e=$(id);if(e)e.onclick=f};
 const poN=n=>String(n).padStart(4,'0');
 const poOf=o=>(S.PO||[]).find(p=>(p.data&&String(p.data.orderId)===String(o.id))||p.order_id===o.id);
 const RSV=['\u062c\u062f\u064a\u062f','\u062a\u0645\u062a \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629','\u0645\u0631\u0641\u0648\u0636','\u062a\u0645 \u0627\u0644\u0625\u0646\u062c\u0627\u0632'],RSN={'\u062c\u062f\u064a\u062f':['New','\u062c\u062f\u064a\u062f'],'\u062a\u0645\u062a \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629':['Approved','\u062a\u0645\u062a \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629'],'\u0645\u0631\u0641\u0648\u0636':['Rejected','\u0645\u0631\u0641\u0648\u0636'],'\u062a\u0645 \u0627\u0644\u0625\u0646\u062c\u0627\u0632':['Done','\u062a\u0645 \u0627\u0644\u0625\u0646\u062c\u0627\u0632']};
-const STV=['\u062c\u062f\u064a\u062f','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646','\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645','\u0645\u0644\u063a\u064a'];
+
 const stN=s=>({'\u062c\u062f\u064a\u062f':T('New','\u062c\u062f\u064a\u062f'),'\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632':T('Preparing','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632'),'\u062a\u0645 \u0627\u0644\u0634\u062d\u0646':T('Shipped','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646'),'\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645':T('Delivered','\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645'),'\u0645\u0644\u063a\u064a':T('Cancelled','\u0645\u0644\u063a\u064a')}[s]||s);
 const patchOrder=(id,p)=>RPC('admin_update_order',{p_id:id,p_patch:p});
-const poRec=(p,o)=>{const d=p.data;return {id:'po'+p.po_no,_po:true,data:{no:(o&&o.id)?String(o.id):'PO-'+poN(p.po_no),poNo:'PO-'+poN(p.po_no),date:String(d.date||'').slice(0,16),customerName:d.customerName,phone:d.phone||'',addr:[d.governorate,d.address].filter(Boolean).join(' \u00b7 '),lines:(d.items||[]).map(i=>({id:i.id,code:i.code||'',name:(i.name||'')+(i.option&&i.option!=='\u0642\u064a\u0627\u0633\u064a'?' ('+i.option+')':''),qty:N(i.quantity),price:N(i.price)})),discount:N(o&&o.discount),wrap:N(o&&o.giftWrapFee),shipping:N(d.shipping),total:N(d.total),payment:/insta/i.test(d.paymentMethod||'')?'insta':/card|\u0643\u0627\u0631\u062a/i.test(d.paymentMethod||'')?'card':/\u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645|cod|cash on delivery/i.test(d.paymentMethod||'')?'cod':'cash',note:d.note||''}}};
+
 const ordInv=o=>({id:'oi'+o.id,_po:true,data:{no:String(o.id),date:String(o.date||o.createdAt||'').replace('T',' ').slice(0,16),customerName:o.customerName,phone:o.phone||'',addr:[o.governorate,o.address].filter(Boolean).join(' \u00b7 '),lines:(o.items||[]).map(i=>({id:i.id,code:i.code||'',name:(i.name||'')+(i.selectedOption&&i.selectedOption!=='\u0642\u064a\u0627\u0633\u064a'?' ('+i.selectedOption+')':''),qty:N(i.quantity),price:N(i.price)})),discount:N(o.discount),wrap:N(o.giftWrapFee),shipping:N(o.shipping),total:N(o.total),payment:/insta/i.test(o.paymentMethod||'')?'insta':/card|\u0643\u0627\u0631\u062a/i.test(o.paymentMethod||'')?'card':/\u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645|cod|cash on delivery/i.test(o.paymentMethod||'')?'cod':'cash',note:''}});
 function ordModal(id){const o=S.O.find(x=>x.id===id);if(!o)return;if(o._inv)return invView(o._rec);
  const nx={'\u062c\u062f\u064a\u062f':'\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632':'\u062a\u0645 \u0627\u0644\u0634\u062d\u0646','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646':'\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645'}[o.status],cg=cogs(o),po=poOf(o),insta=/insta/i.test(o.paymentMethod||'');
@@ -1595,19 +1570,30 @@ function tRemove(id){var r=tStaff().filter(function(x){return String(x.id)===Str
   await AM('/rest/v1/erp_staff?id=eq.'+encodeURIComponent(id),{method:'DELETE'});
   try{await RPC('admin_remove_admin',{p_id:id})}catch(e){throw new Error(T('The row was removed but the login was not. Remove it from the database.','\u0627\u0644\u0635\u0641 \u0627\u062a\u0634\u0627\u0644 \u0628\u0633 \u062d\u0633\u0627\u0628 \u0627\u0644\u062f\u062e\u0648\u0644 \u0644\u0633\u0647. \u0634\u064a\u0644\u0647 \u0645\u0646 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.'))}
   await loadStaff();tshClose()},T('Removed','\u062a\u0645\u062a \u0627\u0644\u0625\u0632\u0627\u0644\u0629'))}
+async function tFindAdmin(em){try{var l=await RPC('admin_list_admins',{})||[];return l.filter(function(x){return String(x.email||'').toLowerCase()===String(em).toLowerCase()})[0]||null}catch(e){return null}}
+async function tAdopt(id,em,nm,ph,acts){await AM('/rest/v1/erp_staff?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{id:id,email:em,name:nm,phone:ph,role:'staff',acts:acts,status:'active',created_by:(myEmail()||'')}})}
 async function tAddPhone(nm,ph,role,acts){
- var pw='FR'+Math.random().toString(36).slice(2,8)+Math.floor(Math.random()*90+10);
- var r=await RPC('admin_create_staff',{p_phone:ph,p_name:nm,p_password:pw,p_role:role==='custom'?'staff':role});
- var nid=(r&&(r.id||r.user_id))||r;
- if(!nid||typeof nid!=='string')throw new Error(T('The account was created but its id was not found. Nothing else was saved.','\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0643\u0648\u0651\u0646 \u0628\u0633 \u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0631\u0642\u0645\u0647. \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629 \u0627\u062a\u062d\u0641\u0638\u062a.'));
- await AM('/rest/v1/erp_staff?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{id:nid,email:ph+'@farafero.local',name:nm,phone:ph,role:'staff',acts:acts,status:'active',created_by:(myEmail()||'')}});
+ var pw='FR'+Math.random().toString(36).slice(2,8)+Math.floor(Math.random()*90+10),em=ph+'@farafero.local';
+ try{
+  var r=await RPC('admin_create_staff',{p_phone:ph,p_name:nm,p_password:pw,p_role:role==='custom'?'staff':role});
+  var nid=(r&&(r.id||r.user_id))||r;
+  if(!nid||typeof nid!=='string')throw new Error("\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0643\u0648\u0651\u0646 \u0628\u0633 \u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0631\u0642\u0645\u0647. \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629 \u0627\u062a\u062d\u0641\u0638\u062a.");
+  await tAdopt(nid,em,nm,ph,acts);
+ }catch(e){
+  var hit=await tFindAdmin(em);
+  if(!hit||!hit.id)throw e;
+  try{await RPC('admin_set_staff_password',{p_id:hit.id,p_password:pw})}catch(e2){}
+  await tAdopt(hit.id,em,nm,ph,acts);
+ }
  await loadStaff();return {ph:ph,pw:pw}}
 async function tAddGmail(nm,em,acts){
+ var hit=await tFindAdmin(em);
+ if(hit&&hit.id){await tAdopt(hit.id,em,nm,null,acts);await loadStaff();return {}}
  await RPC('admin_grant_google',{p_email:em,p_name:nm,p_acts:acts});
  var list=await RPC('admin_list_admins',{})||[];
- var hit=list.filter(function(x){return String(x.email||'').toLowerCase()===em})[0];
- if(!hit||!hit.id)throw new Error(T('The account was created but its id was not found. Nothing else was saved.','\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0643\u0648\u0651\u0646 \u0628\u0633 \u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0631\u0642\u0645\u0647. \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629 \u0627\u062a\u062d\u0641\u0638\u062a.'));
- await AM('/rest/v1/erp_staff?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{id:hit.id,email:em,name:nm,phone:null,role:'staff',acts:acts,status:'active',created_by:(myEmail()||'')}});
+ var h2=list.filter(function(x){return String(x.email||'').toLowerCase()===em})[0];
+ if(!h2||!h2.id)throw new Error("\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0643\u0648\u0651\u0646 \u0628\u0633 \u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0631\u0642\u0645\u0647. \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629 \u0627\u062a\u062d\u0641\u0638\u062a.");
+ await tAdopt(h2.id,em,nm,null,acts);
  await loadStaff();return {}}
 function tAdd(){var role='';
  var m=tsh('<div class="tshg"></div><h3>'+T('Add a supervisor','\u0625\u0636\u0627\u0641\u0629 \u0645\u0634\u0631\u0641')+'</h3>'+
@@ -1622,6 +1608,8 @@ function tAdd(){var role='';
   if(!v){toast(T('Write the mobile or the Gmail','\u0627\u0643\u062a\u0628 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0648 \u0627\u0644\u062c\u064a\u0645\u064a\u0644'),1);return}
   if(!role){toast(T('Pick a role','\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u062f\u0648\u0631'),1);return}
   var acts=role==='custom'?[]:roleActs(role);
+  var dup=tStaff().filter(function(x){return (x.phone&&x.phone===v)||String(x.email||'').toLowerCase()===v.toLowerCase()||String(x.email||'').toLowerCase()===v.toLowerCase()+'@farafero.local'})[0];
+  if(dup){toast(T('This person is already in the list','الشخص ده في القائمة بالفعل'),1);return}
   run(async function(){
    var res=(v.indexOf('@')>=0)?await tAddGmail(nm,v.toLowerCase(),acts):await tAddPhone(nm,normPhone(v)||v,role,acts);
    m.remove();
@@ -1680,7 +1668,7 @@ window.addEventListener('hashchange',()=>{if(!S.ready)return;parseRoute();filt={
 const PH_DOM='@farafero.local';
 const normPhone=v=>{let d=String(v||'').replace(/\D/g,'');if(d.startsWith('0020'))d=d.slice(4);else if(d.startsWith('20')&&d.length===12)d=d.slice(2);if(d.length===10&&d[0]==='1')d='0'+d;return d};
 const loginId=v=>{v=String(v||'').trim();if(v.includes('@'))return v;const p=normPhone(v);return /^01\d{9}$/.test(p)?p+PH_DOM:v};
-const isPhoneMail=e=>String(e||'').endsWith(PH_DOM);
+
 function pwModal(force){const m=modal(`<div class="mh"><b>${force?T('Choose your own password','\u0627\u062e\u062a\u0627\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631 \u062e\u0627\u0635\u0629 \u0628\u064a\u0643'):T('Change my password','\u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0628\u062a\u0627\u0639\u062a\u064a')}</b>${force?'':'<button class="x">\u00d7</button>'}</div>${force?`<p class="mut">${T('For your security, set a new password before you continue.','\u0644\u0623\u0645\u0627\u0646\u0643\u060c \u0627\u0643\u062a\u0628 \u0643\u0644\u0645\u0629 \u0633\u0631 \u062c\u062f\u064a\u062f\u0629 \u0642\u0628\u0644 \u0645\u0627 \u062a\u0643\u0645\u0644.')}</p>`:''}<label>${T('New password (8+ characters)','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062c\u062f\u064a\u062f\u0629 (8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631)')}</label><input id="np1" type="password" dir="ltr" autocomplete="new-password"><label>${T('Repeat new password','\u0623\u0639\u062f \u0643\u062a\u0627\u0628\u0629 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631')}</label><input id="np2" type="password" dir="ltr" autocomplete="new-password"><p class="bad" id="npe" style="min-height:18px"></p><div class="bar"><button class="btn" id="npok">${T('Save password','\u062d\u0641\u0638 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631')}</button></div>`);
   if(force)m.onclick=null;
   const go=async()=>{const a=$('#np1',m).value,b=$('#np2',m).value,er=$('#npe',m);if(a.length<8){er.textContent=T('Password must be 8+ characters','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0644\u0627\u0632\u0645 \u062a\u0643\u0648\u0646 8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631');return}if(a!==b){er.textContent=T('The two passwords do not match','\u0643\u0644\u0645\u062a\u064a\u0646 \u0627\u0644\u0633\u0631 \u0645\u0634 \u0632\u064a \u0628\u0639\u0636');return}
@@ -1860,7 +1848,7 @@ const lexp=cat=>{cat=String(cat||'');
  if(/\u0625\u0639\u0644\u0627\u0646|\u062a\u0633\u0648\u064a\u0642/.test(cat))return '6050';
  if(/\u0631\u0633\u0648\u0645|\u0628\u0646\u0643/.test(cat))return '6060';
  return '6070'};
-const lstrip=x=>String(x).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'');
+
 const lnum=v=>{const s0=Math.round(Math.abs(N(v))).toLocaleString('en-US');
  return '<span dir="ltr" style="direction:ltr;unicode-bidi:isolate-override">'+(N(v)<0?'-':'')+esc(s0)+'</span>'};
 function ledgCalc(){
@@ -2000,27 +1988,7 @@ function colApply(c){
  if(c.gold){r.style.setProperty('--gold',c.gold);r.style.setProperty('--gold2',c.gold2||colDark(c.gold))}
  else{r.style.removeProperty('--gold');r.style.removeProperty('--gold2')}
 }
-function colr(){
- const c=COLS;c.theme=(document.documentElement.dataset.theme==='light'?'light':'dark');
- const sw=COLP.map(p=>`<button class="csw ${c.gold===p[0]?'on':''}" data-cg="${p[0]}|${p[1]}"><i style="background:${p[0]}"></i><span>${esc(T(p[3],p[2]))}</span></button>`).join('');
- return `<h2>${esc(T('Colors','\u0627\u0644\u0623\u0644\u0648\u0627\u0646'))}</h2>
- <div class="card" style="padding:12px 14px;margin-bottom:10px">
-  <div class="mut" style="margin-bottom:8px">${esc(T('System theme','\u0634\u0643\u0644 \u0627\u0644\u0633\u064a\u0633\u062a\u0645'))}</div>
-  <div class="bar"><button class="btn sm ${c.theme==='light'?'g2':''}" data-cm="dark">${esc(T('Dark','\u062f\u0627\u0643\u0646'))}</button><button class="btn sm ${c.theme==='light'?'':'g2'}" data-cm="light">${esc(T('Light','\u0641\u0627\u062a\u062d'))}</button></div>
- </div>
- <div class="card" style="padding:12px 14px;margin-bottom:10px">
-  <div class="mut" style="margin-bottom:8px">${esc(T('System color','\u0644\u0648\u0646 \u0627\u0644\u0633\u064a\u0633\u062a\u0645'))}</div>
-  <div class="cgrid">${sw}</div>
-  <div style="display:flex;gap:10px;align-items:center;margin-top:14px">
-   <input type="color" id="ccust" value="${c.gold||'#d4af5a'}" style="width:56px;height:40px;padding:2px;flex:none">
-   <span class="mut">${esc(T('Your own color','\u0644\u0648\u0646 \u0639\u0644\u0649 \u0630\u0648\u0642\u0643'))}</span>
-  </div>
- </div>
- <div class="card" style="padding:12px 14px">
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="csave">${esc(T('Save','\u062d\u0641\u0638'))}</button><button class="btn g2" id="creset">${esc(T('Reset to default','\u0631\u062c\u0651\u0639 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a'))}</button></div>
-  <div class="mut" style="font-size:12px;margin-top:8px">${esc(T('Saved on this device only','\u0627\u0644\u062d\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647 \u0628\u0633'))}</div>
- </div>`;
-}
+
 AFTER.colr=()=>{
  $$('[data-cm]').forEach(b=>b.onclick=()=>{COLS.theme=b.dataset.cm;colApply(COLS);render()});
  $$('[data-cg]').forEach(b=>b.onclick=()=>{const p=b.dataset.cg.split('|');COLS.gold=p[0];COLS.gold2=p[1];colApply(COLS);render()});
@@ -2034,13 +2002,7 @@ AFTER.colr=()=>{
 const SNDK='erpsnd';
 const sndOn=()=>localStorage.getItem(SNDK)!=='0';
 function beep(){if(!sndOn())return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=new C();const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.value=.07;o.start();setTimeout(()=>{try{o.frequency.value=1320}catch(e){}},90);setTimeout(()=>{try{g.gain.value=0;a.close()}catch(e){}},280)}catch(e){}}
-function countUpTo(el,to){if(!el)return;const from=N(el.dataset.v||0),goal=N(to);el.dataset.v=goal;
- const sfx=(/[^\d\s,.\-]+$/.exec(String(el.textContent||""))||[""])[0];
- const g=n=>Number(Math.round(Number(n)||0)).toLocaleString("en-US",{maximumFractionDigits:0,useGrouping:true})+sfx;
- if(!window.requestAnimationFrame){el.textContent=g(goal);return}
- const st=performance.now(),d=420;
- const step=t=>{const k=Math.min(1,(t-st)/d),v=from+(goal-from)*(1-Math.pow(1-k,3));el.textContent=g(v);if(k<1)requestAnimationFrame(step);else el.textContent=g(goal)};
- requestAnimationFrame(step)}
+
 function flyChip(txt){try{const q=$('#pq');if(!q)return;const r=q.getBoundingClientRect();const t=$('#pcart');const tr=t?t.getBoundingClientRect():{top:r.top+260,left:r.left};
  const c=document.createElement('div');c.className='flyc';c.textContent=String(txt).slice(0,18);c.style.left=(r.left+8)+'px';c.style.top=(r.top+4)+'px';
  c.style.setProperty('--fx',((tr.left+30)-(r.left+8))+'px');c.style.setProperty('--fy',((tr.top+20)-(r.top+4))+'px');
@@ -2786,7 +2748,7 @@ function bkInit() {
 }
 
 /* ---------- settings hooks: order message template ---------- */
-var _setvTpl = null;
+
 
 bkInit();
 setTimeout(function () {
@@ -4023,12 +3985,7 @@ function lockMsg(k) {
   if (k === "sellprice") return T("Changing a price while selling is off for this account.", "\u062a\u0639\u062f\u064a\u0644 \u0633\u0639\u0631 \u0627\u0644\u0635\u0646\u0641 \u0648\u0642\u062a \u0627\u0644\u0628\u064a\u0639 \u0645\u0642\u0641\u0648\u0644 \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647.");
   return T("Prices, quantities and deleting are for the CEO and the full admin only.", "\u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0648\u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0648\u0627\u0644\u062d\u0630\u0641 \u0644\u0644\u0640 CEO \u0648\u0627\u0644\u0623\u062f\u0645\u0646 \u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0633.");
 }
-function lockMsgOld() {
-  return T(
-    "Prices, quantities and deleting are for the CEO and the full admin only.",
-    "\u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0648\u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0648\u0627\u0644\u062d\u0630\u0641 \u0644\u0644\u0640 CEO \u0648\u0627\u0644\u0623\u062f\u0645\u0646 \u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0633.",
-  );
-}
+
 function lockBanner(host) {
   if (!host || host.querySelector(".lockbn")) return;
   var d = document.createElement("div");
@@ -4228,26 +4185,7 @@ function permRow2(kind, key, label, on) {
     "></label>"
   );
 }
-function capBoxes(sel) {
-  sel = Array.isArray(sel) ? sel : [];
-  return (
-    '<div class="pbx" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:6px">' +
-    CAPS()
-      .map(function (c) {
-        return (
-          '<label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-ck="' +
-          c[0] +
-          '" ' +
-          (sel.indexOf(c[0]) >= 0 ? "checked" : "") +
-          ' style="width:auto"> ' +
-          T(c[1], c[2]) +
-          "</label>"
-        );
-      })
-      .join("") +
-    "</div>"
-  );
-}
+
 function capGet(root) {
   return Array.prototype.slice
     .call((root || document).querySelectorAll("[data-ck]"))
