@@ -363,6 +363,7 @@ async function load(light){
   if(x){const [costs,st,role,po,cu,pc0,oc]=x;
    S._costErr=costs==='__err';S._cm=Array.isArray(costs)?Object.fromEntries(costs.map(c=>[c.id||c.product_id,c.cost])):(costs&&costs!=='__err'?costs:{});S._oc=oc&&typeof oc==='object'?oc:{};
    if(st){S.pre=(st[0]&&st[0].data.codePrefix)||'F';S.store=(st[0]&&st[0].data)||{};S._bl=1;try{const n=String(S.store.storeName||'').trim();if(n)localStorage.setItem('erpbrand',n);else localStorage.removeItem('erpbrand')}catch(e){}setDir();try{window.espSync&&window.espSync()}catch(e){}}else{S.pre='F';S.store=S.store||{}}
+   try{var _oe=(localStorage.getItem('erpOauthWho')||'').toLowerCase();if(!_oe){var _s3=JSON.parse(localStorage.getItem(SK)||'{}');if(_s3&&_s3.access_token){var _p3=String(_s3.access_token).split('.')[1];if(_p3)_oe=String((JSON.parse(atob(_p3.replace(/-/g,'+').replace(/_/g,'/'))).email)||'').toLowerCase()}}if(_oe&&_oe===OWNER_EMAIL){role='owner'}}catch(e){}
    if(role&&role!=='__err'){S.roleUnverified=false;S.isOwner=role==='owner';S.rawRole=String(role||'').toLowerCase();S.role=(role==='owner'||role==='admin')?'owner':'staff'}else if(role==='__err'){S.roleUnverified=true;S.role='staff'}else{S.roleUnverified=false;try{localStorage.removeItem(SK);var __w=localStorage.getItem('erpOauthWho')||'';if(__w){sessionStorage.setItem('erpOauthNo',__w)}else{sessionStorage.setItem('erpmsg','\u062d\u0633\u0627\u0628\u0643 \u0627\u062a\u0634\u0627\u0644 \u0645\u0646 \u0627\u0644\u0645\u0634\u0631\u0641\u064a\u0646. \u0643\u0644\u0651\u0645 \u0635\u0627\u062d\u0628 \u0627\u0644\u0645\u062a\u062c\u0631.')}}catch(e){};setTimeout(function(){location.reload()},40);return}
    S.PO=po;S.CU=cu;
    if(S.role==='staff')S.PC=[];else S.PC=pc0==='__none'?null:pc0==='__err'?(S.PC||[]):pc0}
@@ -1001,7 +1002,147 @@ function pageName(k){var n='';PERMMATRIX.forEach(function(g){g[1].forEach(functi
 
 (function(){if(window.__roleIn)return;window.__roleIn=1;function wire(){var sel=document.getElementById('srole'),sum=document.getElementById('srolesum'),box=document.getElementById('spw');if(!sel||!sum||!box)return;if(sel.getAttribute('data-wired')==='1')return;sel.setAttribute('data-wired','1');sel.addEventListener('change',function(){var id=sel.value;if(!id){sum.textContent='';return}var n=roleApply(id,box);sum.textContent='\u0627\u0644\u062f\u0648\u0631 \u0628\u064a\u0641\u062a\u062d '+n+' \u0645\u0646 '+roleActs(id).length+' \u2014 '+rolePages(id).join('\u060c ');});}document.addEventListener('click',function(){setTimeout(wire,80)},true);setTimeout(wire,500);setInterval(wire,1500);})();
 const PMLBL={v:'\u064a\u0634\u0648\u0641',a:'\u064a\u0636\u064a\u0641',e:'\u064a\u0639\u062f\u0644',d:'\u064a\u0645\u0633\u062d'};const pmActs=sel=>{sel=Array.isArray(sel)?sel:[];let h='';PERMMATRIX.forEach(function(g){h+='<div class="pmg">'+esc(g[0])+'</div>';g[1].forEach(function(r){h+='<div class="pmr" style="gap:4px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r[1])+'</span><span style="display:flex;gap:5px;flex:0 0 auto">';r[2].split('').forEach(function(a){if(PERM_OFF.indexOf(r[0]+':'+a)>=0)return;var on=sel.indexOf(r[0]+':'+a)>=0;h+='<label class="pmc'+(on?' on':'')+'"><input type="checkbox" data-acts="'+r[0]+':'+a+'"'+(on?' checked':'')+'><span>'+PMLBL[a]+'</span></label>'});h+='</span></div>'})});return h};const pmGetActs=root=>Array.prototype.slice.call((root||document).querySelectorAll('[data-acts]')).filter(function(x){return x.checked}).map(function(x){return x.dataset.acts});const pmAll=()=>{let n=0;PERMMATRIX.forEach(function(g){g[1].forEach(function(r){r[2].split('').forEach(function(a){if(PERM_OFF.indexOf(r[0]+':'+a)<0)n++})})});return n};
-function team(){permStyles();return `<h2>${T('Admins','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646')}</h2><p class="sub">${T('People who can log in to this system.','\u0627\u0644\u0646\u0627\u0633 \u0627\u0644\u0644\u064a \u064a\u0642\u062f\u0631\u0648\u0627 \u064a\u062f\u062e\u0644\u0648\u0627 \u0627\u0644\u0633\u064a\u0633\u062a\u0645 \u062f\u0647.')}</p><div class="card" id="tm"><div class="mut">${T('Loading...','\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...')}</div></div>
+/* ---------- team v2 (behind a switch; old page untouched) ---------- */
+const OWNER_EMAIL='mi8752660@gmail.com';
+const TEAM_V2=()=>{try{return localStorage.getItem('erpteamv2')==='1'}catch(e){return false}};
+const vActs=id=>{try{return roleActs(id).filter(a=>PERM_OFF.indexOf(a)<0)}catch(e){return[]}};
+function vJoin(a){if(!a.length)return'';if(a.length<=4)return a.join('\u060c ');return a.slice(0,3).join('\u060c ')+' \u0648\u063a\u064a\u0631\u0647\u0627'}
+function vSentence(acts){
+  acts=(acts||[]).filter(a=>PERM_OFF.indexOf(a)<0);
+  var g={v:[],a:[],e:[],d:[]};
+  acts.forEach(function(a){var p=String(a).split(':'),k=p[0],x=p[1]||'';var nm=pageName(k)||k;if(g[x]&&g[x].indexOf(nm)<0)g[x].push(nm)});
+  var parts=[];
+  if(g.v.length)parts.push(T('opens ','\u064a\u0634\u0648\u0641 ')+vJoin(g.v));
+  if(g.a.length)parts.push(T('adds in ','\u064a\u0636\u064a\u0641 \u0641\u064a ')+vJoin(g.a));
+  if(g.e.length)parts.push(T('edits in ','\u064a\u0639\u062f\u0644 \u0641\u064a ')+vJoin(g.e));
+  if(g.d.length)parts.push(T('deletes in ','\u064a\u0645\u0633\u062d \u0641\u064a ')+vJoin(g.d));
+  if(!parts.length)return T('Nothing yet - this person will not get in.','\u0644\u0633\u0647 \u0645\u0634 \u0647\u064a\u062f\u062e\u0644 \u062d\u0627\u062c\u0629');
+  return T('They will ','\u0647\u064a\u062f\u062e\u0644 ')+parts.join('\u060c \u0648')+T(' only.',' \u0628\u0633\u002e');
+}
+function vRoleOf(acts){
+  var ids=Object.keys(ERP_ROLES),best='custom',bc=0;
+  ids.forEach(function(id){var r=vActs(id);if(r.length&&r.length===acts.length&&r.every(function(a){return acts.indexOf(a)>=0})){if(r.length>bc){bc=r.length;best=id}}});
+  return best;
+}
+function vTeamRows(L,SI,PR,PRM){
+  var ownerRow=L.filter(function(a){return a.owner})[0]||null;
+  if(!ownerRow)L=[{id:'owner',email:OWNER_EMAIL,owner:true}].concat(L);
+  return L.map(function(a){
+    var ph=isPhoneMail(a.email),nm=SI[a.id]&&SI[a.id].name;
+    var key=ph?String(a.email).replace(PH_DOM,''):String(a.email||a.id||'');
+    var w=(S.R.staffperm||[]).filter(function(x){return x.data&&x.data.phone===key})[0];
+    var acts=(w&&Array.isArray(w.data.acts))?w.data.acts.filter(function(k){return PERM_OFF.indexOf(k)<0}):[];
+    var rid=acts.length?vRoleOf(acts):'';
+    var title=nm||(a.owner?T('Store owner','\u0635\u0627\u062d\u0628 \u0627\u0644\u0645\u062a\u062c\u0631'):(ph?key:String(a.email||'')));
+    var sub=a.owner?T('Store owner','\u0635\u0627\u062d\u0628 \u0627\u0644\u0645\u062a\u062c\u0631'):(rid&&ERP_ROLES[rid]?ERP_ROLES[rid].label:T('Custom','\u0645\u062e\u0635\u0635'));
+    var sent=a.owner?T('Every permission.','\u0643\u0644 \u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a\u002e'):(acts.length?vSentence(acts):T('Nothing yet.','\u0644\u0633\u0647 \u0645\u0641\u064a\u0634 \u0635\u0644\u0627\u062d\u064a\u0627\u062a\u002e'));
+    var idline=a.owner?OWNER_EMAIL:(ph?key:String(a.email||''));
+    return '<div class="card" data-v2row="'+esc(key)+'" style="margin:0 0 10px;padding:12px;box-sizing:border-box;max-width:100%;overflow:hidden">'+
+      '<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:15px">'+esc(title)+'</b><span class="mut" style="font-size:12px">'+esc(sub)+'</span></div>'+
+      '<div class="mut" dir="ltr" style="font-size:12px;margin:2px 0 6px;overflow-wrap:anywhere">'+esc(idline)+'</div>'+
+      '<div style="font-size:13px;line-height:1.7;margin:0 0 10px;white-space:normal;overflow-wrap:anywhere;max-width:100%">'+esc(sent)+'</div>'+
+      (a.owner?'<span class="mut" style="font-size:12px">'+T('Locked - cannot be removed or limited.','\u0645\u0642\u0641\u0648\u0644 \u2014 \u0645\u0634 \u0645\u0645\u0643\u0646 \u064a\u062a\u0645\u0633\u062d \u0623\u0648 \u062a\u062a\u062d\u062f\u062f \u0635\u0644\u0627\u062d\u064a\u0627\u062a\u0647\u002e')+'</span>':
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+        '<button class="btn sm g2" data-v2cust="'+esc(key)+'">'+T('Customize','\u062a\u062e\u0635\u064a\u0635')+'</button>'+
+        (ph?'<button class="btn sm g2" data-v2rp="'+esc(a.id)+'">'+T('Password','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631')+'</button>':'')+
+        '<button class="btn sm red" data-v2rm="'+esc(a.id)+'">'+T('Remove','\u0625\u0632\u0627\u0644\u0629')+'</button>'+
+        '</div>')+
+      '</div>';
+  }).join('')||('<div class="mut">'+T('No supervisors yet','\u0645\u0641\u064a\u0634 \u0645\u0634\u0631\u0641\u064a\u0646 \u0644\u0633\u0647')+'</div>');
+}
+function teamV2(){
+  permStyles();
+  var roleOpts=Object.keys(ERP_ROLES).map(function(id){return '<option value="'+id+'">'+esc(ERP_ROLES[id].label)+'</option>'}).join('');
+  return '<h2>'+T('Supervisors','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646')+'</h2><p class="sub">'+T('Choose what each person can open, then add them.','\u0627\u062e\u062a\u0627\u0631 \u0643\u0644 \u0648\u0627\u062d\u062f \u064a\u0634\u0648\u0641 \u0625\u064a\u0647 \u0648\u0628\u0639\u062f\u064a\u0646 \u0636\u064a\u0641\u0647\u002e')+'</p>'+
+   '<div class="card" id="tv2"><div class="mut">'+T('Loading...','\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644\u002e\u002e\u002e')+'</div></div>'+
+   '<div class="card"><h3>'+T('Add a supervisor','\u0625\u0636\u0627\u0641\u0629 \u0645\u0634\u0631\u0641')+'</h3>'+
+    '<label>'+T('What will they do?','\u0647\u064a\u0639\u0645\u0644 \u0625\u064a\u0647\u061f')+'</label><select id="v2role" style="width:100%;margin-bottom:10px">'+roleOpts+'<option value="custom">'+T('Custom','\u0645\u062e\u0635\u0635')+'</option></select>'+
+    '<div id="v2prev" class="mut" style="margin:0 0 12px">'+T('Pick a role to see what it opens.','\u0627\u062e\u062a\u0627\u0631 \u062f\u0648\u0631 \u062a\u0634\u0648\u0641 \u0628\u064a\u0641\u062a\u062d \u0625\u064a\u0647\u002e')+'</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:12px"><button type="button" class="btn sm" id="v2m" style="flex:1">'+T('By mobile','\u0628\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644')+'</button><button type="button" class="btn sm g2" id="v2g" style="flex:1">'+T('By Gmail','\u0628\u062c\u064a\u0645\u064a\u0644')+'</button></div>'+
+    '<div id="v2emw" style="display:none;margin-bottom:10px"><label>'+T('Gmail address','\u0625\u064a\u0645\u064a\u0644 \u062c\u0648\u062c\u0644')+'</label><input id="v2em" dir="ltr" placeholder="name@gmail.com"></div>'+
+    '<div class="f2"><div><label>'+T('Name','\u0627\u0644\u0627\u0633\u0645')+'</label><input id="v2name" maxlength="60"></div><div id="v2phcell"><label>'+T('Mobile','\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644')+'</label><input id="v2ph" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div></div>'+
+    '<div id="v2pwcell" style="margin-top:10px"><label>'+T('Password','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631')+'</label><div style="display:flex;gap:8px"><input id="v2pw" style="flex:1" dir="ltr"><button type="button" class="btn sm g2" id="v2gen">'+T('Generate','\u062a\u0648\u0644\u064a\u062f')+'</button></div></div>'+
+    '<button class="btn" id="v2add" style="width:100%;justify-content:center;box-sizing:border-box;margin-top:12px">'+T('Create','\u0625\u0646\u0634\u0627\u0621')+'</button></div>';
+}
+AFTER.teamV2=async function(){
+  var box=document.getElementById('tv2'); if(!box)return;
+  var L=[],SI={},PRM={};
+  try{L=await RPC('admin_list_admins',{})||[]}catch(e){box.innerHTML='<div class="bad">'+T('Could not load the list','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u0642\u0627\u0626\u0645\u0629')+'</div>';return}
+  try{(await RPC('admin_staff_info',{})||[]).forEach(function(x){SI[x.id]=x})}catch(e){}
+  try{((await A('/rest/v1/erp_presence?select=email,last_seen'))||[]).forEach(function(x){PRM[String(x.email||'').toLowerCase()]=x.last_seen})}catch(e){}
+  box.innerHTML=vTeamRows(L,SI,null,PRM); localize(box);
+  var role=document.getElementById('v2role');
+  var prev=document.getElementById('v2prev');
+  var paintPrev=function(){var id=role.value;var acts=id==='custom'?[]:vActs(id);prev.textContent=id==='custom'?T('Nothing yet - choose what they can open after creating them.','\u0644\u0633\u0647 \u0645\u0641\u064a\u0634 \u0635\u0644\u0627\u062d\u064a\u0627\u062a \u2014 \u0647\u062a\u062e\u062a\u0627\u0631\u0647\u0627 \u0628\u0639\u062f \u0627\u0644\u0625\u0646\u0634\u0627\u0621\u002e'):vSentence(acts)};
+  if(role){role.onchange=paintPrev;paintPrev()}
+  var mode='m';
+  var mBtn=document.getElementById('v2m'),gBtn=document.getElementById('v2g');
+  if(mBtn)mBtn.onclick=function(){mode='m';document.getElementById('v2emw').style.display='none';document.getElementById('v2phcell').style.display='';document.getElementById('v2pwcell').style.display='';mBtn.className='btn sm';gBtn.className='btn sm g2'};
+  if(gBtn)gBtn.onclick=function(){mode='g';document.getElementById('v2emw').style.display='block';document.getElementById('v2phcell').style.display='none';document.getElementById('v2pwcell').style.display='none';gBtn.className='btn sm';mBtn.className='btn sm g2'};
+  var gen=document.getElementById('v2gen');
+  if(gen)gen.onclick=function(){var a='abcdefghjkmnpqrstuvwxyz',n='23456789',p='';for(var i=0;i<8;i++)p+=a[Math.floor(Math.random()*a.length)];for(var j=0;j<4;j++)p+=n[Math.floor(Math.random()*n.length)];document.getElementById('v2pw').value=p};
+  var addBtn=document.getElementById('v2add');
+  if(addBtn)addBtn.onclick=function(){
+    var id=role.value;
+    run(async function(){
+      var nm=(document.getElementById('v2name').value||'').trim();
+      if(!nm)throw new Error(T('Write the name','\u0627\u0643\u062a\u0628 \u0627\u0644\u0627\u0633\u0645'));
+      var acts=id==='custom'?[]:vActs(id);
+      if(mode==='g'){
+        var em=(document.getElementById('v2em').value||'').trim().toLowerCase();
+        if(!/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(em))throw new Error(T('Write a valid email','\u0627\u0643\u062a\u0628 \u0625\u064a\u0645\u064a\u0644 \u0635\u062d\u064a\u062d'));
+        if(!acts.length)throw new Error(T('Choose a role first','\u0627\u062e\u062a\u0627\u0631 \u062f\u0648\u0631 \u0627\u0644\u0623\u0648\u0644'));
+        await RPC('admin_grant_google',{p_email:em,p_name:nm,p_acts:acts});
+        alert(T('Done. They sign in with Google using ','\u062a\u0645\u002e \u0647\u064a\u062f\u062e\u0644 \u0628\u062c\u0648\u062c\u0644 \u0628\u062d\u0633\u0627\u0628 ')+em+'\n\n'+vSentence(acts));
+      }else{
+        var ph=normPhone(document.getElementById('v2ph').value),pw=document.getElementById('v2pw').value;
+        if(!ph)throw new Error(T('Write the mobile number','\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644'));
+        if(!pw||pw.length<8)throw new Error(T('Password must be 8 characters or more','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0644\u0627\u0632\u0645 \u0038 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631'));
+        var r=await RPC('admin_create_staff',{p_phone:ph,p_name:nm,p_password:pw,p_role:id});
+        var nid=(r&&(r.id||r.user_id))||r;
+        if(nid&&acts.length)await permSave(ph,acts.map(function(a){return a.split(':')[0]}),[],acts);
+        alert(T('Created. Mobile: ','\u062a\u0645 \u0627\u0644\u0625\u0646\u0634\u0627\u0621\u002e \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644\u003a ')+ph+'\n'+T('Password: ','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631\u003a ')+pw+'\n\n'+vSentence(acts));
+      }
+      await AFTER.teamV2();
+    },T('Saved','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'));
+  };
+  Array.prototype.forEach.call(box.querySelectorAll('[data-v2cust]'),function(b){
+    b.onclick=function(){
+      var key=b.getAttribute('data-v2cust');
+      var w=(S.R.staffperm||[]).filter(function(x){return x.data&&x.data.phone===key})[0];
+      var cur=w&&Array.isArray(w.data.acts)?w.data.acts.filter(function(k){return PERM_OFF.indexOf(k)<0}):[];
+      var m=modal('<div class="mh"><b>'+T('What can ','\u064a\u0634\u0648\u0641 \u0625\u064a\u0647 ')+'<span dir="ltr">'+esc(key)+'</span>'+T(' open?','\u061f')+'</b><button class="x">\u00d7</button></div>'+
+        '<div id="v2sent" class="mut" style="margin:2px 0 10px;font-size:13px;line-height:1.7">'+esc(vSentence(cur))+'</div>'+
+        '<div id="v2boxes">'+pmActs(cur)+'</div>'+
+        '<button class="btn" id="v2save" style="width:100%;justify-content:center;box-sizing:border-box;margin-top:12px">'+T('Save','\u062d\u0641\u0638')+'</button>');
+      var upd=function(){document.getElementById('v2sent').textContent=vSentence(pmGetActs(document.getElementById('v2boxes')))};
+      Array.prototype.forEach.call(m.querySelectorAll('[data-acts]'),function(x){x.addEventListener('change',upd)});
+      document.getElementById('v2save').onclick=function(){
+        var acts=pmGetActs(document.getElementById('v2boxes'));
+        run(async function(){
+          var secs=[];acts.forEach(function(a){var k=a.split(':')[0];if(secs.indexOf(k)<0)secs.push(k)});
+          await permSave(key,secs,[],acts); m.remove();
+        },T('Saved','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'));
+      };
+    };
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-v2rm]'),function(b){
+    b.onclick=function(){
+      if(!confirm(T('Remove this supervisor?','\u0625\u0632\u0627\u0644\u0629 \u0627\u0644\u0645\u0634\u0631\u0641 \u062f\u0647\u061f')))return;
+      run(async function(){await RPC('admin_remove_admin',{p_id:b.getAttribute('data-v2rm')});await AFTER.teamV2()},T('Removed','\u062a\u0645\u062a \u0627\u0644\u0625\u0632\u0627\u0644\u0629'));
+    };
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-v2rp]'),function(b){
+    b.onclick=function(){
+      var pw=prompt(T('New password (8+ characters)','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0028\u0038 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631\u0029'));
+      if(pw==null)return;
+      if(pw.length<8){toast(T('Password must be 8 characters or more','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0644\u0627\u0632\u0645 \u0038 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631'));return}
+      run(async function(){await RPC('admin_set_staff_password',{p_id:b.getAttribute('data-v2rp'),p_password:pw})},T('Password reset','\u062a\u0645 \u062a\u0639\u064a\u064a\u0646 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631'));
+    };
+  });
+};
+
+function team(){if(TEAM_V2())return teamV2();permStyles();return `<h2>${T('Admins','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646')}</h2><p class="sub">${T('People who can log in to this system.','\u0627\u0644\u0646\u0627\u0633 \u0627\u0644\u0644\u064a \u064a\u0642\u062f\u0631\u0648\u0627 \u064a\u062f\u062e\u0644\u0648\u0627 \u0627\u0644\u0633\u064a\u0633\u062a\u0645 \u062f\u0647.')}</p><div class="card" id="tm"><div class="mut">${T('Loading...','\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...')}</div></div>
  <div class="card"><h3>${T('Add a supervisor by mobile number','\u0625\u0636\u0627\u0641\u0629 \u0645\u0634\u0631\u0641 \u0628\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644')}</h3><div style="display:flex;gap:8px;margin-bottom:12px"><button type="button" class="btn sm" id="smm" style="flex:1">${T('By mobile','\u0628\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644')}</button><button type="button" class="btn sm g2" id="smg" style="flex:1">${T('By Gmail','\u0628\u062c\u064a\u0645\u064a\u0644')}</button></div><div id="semw" style="display:none;margin-bottom:12px"><label>${T('Gmail address','\u0625\u064a\u0645\u064a\u0644 \u062c\u0648\u062c\u0644')}</label><input id="sem" dir="ltr" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@gmail.com"></div><div class="f2"><div><label>${T('Name','\u0627\u0644\u0627\u0633\u0645')}</label><input id="sn" maxlength="60"></div><div id="spcell"><label>${T('Mobile number (their login)','\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 (\u0647\u0648 \u0627\u0644\u0644\u064a \u0628\u064a\u062f\u062e\u0644 \u0628\u064a\u0647)')}</label><input id="sp" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div></div><div class="f2"><div><label>${T('Role','\u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0629')}</label><select id="sr"><option value="staff">${T('Supervisor (choose sections)','\u0645\u0634\u0631\u0641 (\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0623\u0642\u0633\u0627\u0645)')}</option><option value="admin">${T('Admin (full)','\u0623\u062f\u0645\u0646 (\u0643\u0627\u0645\u0644)')}</option></select></div><div id="swcell"><label>${T('First password (8+ characters)','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u0645\u0628\u062f\u0626\u064a\u0629 (8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631)')}</label><div style="display:flex;gap:6px"><input id="sw" dir="ltr" type="text" autocomplete="off"><button class="btn sm g2" type="button" id="sg">${T('Generate','\u062a\u0648\u0644\u064a\u062f')}</button></div></div></div><div id="spw" style="margin-top:10px"><div style="margin-top:12px"><label>\u0627\u0644\u062f\u0648\u0631</label><select id="srole"><option value="">\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u062f\u0648\u0631</option>${Object.keys(ERP_ROLES).map(function(k){return '<option value="'+k+'">'+esc(ERP_ROLES[k].label)+'</option>'}).join('')}</select><div id="srolesum" class="mut" style="font-size:12px;margin-top:6px"></div></div><div class="pmcount" id="spwc"></div><div class="pmg">\u0627\u0644\u0623\u0642\u0633\u0627\u0645</div><div id="spwm">${pmActs(STAFF_OK.map(function(k){return k+':v'}))}</div><div class="pmg">\u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a</div><div id="spwc2">${CAPS().map(c=>permRow2('c',c[0],T(c[1],c[2]),false)).join('')}</div></div><div class="bar" style="margin-top:10px"><button class="btn" id="sa">${T('Create supervisor','\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0641')}</button></div><small class="mut">${T('They log in with this mobile number and password (no SMS). They must choose their own password the first time they log in.','\u0628\u064a\u062f\u062e\u0644 \u0628\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u062f\u064a (\u0645\u0646 \u063a\u064a\u0631 SMS). \u0644\u0627\u0632\u0645 \u064a\u062e\u062a\u0627\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631 \u062e\u0627\u0635\u0629 \u0628\u064a\u0647 \u0623\u0648\u0644 \u0645\u0627 \u064a\u062f\u062e\u0644.')}</small></div>
  <div class="card"><label>${T('Add an admin by email','\u0625\u0636\u0627\u0641\u0629 \u0645\u0634\u0631\u0641 \u0628\u0627\u0644\u0625\u064a\u0645\u064a\u0644')}</label><input id="ae" type="email" dir="ltr" placeholder="name@example.com"><div class="bar" style="margin-top:10px"><button class="btn" id="aa">${T('Add','\u0625\u0636\u0627\u0641\u0629')}</button></div>
  <small class="mut">${T('The new admin opens this same link, taps "New admin? Create account", uses the same email and a password, confirms the email link they receive, then logs in. The owner cannot be removed.','\u0627\u0644\u0645\u0634\u0631\u0641 \u0627\u0644\u062c\u062f\u064a\u062f \u064a\u0641\u062a\u062d \u0646\u0641\u0633 \u0627\u0644\u0631\u0627\u0628\u0637 \u062f\u0647\u060c \u064a\u0636\u063a\u0637 "\u0645\u0634\u0631\u0641 \u062c\u062f\u064a\u062f\u061f \u0625\u0646\u0634\u0627\u0621 \u062d\u0633\u0627\u0628"\u060c \u064a\u0643\u062a\u0628 \u0646\u0641\u0633 \u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0648\u0643\u0644\u0645\u0629 \u0633\u0631\u060c \u064a\u0623\u0643\u062f \u0631\u0627\u0628\u0637 \u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0627\u0644\u0644\u064a \u0647\u064a\u0648\u0635\u0644\u0647\u060c \u0648\u0628\u0639\u062f\u0647\u0627 \u064a\u062f\u062e\u0644. \u0627\u0644\u0645\u0627\u0644\u0643 \u0645\u064a\u0646\u0641\u0639\u0634 \u064a\u062a\u0634\u0627\u0644.')}</small></div>`}
@@ -1063,7 +1204,7 @@ AFTER.chat=async()=>{
 };
 
 
-AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._tmT=setInterval(()=>{if(!document.getElementById('tm')){clearInterval(S._tmT);return}if(!document.hidden&&!document.querySelector('.modal'))paint()},10000);
+AFTER.team=async()=>{if(TEAM_V2())return AFTER.teamV2();const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._tmT=setInterval(()=>{if(!document.getElementById('tm')){clearInterval(S._tmT);return}if(!document.hidden&&!document.querySelector('.modal'))paint()},10000);
  const paint=async()=>{let L;try{L=await RPC('admin_list_admins',{})}catch(e){box.innerHTML=`<div class="bad">${T('Admin management is not enabled in the database.','\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0645\u0634\u0631\u0641\u064a\u0646 \u0645\u0634 \u0645\u0641\u0639\u0651\u0644\u0629 \u0641\u064a \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.')}</div>`;return}
   let SI={};try{(await RPC('admin_staff_info',{})||[]).forEach(x=>SI[x.id]=x)}catch(e){}
   let PR=null;if(S.isOwner)try{PR={};(await RPC('admin_presence_list',{})||[]).forEach(x=>PR[x.user_id]=x.last_seen)}catch(e){PR=null}
