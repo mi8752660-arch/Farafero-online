@@ -1026,8 +1026,9 @@ function vRoleOf(acts){
   ids.forEach(function(id){var r=vActs(id);if(r.length&&r.length===acts.length&&r.every(function(a){return acts.indexOf(a)>=0})){if(r.length>bc){bc=r.length;best=id}}});
   return best;
 }
+function vMe(){try{var w=localStorage.getItem('erpOauthWho');if(w)return String(w).toLowerCase();var s=JSON.parse(localStorage.getItem(SK)||'{}');if(s&&s.access_token){var p=String(s.access_token).split('.')[1];if(p)return String((JSON.parse(atob(p.replace(/-/g,'+').replace(/_/g,'/'))).email)||'').toLowerCase()}}catch(e){}return ''}
 async function loadStaff(){try{var rows=await A('/rest/v1/erp_staff?select=*');S.R=S.R||{};S.R.staff=rows||[]}catch(e){S.R=S.R||{};S.R.staff=null}return S.R.staff}
-function myStaffRow(){try{var rows=(S.R&&S.R.staff)||[];var em=String(myEmail()||'').toLowerCase(),ph=String(myPhone()||'');return rows.filter(function(x){return (x.email||'').toLowerCase()===em||(ph&&x.phone===ph)})[0]||null}catch(e){return null}}
+function myStaffRow(){try{var rows=(S.R&&S.R.staff)||[];var em=String(vMe()||'').toLowerCase(),ph=String((typeof myPhone==='function'?myPhone():'')||'');return rows.filter(function(x){return (x.email||'').toLowerCase()===em||(ph&&x.phone===ph)})[0]||null}catch(e){return null}}
 function vTeamRows(rows){
   rows=(rows||[]).slice();
   if(!rows.some(function(r){return (r.email||'').toLowerCase()===OWNER_EMAIL}))rows.unshift({id:'owner',email:OWNER_EMAIL,name:'',role:'owner',acts:[]});
@@ -1093,7 +1094,7 @@ AFTER.teamV2=async function(){
         await RPC('admin_grant_google',{p_email:em,p_name:nm,p_acts:acts});
         var list=await RPC('admin_list_admins',{})||[];var hit=list.filter(function(x){return String(x.email||'').toLowerCase()===em})[0];
         if(!hit||!hit.id)throw new Error(T('The account was created but its id was not found. Nothing else was saved.','\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0643\u0648\u0651\u0646 \u0628\u0633 \u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0631\u0642\u0645\u0647\u002e \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629 \u0627\u062a\u062d\u0641\u0638\u062a\u002e'));
-        await AM('/rest/v1/erp_staff?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{id:hit.id,email:em,name:nm,phone:null,role:'staff',acts:acts,status:'active',created_by:(myEmail()||'')}});
+        await AM('/rest/v1/erp_staff?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{id:hit.id,email:em,name:nm,phone:null,role:'staff',acts:acts,status:'active',created_by:vMe()}});
         alert(T('Done. They sign in with Google using ','\u062a\u0645\u002e \u0647\u064a\u062f\u062e\u0644 \u0628\u062c\u0648\u062c\u0644 \u0628\u062d\u0633\u0627\u0628 ')+em+'\n\n'+vSentence(acts));
       }else{
         var ph=normPhone(document.getElementById('v2ph').value),pw=document.getElementById('v2pw').value;
@@ -1102,7 +1103,7 @@ AFTER.teamV2=async function(){
         var r=await RPC('admin_create_staff',{p_phone:ph,p_name:nm,p_password:pw,p_role:id});
         var nid=(r&&(r.id||r.user_id))||r;
         if(!nid||typeof nid!=='string')throw new Error(T('The account was created but its id was not found. Nothing else was saved.','\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0643\u0648\u0651\u0646 \u0628\u0633 \u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0631\u0642\u0645\u0647\u002e \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629 \u0627\u062a\u062d\u0641\u0638\u062a\u002e'));
-        await AM('/rest/v1/erp_staff?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{id:nid,email:ph+'@farafero.local',name:nm,phone:ph,role:'staff',acts:acts,status:'active',created_by:(myEmail()||'')}});
+        await AM('/rest/v1/erp_staff?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{id:nid,email:ph+'@farafero.local',name:nm,phone:ph,role:'staff',acts:acts,status:'active',created_by:vMe()}});
         alert(T('Created. Mobile: ','\u062a\u0645 \u0627\u0644\u0625\u0646\u0634\u0627\u0621\u002e \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644\u003a ')+ph+'\n'+T('Password: ','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631\u003a ')+pw+'\n\n'+vSentence(acts));
       }
       await AFTER.teamV2();
