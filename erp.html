@@ -1486,7 +1486,7 @@ AFTER.invo=()=>{bind0('#shop',()=>{const m=modal(`<div class="mh"><b>${T('Open s
 
 /* ---------- shell ---------- */
 const VIEWS={today:todayv,ph:phView,sup:supView,close,vars,ledg,cnt,pos,alr,cats,aud,dash,sales,invo,prod,inv,buy,ret,tre,acc,cust,hr,promo,rep,revs,team,set:setv};
-const parseRoute=()=>{const h=location.hash.replace('#/','').split('?')[0];route=VIEWS[h]&&permOK(h)?h:(S.role==='staff'?((visApps()[0]||[])[0]||'__none'):'dash')};
+const parseRoute=()=>{const h=location.hash.replace('#/','').split('?')[0];route=VIEWS[h]&&permOK(h)?h:(S.role==='staff'?((['dash','pos','sales'].filter(function(k){return permOK(k)})[0])||(visApps()[0]||[])[0]||'__none'):'dash');if(h&&h!==route&&VIEWS[h]){try{history.replaceState(null,'','#/'+route)}catch(e){}}};
 const go=r=>{const h='#/'+r+(S.demo?'?demo':'');filt={};if(location.hash===h){route=r;render();scrollTo(0,0)}else location.hash=h};
 function gsearch(v){const box=$('#gsr');if(!box)return;v=v.trim().toLowerCase();if(v.length<2){box.classList.remove('on');return}
  const os=S.O.filter(o=>(o.customerName+' '+o.id+' '+o.phone).toLowerCase().includes(v)).slice(0,4),ps=S.P.filter(p=>(p.name+' '+(p.nameEn||'')+' '+p.code+' '+(p.barcode||'')).toLowerCase().includes(v)).slice(0,4),cs=custs().filter(c=>(c.name+' '+c.phone).toLowerCase().includes(v)).slice(0,4);
@@ -1522,7 +1522,7 @@ function render(){const root=$('#root');if(!S.ready)return;if(route==='__none'||
  on('[data-sal]',e=>e.onclick=()=>{const em=S.R.employee.find(x=>x.id==e.dataset.sal);if(confirm(tr('\u0635\u0631\u0641 \u0631\u0627\u062a\u0628')+' '+em.data.name+' ('+fm(em.data.salary)+')?'))run(()=>Q.add('expense',{category:'\u0631\u0648\u0627\u062a\u0628',amount:N(em.data.salary),date:today(),note:'\u0631\u0627\u062a\u0628 '+em.data.name,empId:em.id,method:'\u0646\u0642\u062f\u064a'}),'\u062a\u0645 \u0627\u0644\u0635\u0631\u0641 \u0648\u0633\u064f\u062c\u0651\u0644 \u0643\u0645\u0635\u0631\u0648\u0641')});
  bind('#q','oninput',e=>{filt.q=e.target.value;const p=e.target.selectionStart;clearTimeout(S._qt);S._qt=setTimeout(()=>{render();const i=$('#q');if(i){i.focus();i.setSelectionRange(p,p)}},180)});bind('#st','onchange',e=>{filt.st=e.target.value;render()});bind('#pc','onchange',e=>{filt.c=e.target.value;render()});bind('#pps','onchange',e=>{filt.ps=e.target.value;render()});bind('#per','onchange',e=>{filt.per=e.target.value;render()});
  bind('#newpo','onclick',()=>poModal());bind('#newcat','onclick',()=>{catModal()});bind('#pcb','onclick',()=>{S.cv=null;S.cq='';location.hash='#/cats'});bind('#newsup','onclick',()=>supModal());bind('#newex','onclick',()=>exModal());bind('#newem','onclick',()=>emModal());
- bind('#lg','onclick',flip);bind('#newpc','onclick',()=>pcModal());on('[data-pc]',e=>e.onclick=()=>pcModal(e.dataset.pc));bind('#rr','onclick',e=>{e.preventDefault();S.roleUnverified=false;run(async()=>{await load();parseRoute()},'')});bind('#lo','onclick',()=>{try{localStorage.removeItem(SK)}catch(e){};location.reload()});bind('#kp','onclick',()=>pwModal(false));bind('#rf','onclick',()=>run(async()=>{await load()},'\u062a\u0645 \u0627\u0644\u062a\u062d\u062f\u064a\u062b'));const doOut=()=>{const p=audLog('logout','','Logged out');Promise.race([p||0,new Promise(r=>setTimeout(r,1500))]).catch(()=>{}).then(()=>{localStorage.removeItem(SK);location.reload()})};bind('#lo','onclick',doOut);bind('#lo2','onclick',doOut);
+ bind('#lg','onclick',flip);bind('#newpc','onclick',()=>pcModal());on('[data-pc]',e=>e.onclick=()=>pcModal(e.dataset.pc));bind('#rr','onclick',e=>{e.preventDefault();S.roleUnverified=false;run(async()=>{await load();parseRoute()},'')});bind('#lo','onclick',()=>{try{localStorage.removeItem(SK)}catch(e){};location.reload()});bind('#kp','onclick',()=>pwModal(false));bind('#rf','onclick',()=>run(async()=>{await load()},'\u062a\u0645 \u0627\u0644\u062a\u062d\u062f\u064a\u062b'));const doOut=()=>{try{localStorage.removeItem('erpwho');localStorage.removeItem('erpname')}catch(e){};const p=audLog('logout','','Logged out');Promise.race([p||0,new Promise(r=>setTimeout(r,1500))]).catch(()=>{}).then(()=>{localStorage.removeItem(SK);location.reload()})};bind('#lo','onclick',doOut);bind('#lo2','onclick',doOut);
  bind('#aib','onclick',aiReport);
  bind('#x1','onclick',()=>csv('orders',['id','date','customer','phone','governorate','status','subtotal','promo_code','discount','gift_wrap','shipping','total','item_codes','items'],S.O.map(o=>[o.id,oDate(o),o.customerName,o.phone,o.governorate,o.status,o.subtotal,o.promoCode||'',N(o.discount),N(o.giftWrapFee),o.shipping,o.total,ordCodes(o),ordDesc(o)])));
  bind('#x2','onclick',()=>csv('inventory',['code','name','stock','cost','price'],S.P.map(p=>[p.code,p.name,p.stock,p.cost,p.price])));
@@ -1552,7 +1552,7 @@ function loginView(msg,keep){setTimeout(brandFetch,0);$('#root').innerHTML=`<div
   $('#root').querySelectorAll('#em,#pw').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('#go').click()});
   const loginErr=e=>{const m=String(e.message||'');return /invalid login|invalid_credentials|invalid grant/i.test(m)?T('Wrong email/mobile or password. Check them and try again.','\u0627\u0644\u0625\u064a\u0645\u064a\u0644/\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0648 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u063a\u0644\u0637. \u0631\u0627\u062c\u0639\u0647\u0645 \u0648\u062d\u0627\u0648\u0644 \u062a\u0627\u0646\u064a.'):/not confirmed/i.test(m)?T('Email not confirmed yet. Tap the link in your email first.','\u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0644\u0633\u0647 \u0645\u062a\u0623\u0643\u062f\u0634. \u0627\u0636\u063a\u0637 \u0627\u0644\u0631\u0627\u0628\u0637 \u0641\u064a \u0625\u064a\u0645\u064a\u0644\u0643 \u0627\u0644\u0623\u0648\u0644.'):/failed to fetch|network/i.test(m)?T('No internet connection.','\u0645\u0641\u064a\u0634 \u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a.'):m};
   $('#go').onclick=async()=>{const em0=$('#em').value.trim();$('#go').disabled=true;try{const n=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:loginId($('#em').value),password:$('#pw').value}});const s={access_token:n.access_token,refresh_token:n.refresh_token,expires_at:n.expires_at||Math.floor(Date.now()/1000)+3600};
-    const a=await raw('/rest/v1/rpc/is_admin',{method:'POST',body:{},token:s.access_token});if(a!==true)return loginView(T('This account is not an admin.','\u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0645\u0634 \u0645\u0634\u0631\u0641.'),em0);localStorage.setItem(SK,JSON.stringify(s));audLog('login','','Logged in');start()}catch(e){loginView(loginErr(e),em0)}}}
+    const a=await raw('/rest/v1/rpc/is_admin',{method:'POST',body:{},token:s.access_token});if(a!==true)return loginView(T('This account is not an admin.','\u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0645\u0634 \u0645\u0634\u0631\u0641.'),em0);try{localStorage.removeItem('erpwho');localStorage.removeItem('erpname')}catch(e){};localStorage.setItem(SK,JSON.stringify(s));audLog('login','','Logged in');start()}catch(e){loginView(loginErr(e),em0)}}}
 function signupView(msg,good){$('#root').innerHTML=`<div class="login"><h2 style="text-align:center;color:var(--gold)">${T('New admin account','\u062d\u0633\u0627\u0628 \u0645\u0634\u0631\u0641 \u062c\u062f\u064a\u062f')}</h2><p class="mut" style="text-align:center">${T('Use the same email the owner added. You will get a confirmation email: tap its link, then log in.','\u0627\u0633\u062a\u062e\u062f\u0645 \u0646\u0641\u0633 \u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0627\u0644\u0644\u064a \u0627\u0644\u0645\u0627\u0644\u0643 \u0623\u0636\u0627\u0641\u0647. \u0647\u064a\u0648\u0635\u0644\u0643 \u0625\u064a\u0645\u064a\u0644 \u062a\u0623\u0643\u064a\u062f: \u0627\u0636\u063a\u0637 \u0627\u0644\u0631\u0627\u0628\u0637 \u0641\u064a\u0647 \u062b\u0645 \u0627\u062f\u062e\u0644.')}</p><label>${T('Email','\u0627\u0644\u0625\u064a\u0645\u064a\u0644')}</label><input id="em" type="email" dir="ltr"><label>${T('Password (8+ characters)','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 (8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631)')}</label><input id="pw" type="password" dir="ltr" minlength="8"><p class="${good?'ok':'bad'}">${esc(msg||'')}</p><button class="btn" style="width:100%" id="go">${T('Create account','\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062d\u0633\u0627\u0628')}</button><p style="text-align:center;margin-top:18px"><a href="#" id="bk">${T('Back to login','\u0631\u062c\u0648\u0639 \u0644\u0644\u062f\u062e\u0648\u0644')}</a></p></div>`;localize($('#root'));$('#bk').onclick=e=>{e.preventDefault();loginView()};
   $('#go').onclick=async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return signupView(T('Enter a valid email','\u0627\u0643\u062a\u0628 \u0625\u064a\u0645\u064a\u0644 \u0635\u062d\u064a\u062d'));if(pw.length<8)return signupView(T('Password must be 8+ characters','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0644\u0627\u0632\u0645 \u062a\u0643\u0648\u0646 8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631'));try{await raw('/auth/v1/signup',{method:'POST',body:{email:em,password:pw}});signupView(T('Done. Check your email (and spam) and tap the confirmation link, then come back and log in.','\u062a\u0645. \u0634\u0648\u0641 \u0625\u064a\u0645\u064a\u0644\u0643 (\u0648\u0627\u0644\u0633\u0628\u0627\u0645) \u0648\u0627\u0636\u063a\u0637 \u0631\u0627\u0628\u0637 \u0627\u0644\u062a\u0623\u0643\u064a\u062f\u060c \u0648\u0628\u0639\u062f\u0647\u0627 \u0627\u0631\u062c\u0639 \u0648\u0627\u062f\u062e\u0644.'),true)}catch(e){signupView(e.message)}}}
 /* live sync: light polling, screen refreshes by itself when data changed */
@@ -3856,7 +3856,22 @@ function FULLOK() {
 function CAPON(k) {
   if (FULLOK()) return true;
   var w = permRow(myPhone());
-  var c = w && w.data && Array.isArray(w.data.caps) ? w.data.caps : [];
+  if (!w || !w.data) return false;
+  var a = Array.isArray(w.data.acts) ? w.data.acts : null;
+  if (a && a.length) {
+    var has = function (p, act) { return a.indexOf(p + ":" + act) >= 0; };
+    var any = function (act) {
+      return a.some(function (x) { return x.slice(-2) === ":" + act; });
+    };
+    if (k === "del") return any("d");
+    if (k === "add") return any("a");
+    if (k === "qty") return has("inv", "a") || has("inv", "e") || has("cnt", "a") || has("cnt", "e");
+    if (k === "price") return has("prod", "e");
+    if (k === "sellprice") return has("prod", "e");
+    if (k === "cost") return has("prod", "e") || has("buy", "e");
+    if (k === "disc") return has("pos", "a") || has("sales", "a");
+  }
+  var c = Array.isArray(w.data.caps) ? w.data.caps : [];
   return c.indexOf(k) >= 0;
 }
 function lockMsg(k) {
@@ -4520,21 +4535,24 @@ function capGet(root) {
   }
 
   function ident() {
-    var who = "";
-    try {
-      who = localStorage.getItem("erpwho") || "";
-    } catch (e) {}
-    if (who) return who;
     var p = "";
     try {
       p = String(myPhone() || "");
     } catch (e) {}
     if (p) {
       try {
-        localStorage.setItem("erpwho", p);
+        if (localStorage.getItem("erpwho") !== p) {
+          localStorage.setItem("erpwho", p);
+          localStorage.removeItem("erpname");
+        }
       } catch (e) {}
       return p;
     }
+    var who = "";
+    try {
+      who = localStorage.getItem("erpwho") || "";
+    } catch (e) {}
+    if (who) return who;
     try {
       var t = (sess() || {}).access_token || "";
       var j = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
@@ -4570,7 +4588,7 @@ function capGet(root) {
       host.insertBefore(bar, host.firstChild);
     }
     var r = roleInfo();
-    var nm = localStorage.getItem("erpname") || ident() || T("Signed in", "\u0645\u0633\u062c\u0644 \u062f\u062e\u0648\u0644");
+    var nm = ident() || localStorage.getItem("erpname") || T("Signed in", "\u0645\u0633\u062c\u0644 \u062f\u062e\u0648\u0644");
     bar.innerHTML =
       '<span class="dot" style="background:' +
       r.color +
@@ -4583,9 +4601,17 @@ function capGet(root) {
       "</span>" +
       (r.full
         ? ""
-        : '<span class="lk">' +
-          T("Some actions are locked", "\u0628\u0639\u0636 \u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0645\u0642\u0641\u0648\u0644\u0629") +
-          "</span>");
+        : (function () {
+            var off = [];
+            try {
+              (typeof CAPS === "function" ? CAPS() : []).forEach(function (c) {
+                if (!CAPON(c[0])) off.push(T(c[1], c[2]));
+              });
+            } catch (e) {}
+            return off.length
+              ? '<span class="lk">' + T("Locked: ", "\u0645\u0642\u0641\u0648\u0644: ") + esc(off.join("\u060c ")) + "</span>"
+              : "";
+          })());
   }
 
   var _r = render;
