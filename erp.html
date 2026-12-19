@@ -230,17 +230,17 @@ td.nw,th{white-space:nowrap}
 <div id="root"></div>
 <script>
 (function(){var shown=0,errs=[];function empty(){var r=document.getElementById('root');return !r||!r.children.length||r.innerText.trim().length<3}
-function show(){if(shown||!empty())return;shown=1;var d=document.createElement('div');d.setAttribute('style','position:fixed;inset:0;z-index:2147483647;background:#111;color:#fff;padding:24px;font:15px/1.6 system-ui,sans-serif;overflow:auto;direction:rtl;text-align:right');d.innerHTML='<h2 style="color:#e8c36a;margin:0 0 12px">FARAFERO ERP v70</h2><p>\u0627\u0644\u0635\u0641\u062d\u0629 \u0645\u0627 \u0627\u062a\u062d\u0645\u0651\u0644\u062a\u0634 \u0643\u0648\u064a\u0633. \u0627\u0628\u0639\u062a \u0635\u0648\u0631\u0629 \u0644\u0644\u0634\u0627\u0634\u0629 \u062f\u064a.</p><p style="direction:ltr;text-align:left;word-break:break-word;color:#ff9a9a;font-size:13px"></p><button style="padding:12px 20px;border:0;border-radius:10px;background:#e8c36a;color:#111;font-weight:700;width:100%">\u0625\u0639\u0627\u062f\u0629 \u062a\u062d\u0645\u064a\u0644</button>';d.querySelector('p+p').textContent=errs.slice(0,4).join(' || ')||'no error captured (file may be incomplete)';d.querySelector('button').onclick=function(){location.reload()};document.documentElement.appendChild(d)}
+function show(){if(shown||!empty())return;if(!errs.length&&!(document.readyState==='complete'&&!window.__erpBoot))return;shown=1;var d=document.createElement('div');d.setAttribute('style','position:fixed;inset:0;z-index:2147483647;background:#111;color:#fff;padding:24px;font:15px/1.6 system-ui,sans-serif;overflow:auto;direction:rtl;text-align:right');d.innerHTML='<h2 style="color:#e8c36a;margin:0 0 12px">FARAFERO ERP v70</h2><p>\u0627\u0644\u0635\u0641\u062d\u0629 \u0645\u0627 \u0627\u062a\u062d\u0645\u0651\u0644\u062a\u0634 \u0643\u0648\u064a\u0633. \u0627\u0628\u0639\u062a \u0635\u0648\u0631\u0629 \u0644\u0644\u0634\u0627\u0634\u0629 \u062f\u064a.</p><p style="direction:ltr;text-align:left;word-break:break-word;color:#ff9a9a;font-size:13px"></p><button style="padding:12px 20px;border:0;border-radius:10px;background:#e8c36a;color:#111;font-weight:700;width:100%">\u0625\u0639\u0627\u062f\u0629 \u062a\u062d\u0645\u064a\u0644</button>';d.querySelector('p+p').textContent=errs.slice(0,4).join(' || ')||'no error captured (file may be incomplete)';d.querySelector('button').onclick=function(){location.reload()};document.documentElement.appendChild(d)}
 window.addEventListener('error',function(e){errs.push(String(e.message||'error')+(e.lineno?' @'+e.lineno+':'+e.colno:''));setTimeout(show,600)});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;errs.push('promise: '+String(r&&r.message||r));setTimeout(show,600)});
-window.__erpGuard=show;setTimeout(show,5000);setTimeout(show,12000)})();
+window.__erpGuard=show;setTimeout(show,9000);setTimeout(show,20000);setTimeout(show,35000)})();
 </script>
 <script>
 window.ERP_CFG={url:"https://yoscwsjdiqprmchbmxvl.supabase.co",key:"sb_publishable_uPrm5l6Yw9U6nBiWQPWi7g_Ip634cKd"};
 </script>
 <script>
 (()=>{
-const C=window.ERP_CFG,SK='f3adm';
+window.__erpBoot=1;const C=window.ERP_CFG,SK='f3adm';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EN={'\u0645\u064a\u0632\u0627\u0646 \u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0629':'Trial balance','\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062f\u062e\u0644':'Income statement','\u0627\u0644\u0642\u064a\u0648\u062f':'Journal entries','\u0628\u062f\u0648\u0646 \u0628\u0627\u0631\u0643\u0648\u062f \u062e\u0627\u0635':'No special barcode','\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f':'Barcode','\u0645\u0644\u0635\u0642':'Label','\u062a\u0635\u062f\u064a\u0631':'Export','\u0627\u0644\u0645\u062f\u064a\u0646 \u064a\u0633\u0627\u0648\u064a \u0627\u0644\u062f\u0627\u0626\u0646':'Debits equal credits','\u0627\u0644\u0645\u064a\u0632\u0627\u0646\u064a\u0629 \u0645\u062a\u0648\u0627\u0632\u0646\u0629':'The balance sheet is balanced','\u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0641\u064a \u0627\u0644\u0645\u064a\u0632\u0627\u0646 \u064a\u0633\u0627\u0648\u064a \u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Inventory in the balance sheet matches the Inventory screen','\u0627\u0644\u0641\u0644\u0648\u0633 \u0641\u064a \u0627\u0644\u062e\u0632\u0646\u0629 \u0648\u0627\u0644\u0628\u0646\u0643 \u0648\u0627\u0644\u0645\u062d\u0641\u0638\u0629':'Cash in the drawer, bank and wallet','\u0639\u0646\u062f \u0627\u0644\u0639\u0645\u0644\u0627\u0621':'Due from customers','\u0639\u0644\u064a\u0643 \u0644\u0644\u0645\u0648\u0631\u062f\u064a\u0646':'Due to suppliers','\u0627\u0644\u062e\u0632\u0646\u0629':'Cash','\u0627\u0644\u0628\u0646\u0643':'Bank','\u0645\u062d\u0641\u0638\u0629 \u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a\u0629':'E-wallet','\u0639\u0645\u0644\u0627\u0621':'Customers','\u0645\u0648\u0631\u062f\u064a\u0646':'Suppliers','\u0631\u0623\u0633 \u0627\u0644\u0645\u0627\u0644':'Capital','\u0645\u0628\u064a\u0639\u0627\u062a':'Sales','\u0643\u0647\u0631\u0628\u0627 \u0648\u0645\u064a\u0627\u0647':'Utilities','\u0634\u062d\u0646 \u0648\u062a\u0648\u0635\u064a\u0644':'Shipping and delivery','\u0634\u064a\u0643\u0627\u062a \u062a\u062d\u062a \u0627\u0644\u062a\u062d\u0635\u064a\u0644':'Cheques under collection','\u0634\u064a\u0643\u0627\u062a \u0635\u0627\u062f\u0631\u0629':'Cheques issued','\u0636\u0631\u064a\u0628\u0629 \u0645\u062e\u0631\u062c\u0627\u062a':'Output VAT','\u0636\u0631\u064a\u0628\u0629 \u0645\u062f\u062e\u0644\u0627\u062a':'Input VAT','\u0645\u0633\u062d\u0648\u0628\u0627\u062a \u0627\u0644\u0645\u0627\u0644\u0643':'Owner drawings','\u0646\u062a\u064a\u062c\u0629 \u0627\u0644\u0623\u0639\u0645\u0627\u0644':'Result of operations','\u0645\u0631\u062f\u0648\u062f\u0627\u062a \u0645\u0628\u064a\u0639\u0627\u062a':'Sales returns','\u062a\u0643\u0644\u0641\u0629 \u0627\u0644\u0628\u0636\u0627\u0639\u0629 \u0627\u0644\u0645\u0628\u064a\u0639\u0629':'Cost of goods sold','\u0625\u064a\u062c\u0627\u0631':'Rent','\u0631\u0648\u0627\u062a\u0628':'Salaries','\u0625\u0639\u0644\u0627\u0646\u0627\u062a':'Ads','\u0631\u0633\u0648\u0645 \u0628\u0646\u0643':'Bank fees','\u0645\u0635\u0631\u0648\u0641\u0627\u062a \u0645\u062a\u0646\u0648\u0639\u0629':'Other expenses','\u0641\u0631\u0648\u0642 \u0627\u0644\u062c\u0631\u062f':'Stock differences','\u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Inventory','\u0641\u0648\u0627\u062a\u064a\u0631':'Invoices','\u0645\u0635\u0631\u0648\u0641\u0627\u062a':'Expenses','\u0645\u0631\u062a\u062c\u0639\u0627\u062a':'Returns','\u062c\u0631\u062f / \u0631\u0635\u064a\u062f \u0627\u0641\u062a\u062a\u0627\u062d\u064a':'Stock count / opening balance','\u0642\u064a\u0648\u062f \u0627\u0644\u064a\u0648\u0645\u064a\u0629':'Journal entries','\u0627\u0644\u062d\u0633\u0627\u0628':'Account','\u0645\u062f\u064a\u0646':'Debit','\u062f\u0627\u0626\u0646':'Credit','\u0627\u0644\u0631\u0635\u064a\u062f':'Balance','\u0643\u0627\u0634 \u0641\u064a \u0627\u0644\u0645\u062d\u0644':'Cash in store','\u0641\u064a \u0627\u0644\u0645\u062d\u0644':'In store','\u0644\u0648\u062d\u0629 \u0627\u0644\u0645\u062a\u062c\u0631':'Store admin','\u0639\u0631\u0636 \u0627\u0644\u0645\u062a\u062c\u0631':'View store','\u0641\u0631\u0641\u064a\u0631\u0648':'FARAFERO STORE','\u0646\u0638\u0627\u0645 \u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0623\u0639\u0645\u0627\u0644':'Business Management System','\u062c\u062f\u064a\u062f':'New','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632':'Processing','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646':'Shipped','\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645':'Delivered','\u0645\u0644\u063a\u064a':'Cancelled','\u062c.\u0645':'EGP','\u062d\u062f\u062b \u062e\u0637\u0623':'Something went wrong','\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644':'Please sign in','\u0634\u0645\u0639\u0629 \u0639\u0637\u0631\u064a\u0629':'Scented Candle','\u0633\u0627\u0639\u0629 \u064a\u062f \u0628\u0633\u0648\u0627\u0631 \u062c\u0644\u062f':'Leather Strap Watch','\u0628\u0648\u0643\u0633 \u0647\u062f\u064a\u0629 \u0641\u0627\u062e\u0631':'Luxury Gift Box','\u0645\u062d\u0641\u0638\u0629 \u062c\u0644\u062f \u0631\u062c\u0627\u0644\u064a':"Men's Leather Wallet",'\u0639\u0637\u0631 50 \u0645\u0644':'Perfume 50 ml','\u0633\u0644\u0633\u0644\u0629 \u0641\u0636\u0629':'Silver Necklace','\u0643\u0648\u0628 \u0645\u0637\u0628\u0648\u0639 \u0628\u0627\u0633\u0645':'Personalized Mug','\u062f\u0628\u062f\u0648\u0628 \u0643\u0628\u064a\u0631':'Large Teddy Bear','\u0628\u0648\u0643\u0633 \u0648\u0631\u062f \u0648\u0634\u0648\u0643\u0648\u0644\u0627\u062a\u0629':'Flowers & Chocolate Box','\u0645\u062c \u062d\u0631\u0627\u0631\u064a':'Thermal Mug','\u062d\u0627\u0641\u0638\u0629 \u0645\u0641\u0627\u062a\u064a\u062d \u062c\u0644\u062f':'Leather Key Holder','\u0627\u0644\u0642\u0627\u0647\u0631\u0629':'Cairo','\u0627\u0644\u062c\u064a\u0632\u0629':'Giza','\u0627\u0644\u0625\u0633\u0643\u0646\u062f\u0631\u064a\u0629':'Alexandria','\u0627\u0644\u0645\u0646\u0635\u0648\u0631\u0629':'Mansoura','\u0623\u0633\u064a\u0648\u0637':'Assiut','\u0623\u062d\u0645\u062f \u0633\u0645\u064a\u0631':'Ahmed Samir','\u0645\u0646\u0649 \u062e\u0627\u0644\u062f':'Mona Khaled','\u064a\u0648\u0633\u0641 \u0639\u0644\u064a':'Youssef Ali','\u0633\u0627\u0631\u0629 \u0645\u062d\u0645\u0648\u062f':'Sara Mahmoud','\u0645\u062d\u0645\u062f \u0639\u0627\u062f\u0644':'Mohamed Adel','\u0647\u0628\u0629 \u0625\u0628\u0631\u0627\u0647\u064a\u0645':'Heba Ibrahim','\u0643\u0631\u064a\u0645 \u062d\u0633\u0646':'Karim Hassan','\u0646\u0648\u0631\u0647\u0627\u0646 \u0633\u0639\u064a\u062f':'Norhan Saeed','\u0639\u0645\u0631 \u0641\u0627\u0631\u0648\u0642':'Omar Farouk','\u062f\u064a\u0646\u0627 \u064a\u0627\u0633\u0631':'Dina Yasser','\u0645\u0635\u0637\u0641\u0649 \u0631\u0636\u0627':'Mostafa Reda','\u0644\u064a\u0644\u0649 \u0623\u0645\u064a\u0646':'Laila Amin','\u0627\u0644\u062f\u0641\u0639 \u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645 (COD)':'Cash on delivery (COD)','\u0627\u0644\u062f\u0641\u0639 \u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645':'Cash on delivery','\u0642\u064a\u0627\u0633\u064a':'Standard','\u0634\u0627\u0631\u0639':'Street','\u0645\u0635\u0646\u0639 \u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u0647\u062f\u0627\u064a\u0627':'Nile Gifts Factory','\u0628\u0648\u0643\u0633\u0627\u062a \u0648\u062a\u063a\u0644\u064a\u0641':'Boxes & packaging','\u0627\u0644\u0639\u0637\u0648\u0631 \u0627\u0644\u0634\u0631\u0642\u064a\u0629':'Oriental Perfumes','\u0639\u0637\u0648\u0631 \u0648\u0634\u0645\u0648\u0639':'Perfumes & candles','\u062c\u0644\u0648\u062f \u0627\u0644\u0642\u0627\u0647\u0631\u0629':'Cairo Leather','\u0645\u062d\u0627\u0641\u0638 \u0648\u0633\u0627\u0639\u0627\u062a':'Wallets & watches','\u0625\u064a\u062c\u0627\u0631 \u0627\u0644\u0645\u062e\u0632\u0646':'Warehouse rent','\u0625\u064a\u062c\u0627\u0631':'Rent','\u0625\u0639\u0644\u0627\u0646\u0627\u062a':'Advertising','\u0625\u0639\u0644\u0627\u0646 \u0641\u064a\u0633\u0628\u0648\u0643':'Facebook ad','\u0634\u062d\u0646 \u0648\u062a\u063a\u0644\u064a\u0641':'Shipping & packing','\u0623\u0643\u064a\u0627\u0633 \u0648\u0634\u0631\u064a\u0637':'Bags & tape','\u0625\u0639\u0644\u0627\u0646 \u0625\u0646\u0633\u062a\u062c\u0631\u0627\u0645':'Instagram ad','\u0643\u0647\u0631\u0628\u0627\u0621 \u0648\u0645\u064a\u0627\u0647':'Utilities','\u0641\u0627\u062a\u0648\u0631\u0629':'Bill','\u0646\u0642\u062f\u064a':'Cash','\u0646\u062f\u0649 \u062d\u0633\u0627\u0645':'Nada Hossam','\u0645\u0628\u064a\u0639\u0627\u062a \u0648\u062e\u062f\u0645\u0629 \u0639\u0645\u0644\u0627\u0621':'Sales & customer service','\u0625\u0633\u0644\u0627\u0645 \u0641\u062a\u062d\u064a':'Islam Fathy','\u062a\u062c\u0647\u064a\u0632 \u0648\u062a\u063a\u0644\u064a\u0641':'Preparation & packing','\u0643\u0631\u064a\u0645 \u0635\u0644\u0627\u062d':'Karim Salah','\u062a\u0648\u0635\u064a\u0644':'Delivery','\u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0644\u0627 \u064a\u0645\u0643\u0646 \u0623\u0646 \u064a\u0643\u0648\u0646 \u0623\u0642\u0644 \u0645\u0646 \u0635\u0641\u0631':'Stock cannot go below zero','\u0627\u0633\u062a\u0644\u0627\u0645 \u0623\u0645\u0631 \u0634\u0631\u0627\u0621':'Received purchase order','\u062e\u0637\u0623':'Error','\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645':'Dashboard','\u0645\u0644\u062e\u0635 \u0627\u0644\u0623\u0639\u0645\u0627\u0644':'Business summary','\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a':'Sales','\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631':'Orders & invoices','\u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Inventory','\u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0648\u0627\u0644\u062c\u0631\u062f':'Stock & counts','\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a':'Purchases','\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646 \u0648\u0627\u0644\u0623\u0648\u0627\u0645\u0631':'Suppliers & POs','\u0627\u0644\u0645\u062d\u0627\u0633\u0628\u0629':'Accounting','\u0627\u0644\u0623\u0631\u0628\u0627\u062d \u0648\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a':'Profit & expenses','\u0627\u0644\u0639\u0645\u0644\u0627\u0621':'Customers','\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646':'Employees','\u0627\u0644\u0631\u0648\u0627\u062a\u0628 \u0648\u0627\u0644\u062d\u0636\u0648\u0631':'Payroll & attendance','\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631':'Reports','\u062a\u062d\u0644\u064a\u0644 \u0648\u062a\u0635\u062f\u064a\u0631':'Analysis & export','\u0646\u0627\u0642\u0635':'low','\u0623\u0647\u0644\u064b\u0627 \u064a\u0627 \u0645\u062d\u0645\u062f':'Welcome, Mohamed','\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u064a\u0648\u0645':"Today's alerts",'\u0637\u0644\u0628 \u062c\u062f\u064a\u062f \u0645\u062d\u062a\u0627\u062c \u0645\u0631\u0627\u062c\u0639\u0629':'new order(s) need review','\u0627\u0641\u062a\u062d':'Open','\u0645\u0646\u062a\u062c \u0645\u062e\u0632\u0648\u0646\u0647':'product(s) with stock','\u0623\u0648 \u0623\u0642\u0644':'or less','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621 \u0645\u0641\u062a\u0648\u062d \u0645\u0633\u062a\u0646\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645':'open purchase order waiting to be received','\u0645\u0633\u062a\u062d\u0642 \u0644\u0644\u0645\u0648\u0631\u062f\u064a\u0646':'Owed to suppliers','\u0643\u0644\u0647 \u062a\u0645\u0627\u0645':'All good','\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0634\u0647\u0631 (\u0645\u0633\u0644\u0651\u0645\u0629)':'Sales this month (delivered)','\u0637\u0644\u0628':'orders','\u0635\u0627\u0641\u064a \u0627\u0644\u0631\u0628\u062d':'Net profit','\u0628\u0639\u062f \u0627\u0644\u062a\u0643\u0644\u0641\u0629 \u0648\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a':'after costs & expenses','\u0637\u0644\u0628\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629':'Open orders','\u0642\u064a\u0645\u0629 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 (\u0628\u0627\u0644\u062a\u0643\u0644\u0641\u0629)':'Stock value (at cost)','\u0642\u0637\u0639\u0629':'pcs','\u0645\u0635\u0631\u0648\u0641\u0627\u062a \u0627\u0644\u0634\u0647\u0631':'Expenses this month','\u0645\u0628\u064a\u0639\u0627\u062a \u0622\u062e\u0631 14 \u064a\u0648\u0645':'Sales, last 14 days','\u0645\u062e\u0632\u0648\u0646 \u0645\u0646\u062e\u0641\u0636':'Low stock','\u0644\u0627 \u064a\u0648\u062c\u062f':'None','\u0627\u0644\u0623\u0643\u062b\u0631 \u0645\u0628\u064a\u0639\u064b\u0627':'Top sellers','\u0622\u062e\u0631 \u0627\u0644\u0637\u0644\u0628\u0627\u062a':'Latest orders','\u0627\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628 \u0623\u0648 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644':'Search by name, order no. or phone','\u0643\u0644 \u0627\u0644\u062d\u0627\u0644\u0627\u062a':'All statuses','\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a':'No orders','\u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0644\u0639\u0645\u064a\u0644':'WhatsApp customer','\u0627\u0644\u0634\u062d\u0646':'Shipping','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a':'Total','\u0631\u0628\u062d \u062a\u0642\u062f\u064a\u0631\u064a':'est. profit','\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0637\u0644\u0628':'Cancel order','\u0625\u0639\u0627\u062f\u0629 \u062a\u0641\u0639\u064a\u0644':'Reactivate','\u0637\u0628\u0627\u0639\u0629':'Print','\u062a\u0645 \u0627\u0644\u062a\u062d\u062f\u064a\u062b':'Updated','\u0639\u062f\u062f \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a':'Products','\u0642\u064a\u0645\u0629 \u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Stock value','\u0642\u064a\u0645\u0629 \u0627\u0644\u0628\u064a\u0639 \u0627\u0644\u0645\u062a\u0648\u0642\u0639\u0629':'Expected sales value','\u0646\u0627\u0642\u0635 / \u0645\u0646\u062a\u0647\u064a':'Low / out','\u0627\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0643\u0648\u062f':'Search by name or code','\u0627\u0644\u0643\u0648\u062f':'Code','\u0627\u0644\u0645\u0646\u062a\u062c':'Product','\u0627\u0644\u0643\u0645\u064a\u0629':'Qty','\u0627\u0644\u062a\u0643\u0644\u0641\u0629':'Cost','\u0627\u0644\u0628\u064a\u0639':'Price','\u0627\u0644\u0647\u0627\u0645\u0634':'Margin','\u062a\u0639\u062f\u064a\u0644':'Edit','\u0622\u062e\u0631 \u062d\u0631\u0643\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Recent stock movements','\u0644\u0627 \u062a\u0648\u062c\u062f \u062d\u0631\u0643\u0627\u062a \u0628\u0639\u062f':'No movements yet','\u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629':'Current qty','\u0632\u064a\u0627\u062f\u0629 \u0623\u0648 \u0646\u0642\u0635 (\u0627\u0643\u062a\u0628 -3 \u0644\u0644\u0646\u0642\u0635)':'Increase or decrease (type -3 to reduce)','\u0645\u062b\u0627\u0644: 10 \u0623\u0648':'e.g. 10 or','\u0627\u0644\u0633\u0628\u0628':'Reason','\u062c\u0631\u062f':'Stock count','\u062a\u0627\u0644\u0641':'Damaged','\u0647\u062f\u064a\u0629 / \u0639\u064a\u0646\u0629':'Gift / sample','\u0645\u0631\u062a\u062c\u0639':'Return','\u0623\u062e\u0631\u0649':'Other','\u0633\u0639\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 (\u0627\u0644\u062a\u0643\u0644\u0641\u0629)':'Purchase price (cost)','\u062d\u0641\u0638':'Save','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638':'Saved','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621':'Purchase order','\u0645\u0648\u0631\u062f':'supplier','\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621':'Purchase orders','\u0635\u0646\u0641':'items','\u0628\u0627\u0642\u064a':'remaining','\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645':'Received','\u0645\u0633\u062a\u0646\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645':'Waiting to receive','\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0648\u0627\u0645\u0631':'No orders yet','\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646':'Suppliers','\u0623\u0645\u0631':'PO','\u0623\u0636\u0641 \u0623\u0648\u0644 \u0645\u0648\u0631\u062f':'Add your first supplier','\u062a\u0639\u062f\u064a\u0644 \u0645\u0648\u0631\u062f':'Edit supplier','\u0645\u0648\u0631\u062f \u062c\u062f\u064a\u062f':'New supplier','\u0627\u0644\u0627\u0633\u0645':'Name','\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644':'Phone','\u0645\u0644\u0627\u062d\u0638\u0627\u062a':'Notes','\u062d\u0630\u0641':'Delete','\u0627\u0643\u062a\u0628 \u0627\u0644\u0627\u0633\u0645':'Enter a name','\u062d\u0630\u0641 \u0627\u0644\u0645\u0648\u0631\u062f\u061f':'Delete this supplier?','\u0627\u0644\u0645\u062f\u0641\u0648\u0639 \u0644\u0644\u0645\u0648\u0631\u062f':'Paid to supplier','\u062d\u0641\u0638 \u0627\u0644\u062f\u0641\u0639':'Save payment','\u0627\u0633\u062a\u0644\u0627\u0645 \u0627\u0644\u0628\u0636\u0627\u0639\u0629':'Receive goods','\u064a\u0632\u0648\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646':'adds to stock','\u0625\u0644\u063a\u0627\u0621':'Cancel','\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645 \u0648\u0632\u0627\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Received, stock increased','\u062a\u0645 \u0627\u0644\u0625\u0644\u063a\u0627\u0621':'Cancelled','\u0623\u0636\u0641 \u0645\u0648\u0631\u062f \u0627\u0644\u0623\u0648\u0644':'Add a supplier first','\u0623\u0645\u0631 \u0634\u0631\u0627\u0621 \u062c\u062f\u064a\u062f':'New purchase order','\u0627\u0644\u0645\u0648\u0631\u062f':'Supplier','\u0627\u0644\u0623\u0635\u0646\u0627\u0641':'Items','\u0627\u0644\u0645\u062f\u0641\u0648\u0639 \u0645\u0642\u062f\u0645\u064b\u0627':'Paid in advance','\u062d\u0641\u0638 \u0627\u0644\u0623\u0645\u0631':'Save order','\u0623\u0636\u0641 \u0635\u0646\u0641':'Add item','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0623\u0645\u0631':'Order saved','\u0631\u0648\u0627\u062a\u0628':'Salaries','\u0645\u0634\u062a\u0631\u064a\u0627\u062a \u0645\u062a\u0646\u0648\u0639\u0629':'Misc. purchases','\u0643\u0627\u0634 \u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645':'Cash on delivery','\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631':'This month','\u0622\u062e\u0631 30 \u064a\u0648\u0645':'Last 30 days','\u0627\u0644\u0643\u0644':'All time','\u0645\u0635\u0631\u0648\u0641':'expense','\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0623\u0631\u0628\u0627\u062d \u0648\u0627\u0644\u062e\u0633\u0627\u0626\u0631':'Profit & loss','\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a (\u0637\u0644\u0628\u0627\u062a \u0645\u0633\u0644\u0651\u0645\u0629)':'Sales (delivered orders)','\u062a\u0643\u0644\u0641\u0629 \u0627\u0644\u0628\u0636\u0627\u0639\u0629 \u0627\u0644\u0645\u0628\u0627\u0639\u0629':'Cost of goods sold','\u0645\u062c\u0645\u0644 \u0627\u0644\u0631\u0628\u062d':'Gross profit','\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a':'Expenses','\u0627\u0644\u062a\u062d\u0635\u064a\u0644 \u062d\u0633\u0628 \u0627\u0644\u062f\u0641\u0639':'Collections by payment method','\u0645\u062e\u0632\u0648\u0646 \u0628\u0627\u0644\u062a\u0643\u0644\u0641\u0629 (\u0623\u0635\u0648\u0644)':'Stock at cost (assets)','\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639':'Expenses by type','\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0635\u0631\u0648\u0641\u0627\u062a':'No expenses','\u0633\u062c\u0644 \u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a':'Expense log','\u062a\u0639\u062f\u064a\u0644 \u0645\u0635\u0631\u0648\u0641':'Edit expense','\u0645\u0635\u0631\u0648\u0641 \u062c\u062f\u064a\u062f':'New expense','\u0627\u0644\u0646\u0648\u0639':'Type','\u0627\u0644\u0645\u0628\u0644\u063a':'Amount','\u0627\u0644\u062a\u0627\u0631\u064a\u062e':'Date','\u0645\u0644\u0627\u062d\u0638\u0629':'Note','\u0627\u0643\u062a\u0628 \u0627\u0644\u0645\u0628\u0644\u063a':'Enter the amount','\u062d\u0630\u0641 \u0627\u0644\u0645\u0635\u0631\u0648\u0641\u061f':'Delete this expense?','\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0639\u0645\u0644\u0627\u0621':'Total customers','\u0639\u0645\u0644\u0627\u0621 \u0645\u062a\u0643\u0631\u0631\u064a\u0646':'Repeat customers','\u0645\u062a\u0648\u0633\u0637 \u0642\u064a\u0645\u0629 \u0627\u0644\u0637\u0644\u0628':'Average order value','\u0627\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644':'Search by name or phone','\u0622\u062e\u0631 \u0637\u0644\u0628':'last order','\u0648\u0627\u062a\u0633\u0627\u0628':'WhatsApp','\u0639\u062f\u062f \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646':'Employees','\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0631\u0648\u0627\u062a\u0628 \u0634\u0647\u0631\u064a\u064b\u0627':'Total monthly payroll','\u0645\u0648\u0638\u0641':'employee','\u062d\u0627\u0636\u0631':'Present','\u062d\u0636\u0648\u0631 \u0627\u0644\u064a\u0648\u0645':'Check in today','\u0627\u062a\u062f\u0641\u0639':'Paid','\u0635\u0631\u0641 \u0627\u0644\u0631\u0627\u062a\u0628':'Pay salary','\u0623\u0636\u0641 \u0623\u0648\u0644 \u0645\u0648\u0638\u0641':'Add your first employee','\u0635\u0631\u0641 \u0627\u0644\u0631\u0627\u062a\u0628 \u0628\u064a\u062a\u0633\u062c\u0651\u0644 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627 \u0643\u0645\u0635\u0631\u0648\u0641':'Paying a salary is logged automatically as an expense','\u0641\u064a \u0627\u0644\u0645\u062d\u0627\u0633\u0628\u0629':'in Accounting','\u062a\u0639\u062f\u064a\u0644 \u0645\u0648\u0638\u0641':'Edit employee','\u0645\u0648\u0638\u0641 \u062c\u062f\u064a\u062f':'New employee','\u0627\u0644\u0648\u0638\u064a\u0641\u0629':'Role','\u0627\u0644\u0631\u0627\u062a\u0628 \u0627\u0644\u0634\u0647\u0631\u064a':'Monthly salary','\u062d\u0630\u0641 \u0627\u0644\u0645\u0648\u0638\u0641\u061f':'Delete this employee?','\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0637\u0644\u0628\u0627\u062a':'Export orders','\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Export inventory','\u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a':'Export expenses','\u0623\u062f\u0627\u0621 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a (\u0637\u0644\u0628\u0627\u062a \u0645\u0633\u0644\u0651\u0645\u0629)':'Product performance (delivered orders)','\u0645\u0628\u064a\u0639':'Sold','\u0625\u064a\u0631\u0627\u062f':'Revenue','\u0631\u0628\u062d':'Profit','\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a \u062d\u0633\u0628 \u0627\u0644\u0645\u062d\u0627\u0641\u0638\u0629':'Sales by governorate','\u0646\u0633\u062e\u0629 \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0628\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u0647\u0645\u064a\u0629':'Demo version with fake data','\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0645\u0646 \u0628\u064a\u0627\u0646\u0627\u062a \u0645\u062a\u062c\u0631\u0643 \u0627\u0644\u062d\u0642\u064a\u0642\u064a\u0629 \u0647\u0646\u0627':'none of your real store data is here','\u0634\u063a\u0651\u0644 \u0645\u0644\u0641':'Run the file','\u0641\u064a':'in','\u0639\u0634\u0627\u0646 \u062a\u0641\u062a\u062d \u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646 \u0648\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a \u0648\u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a \u0648\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646':'to enable suppliers, purchases, expenses and employees','\u062a\u062d\u062f\u064a\u062b':'Refresh','\u062e\u0631\u0648\u062c':'Log out','\u0635\u0631\u0641 \u0631\u0627\u062a\u0628':'Pay salary of','\u0631\u0627\u062a\u0628':'Salary','\u062a\u0645 \u0627\u0644\u0635\u0631\u0641 \u0648\u0633\u064f\u062c\u0651\u0644 \u0643\u0645\u0635\u0631\u0648\u0641':'Paid and logged as an expense','\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644 \u0628\u0646\u0641\u0633 \u062d\u0633\u0627\u0628 \u0627\u0644\u0645\u0634\u0631\u0641 \u0628\u062a\u0627\u0639 \u0627\u0644\u0645\u062a\u062c\u0631':'Sign in with your store admin account','\u0627\u0644\u0625\u064a\u0645\u064a\u0644':'Email','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631':'Password','\u062f\u062e\u0648\u0644':'Sign in','\u062c\u0631\u0651\u0628 \u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u062a\u062c\u0631\u064a\u0628\u064a\u0629':'Try the demo','\u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628 \u0644\u064a\u0633 \u0645\u0634\u0631\u0641\u064b\u0627':'This account is not an admin','\u0623\u0636\u0641':'Add','\u0645\u062b\u0627\u0644':'e.g.'};
@@ -280,7 +280,7 @@ const RPC=async(f,a)=>A('/rest/v1/rpc/'+f,{method:'POST',body:a});
 const audLog=(action,ref,detail)=>{if(S.demo||S._audOff||!sess())return;if(!['login','logout','reset','order','order_status','payment','order_delete','stock','stock_set','invoice','sale','purchase','po','cost','product','product_edit','team','customer','count','record','expense','hr','supplier','settings','promo','password','attendance'].includes(action))return;return A0('/rest/v1/rpc/admin_log',{method:'POST',body:{p_action:String(action).slice(0,40),p_ref:String(ref==null?'':ref).slice(0,120),p_detail:String(detail==null?'':detail).slice(0,500)}}).catch(e=>{if(e&&(e.status===404||/admin_log/i.test(e.message||'')))S._audOff=1})};
 const audPick=d=>{if(!d||typeof d!=='object')return'';const b=[];['name','nameEn','title','category','supplier','code','customerName','no'].forEach(k=>{if(d[k]!=null&&d[k]!==''&&b.length<3)b.push(String(d[k]))});['amount','price','total','salary','cost'].forEach(k=>{if(d[k]!=null&&d[k]!==''&&b.length<5)b.push(k+' '+d[k])});return b.join(', ')};
 const KMAP={expense:'expense',hidecust:'customer',attendance:'hr',employee:'hr',supplier:'supplier',purchase:'purchase',invoice:'invoice',stockmove:'stock'};
-const audRec=(kind,verb,data)=>{if(kind==='invoice'&&verb==='Edited')return;if(kind==='count'){const L=(data&&data.lines)||[];return audLog('count','',String((data&&data.counted)||0)+'|'+String((data&&data.total)||0)+'|'+String(L.filter(l=>Number(l.diff)!==0).length))}if(kind==='attendance'&&!(data&&data.hidecust)){const emp=((S.R&&S.R.employee)||[]).find(x=>String(x.id)===String((data||{}).empId));const nm=emp?((emp.data||{}).name||(emp.data||{}).n||''):'';return audLog('attendance',String(((data||{}).empId)||''),'Added attendance: '+nm)}if(kind==='close'){const dt=data||{};return audLog('record','','Added close: expected '+Math.round(Number(dt.expected)||0)+', counted '+Math.round(Number(dt.counted)||0))}const hc=kind==='attendance'&&data&&data.hidecust;audLog(hc?'customer':(KMAP[kind]||'record'),hc?(data.phone||data.key):(data&&(data.name||data.no||data.id)||''),(hc?'Deleted customer from list: '+(data.name||'')+' ':verb+' '+kind+': ')+audPick(data))};
+const audRec=(kind,verb,data)=>{if(kind==='staffperm')return;if(kind==='invoice'&&verb==='Edited')return;if(kind==='count'){const L=(data&&data.lines)||[];return audLog('count','',String((data&&data.counted)||0)+'|'+String((data&&data.total)||0)+'|'+String(L.filter(l=>Number(l.diff)!==0).length))}if(kind==='attendance'&&!(data&&data.hidecust)){const emp=((S.R&&S.R.employee)||[]).find(x=>String(x.id)===String((data||{}).empId));const nm=emp?((emp.data||{}).name||(emp.data||{}).n||''):'';return audLog('attendance',String(((data||{}).empId)||''),'Added attendance: '+nm)}if(kind==='close'){const dt=data||{};return audLog('record','','Added close: expected '+Math.round(Number(dt.expected)||0)+', counted '+Math.round(Number(dt.counted)||0))}const hc=kind==='attendance'&&data&&data.hidecust;audLog(hc?'customer':(KMAP[kind]||'record'),hc?(data.phone||data.key):(data&&(data.name||data.no||data.id)||''),(hc?'Deleted customer from list: '+(data.name||'')+' ':verb+' '+kind+': ')+audPick(data))};
 const invTxt=dt=>{if(!dt)return'Invoice created';const ls=(dt.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+String(l.name||'')+' x'+l.qty).join('\u060c ');return 'INV:'+T('created invoice '+(dt.no||'')+' for '+(dt.customerName||'')+', total '+dt.total+' EGP ('+ls+')','\u0639\u0645\u0644 \u0641\u0627\u062a\u0648\u0631\u0629 '+(dt.no||'')+' \u0644\u0644\u0639\u0645\u064a\u0644 '+(dt.customerName||'')+' \u0628\u0625\u062c\u0645\u0627\u0644\u064a '+dt.total+' \u062c.\u0645 ('+ls+')')};
 const purTxt=id=>{const rec=((S.R&&S.R.purchase)||[]).concat(S.PO||[]).find(x=>x&&String(x.id)===String(id));const dt=rec&&rec.data;if(!dt)return'Purchase received into stock';const ls=(dt.lines||[]).map(l=>(pcode(l.productId,l.name)?pcode(l.productId,l.name)+' ':'')+String(l.name||'')+' x'+l.qty).join('\u060c ');return 'PUR:'+T('received purchase order '+id+(dt.supplier?' from '+dt.supplier:'')+' into stock ('+ls+')','\u0627\u0633\u062a\u0644\u0645 \u0623\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 '+id+(dt.supplier?' \u0645\u0646 '+dt.supplier:'')+' \u0648\u0632\u0648\u0651\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646 ('+ls+')')};
 function audAuto(p,o){const m=String(o.method||'GET').toUpperCase();if(m==='GET'||/admin_log|admin_audit/.test(p))return;const b=o.body||{};
@@ -324,7 +324,7 @@ async function load(light){
   if(x){const [costs,st,role,po,cu,pc0,oc]=x;
    S._costErr=costs==='__err';S._cm=Array.isArray(costs)?Object.fromEntries(costs.map(c=>[c.id||c.product_id,c.cost])):(costs&&costs!=='__err'?costs:{});S._oc=oc&&typeof oc==='object'?oc:{};
    if(st){S.pre=(st[0]&&st[0].data.codePrefix)||'F';S.store=(st[0]&&st[0].data)||{};S._bl=1;try{const n=String(S.store.storeName||'').trim();if(n)localStorage.setItem('erpbrand',n);else localStorage.removeItem('erpbrand')}catch(e){}setDir();try{window.espSync&&window.espSync()}catch(e){}}else{S.pre='F';S.store=S.store||{}}
-   if(role){S.roleUnverified=false;S.isOwner=role==='owner';S.role=(role==='owner'||role==='admin')?'owner':'staff'}else if(!S.role||S.roleUnverified){S.roleUnverified=true;S.role='staff'}
+   if(role){S.roleUnverified=false;S.isOwner=role==='owner';S.rawRole=String(role||'').toLowerCase();S.role=(role==='owner'||role==='admin')?'owner':'staff'}else if(!S.role||S.roleUnverified){S.roleUnverified=true;S.role='staff'}
    S.PO=po;S.CU=cu;
    if(S.role==='staff')S.PC=[];else S.PC=pc0==='__none'?null:pc0==='__err'?(S.PC||[]):pc0}
   const cm=S._cm||{};
@@ -955,7 +955,7 @@ const PERMK=()=>APPS.filter(a=>STAFF_OK.includes(a[0]));
 const permTxt=ph=>{const w=permRow(ph),arr=w&&Array.isArray(w.data.sections)?w.data.sections.filter(k=>STAFF_OK.includes(k)):null,n=arr?arr.length:STAFF.filter(k=>STAFF_OK.includes(k)).length;return T('Sections','\u0627\u0644\u0623\u0642\u0633\u0627\u0645')+': '+fn(n)+' / '+fn(STAFF_OK.length)+(arr?'':' ('+T('default','\u0627\u0641\u062a\u0631\u0627\u0636\u064a')+')')};
 const permBoxes=sel=>`<div class="pbx" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:6px">${PERMK().map(a=>`<label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-pk="${a[0]}" ${sel.includes(a[0])?'checked':''} style="width:auto"> ${T(a[1],a[2])}</label>`).join('')}</div>`;
 const permGet=r=>$$('[data-pk]',r).filter(x=>x.checked).map(x=>x.dataset.pk);
-const permSave=async(ph,list)=>{list=list.filter(k=>STAFF_OK.includes(k));const w=permRow(ph);if(w)await Q.upd(w,{phone:ph,sections:list});else await Q.add('staffperm',{phone:ph,sections:list});await load()};
+const permSave=async(ph,list,caps)=>{list=list.filter(k=>STAFF_OK.includes(k));caps=(Array.isArray(caps)?caps:[]).filter(k=>typeof CAPKEYS==='function'?CAPKEYS().indexOf(k)>=0:true);const w=permRow(ph);if(w)await Q.upd(w,Object.assign({},w.data,{phone:ph,sections:list,caps:caps}));else await Q.add('staffperm',{phone:ph,sections:list,caps:caps});await load()};
 function team(){return `<h2>${T('Admins','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646')}</h2><p class="sub">${T('People who can log in to this system.','\u0627\u0644\u0646\u0627\u0633 \u0627\u0644\u0644\u064a \u064a\u0642\u062f\u0631\u0648\u0627 \u064a\u062f\u062e\u0644\u0648\u0627 \u0627\u0644\u0633\u064a\u0633\u062a\u0645 \u062f\u0647.')}</p><div class="card" id="tm"><div class="mut">${T('Loading...','\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...')}</div></div>
  <div class="card"><h3>${T('Add a supervisor by mobile number','\u0625\u0636\u0627\u0641\u0629 \u0645\u0634\u0631\u0641 \u0628\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644')}</h3><div class="f2"><div><label>${T('Name','\u0627\u0644\u0627\u0633\u0645')}</label><input id="sn" maxlength="60"></div><div><label>${T('Mobile number (their login)','\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 (\u0647\u0648 \u0627\u0644\u0644\u064a \u0628\u064a\u062f\u062e\u0644 \u0628\u064a\u0647)')}</label><input id="sp" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div></div><div class="f2"><div><label>${T('Role','\u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0629')}</label><select id="sr"><option value="staff">${T('Supervisor (choose sections)','\u0645\u0634\u0631\u0641 (\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0623\u0642\u0633\u0627\u0645)')}</option><option value="admin">${T('Admin (full)','\u0623\u062f\u0645\u0646 (\u0643\u0627\u0645\u0644)')}</option></select></div><div><label>${T('First password (8+ characters)','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u0645\u0628\u062f\u0626\u064a\u0629 (8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0643\u062b\u0631)')}</label><div style="display:flex;gap:6px"><input id="sw" dir="ltr" type="text" autocomplete="off"><button class="btn sm g2" type="button" id="sg">${T('Generate','\u062a\u0648\u0644\u064a\u062f')}</button></div></div></div><div id="spw" style="margin-top:10px"><label>${T('What this supervisor can see','\u0627\u0644\u0644\u064a \u064a\u0642\u062f\u0631 \u0627\u0644\u0645\u0634\u0631\u0641 \u064a\u0634\u0648\u0641\u0647')}</label>${permBoxes(STAFF)}</div><div class="bar" style="margin-top:10px"><button class="btn" id="sa">${T('Create supervisor','\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0641')}</button></div><small class="mut">${T('They log in with this mobile number and password (no SMS). They must choose their own password the first time they log in.','\u0628\u064a\u062f\u062e\u0644 \u0628\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u062f\u064a (\u0645\u0646 \u063a\u064a\u0631 SMS). \u0644\u0627\u0632\u0645 \u064a\u062e\u062a\u0627\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631 \u062e\u0627\u0635\u0629 \u0628\u064a\u0647 \u0623\u0648\u0644 \u0645\u0627 \u064a\u062f\u062e\u0644.')}</small></div>
  <div class="card"><label>${T('Add an admin by email','\u0625\u0636\u0627\u0641\u0629 \u0645\u0634\u0631\u0641 \u0628\u0627\u0644\u0625\u064a\u0645\u064a\u0644')}</label><input id="ae" type="email" dir="ltr" placeholder="name@example.com"><div class="bar" style="margin-top:10px"><button class="btn" id="aa">${T('Add','\u0625\u0636\u0627\u0641\u0629')}</button></div>
@@ -1000,7 +1000,7 @@ AFTER.cats=()=>{const R0=()=>render();
 const AUT={reset:['Reset','\u062a\u0635\u0641\u064a\u0631'],login:['Login','\u062f\u062e\u0648\u0644'],order_status:['Order status','\u062d\u0627\u0644\u0629 \u0627\u0644\u0637\u0644\u0628'],order:['Order','\u0637\u0644\u0628'],order_delete:['Order deleted','\u062d\u0630\u0641 \u0637\u0644\u0628'],stock:['Stock','\u0627\u0644\u0645\u062e\u0632\u0648\u0646'],payment:['Payment','\u0627\u0644\u062f\u0641\u0639'],product:['Product','\u0645\u0646\u062a\u062c'],cost:['Cost price','\u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629'],expense:['Expense','\u0645\u0635\u0631\u0648\u0641'],customer:['Customer','\u0639\u0645\u064a\u0644'],settings:['Settings','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a'],promo:['Promo code','\u0643\u0648\u062f \u062e\u0635\u0645'],team:['Team','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646'],password:['Password','\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631'],invoice:['Invoice','\u0641\u0627\u062a\u0648\u0631\u0629'],purchase:['Purchase','\u0645\u0634\u062a\u0631\u064a\u0627\u062a'],supplier:['Supplier','\u0645\u0648\u0631\u062f'],hr:['Employees','\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646'],po:['PO','PO'],other:['Other','\u0623\u062e\u0631\u0649'],record:['Record','\u0633\u062c\u0644']};
 const AUK=['login','logout','reset','order','order_status','payment','order_delete','stock','stock_set','invoice','sale','purchase','po','cost','product','product_edit','team','customer','count','record','expense','hr','supplier','settings','promo','password','attendance'];
 const STA={pending:['pending','\u0642\u064a\u062f \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631'],confirmed:['confirmed','\u0645\u0624\u0643\u062f'],processing:['processing','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632'],shipped:['shipped','\u0627\u062a\u0634\u062d\u0646'],delivered:['delivered','\u0627\u062a\u0633\u0644\u0645'],cancelled:['cancelled','\u0627\u062a\u0644\u063a\u0649'],canceled:['cancelled','\u0627\u062a\u0644\u063a\u0649'],returned:['returned','\u0645\u0631\u062a\u062c\u0639'],completed:['completed','\u0645\u0643\u062a\u0645\u0644']};
-const audLine=r=>{const d=String(r.detail||''),a=r.action,rf=String(r.ref||''),nb=x=>String(x).replace(/-/g,'\u2011'),R=rf?'\u2066'+nb(rf)+'\u2069':'',who=audWho(r),
+const audTr=t=>String(t).replace(/Created supervisor/g,T('added a supervisor','\u0623\u0636\u0627\u0641 \u0645\u0634\u0631\u0641')).replace(/Removed customer/g,T('removed a customer','\u062d\u0630\u0641 \u0639\u0645\u064a\u0644')).replace(/Customer note edited/g,T('edited a customer note','\u0639\u062f\u0651\u0644 \u0645\u0644\u0627\u062d\u0638\u0629 \u0639\u0645\u064a\u0644')).replace(/Cancelled invitation/g,T('cancelled an invitation','\u0623\u0644\u063a\u0649 \u062f\u0639\u0648\u0629')).replace(/Changed password/g,T('changed a password','\u063a\u064a\u0651\u0631 \u0643\u0644\u0645\u0629 \u0633\u0631')).replace(/\(staff\)/g,T('(supervisor)','(\u0645\u0634\u0631\u0641)')).replace(/\(admin\)/g,T('(full admin)','(\u0623\u062f\u0645\u0646 \u0643\u0627\u0645\u0644)')).replace(/\(owner\)/g,T('(the owner)','(\u0635\u0627\u062d\u0628 \u0627\u0644\u062d\u0633\u0627\u0628)'));const audLine=r=>{const d=audTr(String(r.detail||'')),a=r.action,rf=String(r.ref||''),nb=x=>String(x).replace(/-/g,'\u2011'),R=rf?'\u2066'+nb(rf)+'\u2069':'',who=audWho(r),
  O=rf&&(S.O||[]).find(o=>String(o.id)===rf),oc=O&&O.customerName?T(' (customer: '+O.customerName+')',' (\u0627\u0644\u0639\u0645\u064a\u0644: '+O.customerName+')'):'',W=S.demo&&false;let m;
  const P=id=>{const p=(S.P||[]).find(x=>x.id===id);return p?(p.name+' ('+nb(p.code||id)+')'):nb(id||'')};
  const X=t=>who+' '+t;
@@ -1025,7 +1025,7 @@ const audLine=r=>{const d=String(r.detail||''),a=r.action,rf=String(r.ref||''),n
  if(a==='cost')return X(T('changed cost price of ','\u0639\u062f\u0651\u0644 \u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629: ')+P(rf)+T(' to ',' \u0644\u0640 ')+nb(String(d).replace(/^Cost price set to /i,'')));
  if(a==='sale')return X(T('confirmed invoice ','\u0623\u0643\u0651\u062f \u0641\u0627\u062a\u0648\u0631\u0629 ')+R+oc);
  if(a==='order_delete')return X(T('deleted order ','\u062d\u0630\u0641 \u0627\u0644\u0637\u0644\u0628 ')+R+oc);
- if(a==='team')return X(T('team: ','\u0627\u0644\u0641\u0631\u064a\u0642: ')+d);
+ if(a==='team'){const nm=((d.match(/name=([^|]*)/)||[])[1]||'').trim()||nb(rf);const cs=((d.match(/caps=([^|]*)/)||[])[1]||'').split(',').filter(Boolean).map(function(k){var c=(typeof CAPS==='function'?CAPS():[]).filter(function(x){return x[0]===k})[0];return c?T(c[1],c[2]):''}).filter(Boolean);const ss=((d.match(/sections=([^|]*)/)||[])[1]||'').split(',').filter(Boolean).map(function(k){var ap=APPS.filter(function(x){return x[0]===k})[0];return ap?T(ap[1],ap[2]):''}).filter(Boolean);if(!/caps=|sections=/.test(d))return X(T('team: ','\u0627\u0644\u0641\u0631\u064a\u0642: ')+d);return X(T('saved the permissions of the supervisor '+nm,'\u062d\u0641\u0638 \u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0627\u0644\u0645\u0634\u0631\u0641 '+nm))+(cs.length?' \u2014 '+cs.join('\u060c '):' \u2014 '+T('nothing allowed','\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0645\u0633\u0645\u0648\u062d\u0629'))+(ss.length?T(' | sections: ',' | \u0627\u0644\u0623\u0642\u0633\u0627\u0645: ')+ss.join('\u060c '):'')}
  if(a==='customer')return X(T('customers: ','\u0627\u0644\u0639\u0645\u0644\u0627\u0621: ')+d+(rf?' \u00b7 '+nb(rf):''));
  if(a==='count'){const q=String(d||'').split('|');return X(T('recorded a stock count: ','\u0633\u062c\u0651\u0644 \u062c\u0631\u062f: ')+nb(q[0]||'0')+T(' items, ',' \u0635\u0646\u0641\u060c ')+nb(q[2]||'0')+T(' differences',' \u0641\u0631\u0648\u0642'))}
  if(a==='attendance'){const mm2=String(d||'').match(/^(Added|Deleted)\s+attendance\s*:?\s*(.*)$/);const nm=mm2?mm2[2]:String(d||'');return X((mm2&&mm2[1]==='Deleted'?T('removed attendance of ','\u062d\u0630\u0641 \u062d\u0636\u0648\u0631 '):T('recorded attendance of ','\u0633\u062c\u0651\u0644 \u062d\u0636\u0648\u0631 '))+(nm||nb(rf)||''))}
@@ -1033,9 +1033,9 @@ const audLine=r=>{const d=String(r.detail||''),a=r.action,rf=String(r.ref||''),n
   let s2=String(d||''),vv=T('recorded ','\u0633\u062c\u0651\u0644: '),kk='',tail='';
   const mm=s2.match(/^(Added|Edited|Deleted)\s+([A-Za-z]+)\s*:?\s*(.*)$/);
   if(mm){vv=mm[1]==='Added'?T('recorded ','\u0633\u062c\u0651\u0644: '):mm[1]==='Edited'?T('edited ','\u0639\u062f\u0651\u0644 '):T('deleted ','\u062d\u0630\u0641 ');
-   const K={attendance:T('attendance','\u062d\u0636\u0648\u0631'),close:T('day close','\u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645'),expense:T('an expense','\u0645\u0635\u0631\u0648\u0641'),employee:T('an employee','\u0645\u0648\u0638\u0641'),supplier:T('a supplier','\u0645\u0648\u0631\u062f'),purchase:T('a purchase','\u0634\u0631\u0627\u0621'),invoice:T('an invoice','\u0641\u0627\u062a\u0648\u0631\u0629'),stockmove:T('a stock movement','\u062d\u0631\u0643\u0629 \u0645\u062e\u0632\u0648\u0646'),ret:T('a return','\u0645\u0631\u062a\u062c\u0639'),count:T('a stock count','\u062c\u0631\u062f')};
+   const K={attendance:T('attendance','\u062d\u0636\u0648\u0631'),close:T('day close','\u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645'),expense:T('an expense','\u0645\u0635\u0631\u0648\u0641'),employee:T('an employee','\u0645\u0648\u0638\u0641'),supplier:T('a supplier','\u0645\u0648\u0631\u062f'),purchase:T('a purchase','\u0634\u0631\u0627\u0621'),invoice:T('an invoice','\u0641\u0627\u062a\u0648\u0631\u0629'),stockmove:T('a stock movement','\u062d\u0631\u0643\u0629 \u0645\u062e\u0632\u0648\u0646'),ret:T('a return','\u0645\u0631\u062a\u062c\u0639'),count:T('a stock count','\u062c\u0631\u062f'),staffperm:T('a supervisor permissions change','\u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0645\u0634\u0631\u0641'),customer:T('a customer','\u0639\u0645\u064a\u0644'),product:T('a product','\u0645\u0646\u062a\u062c'),settings:T('the settings','\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a'),promo:T('a promo code','\u0643\u0648\u062f \u062e\u0635\u0645'),password:T('a password','\u0643\u0644\u0645\u0629 \u0633\u0631'),team:T('an admin account','\u062d\u0633\u0627\u0628 \u0645\u0634\u0631\u0641'),record:T('a record','\u0633\u062c\u0644')};
    const kn=String(mm[2]||'').toLowerCase();
-   kk=K[kn]||mm[2];tail=mm[3]||'';
+   kk=K[kn]||(/^[a-z_]+$/i.test(String(mm[2]||''))?T('a record','\u0633\u062c\u0644'):mm[2]);tail=mm[3]||'';
    if(kn==='close'&&mm[1]==='Added'){vv=T('closed the day ','\u0639\u0645\u0644 \u062a\u0642\u0641\u064a\u0644 \u0627\u0644\u064a\u0648\u0645 ');kk=''}}
   else tail=s2;
   tail=tail.replace(/\bamount\b/gi,T('amount','\u0627\u0644\u0645\u0628\u0644\u063a')).replace(/\bprice\b/gi,T('price','\u0633\u0639\u0631 \u0627\u0644\u0628\u064a\u0639')).replace(/\btotal\b/gi,T('total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a')).replace(/\bcost\b/gi,T('cost','\u0633\u0639\u0631 \u0627\u0644\u062a\u0643\u0644\u0641\u0629')).replace(/\bsalary\b/gi,T('salary','\u0627\u0644\u0631\u0627\u062a\u0628')).replace(/\bexpected\b/gi,T('expected','\u0627\u0644\u0645\u062a\u0648\u0642\u0639')).replace(/\bcounted\b/gi,T('counted','\u0627\u0644\u0639\u062f\u0651'));
@@ -1045,9 +1045,9 @@ const audLine=r=>{const d=String(r.detail||''),a=r.action,rf=String(r.ref||''),n
  if(a==='promo')return X(T('promo code ','\u0643\u0648\u062f \u062e\u0635\u0645 ')+nb(String(rf).split(/\s+/)[0])+(/deleted/i.test(d)?T(' deleted',' \u0627\u062a\u062d\u0630\u0641'):''));
  if(a==='password')return X(T('changed his own password','\u063a\u064a\u0651\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0628\u062a\u0627\u0639\u062a\u0647'));
 return X(T('did an action','\u0639\u0645\u0644 \u0639\u0645\u0644\u064a\u0629'))};
-const audWho=r=>r.role==='owner'?'CEO':(r.name||r.person||String(r.email||'').replace('@farafero.local',''));
+const audWho=r=>r.role==='owner'?T('the owner','\u0635\u0627\u062d\u0628 \u0627\u0644\u062d\u0633\u0627\u0628'):(r.name||r.person||String(r.email||'').replace('@farafero.local',''));
 const audRole=r=>r.role==='owner'?T('owner','\u0627\u0644\u0645\u0627\u0644\u0643'):r.role==='admin'?T('admin','\u0623\u062f\u0645\u0646'):T('supervisor','\u0645\u0634\u0631\u0641');
-const cairo=(d,o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'Africa/Cairo'},o)).format(new Date(d));
+const cairo=(d,o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'Africa/Cairo'},o)).format(new Date(d));const ARMO=['\u064a\u0646\u0627\u064a\u0631','\u0641\u0628\u0631\u0627\u064a\u0631','\u0645\u0627\u0631\u0633','\u0623\u0628\u0631\u064a\u0644','\u0645\u0627\u064a\u0648','\u064a\u0648\u0646\u064a\u0648','\u064a\u0648\u0644\u064a\u0648','\u0623\u063a\u0633\u0637\u0633','\u0633\u0628\u062a\u0645\u0628\u0631','\u0623\u0643\u062a\u0648\u0628\u0631','\u0646\u0648\u0641\u0645\u0628\u0631','\u062f\u064a\u0633\u0645\u0628\u0631'];const ENMO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const audDate=t=>{let x=cairo(t,{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});if(LANG==='ar'){x=String(x).replace(/[A-Z][a-z]{2}/,function(m){const i=ENMO.indexOf(m);return i>=0?ARMO[i]:m})}return x};
 const cairoDay=d=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));return p};
 function aud(){if(!(S.isOwner||S.demo))return `<h2>${T('Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637')}</h2><div class="mut">${T('Only the owner can view the activity log.','\u0627\u0644\u0645\u0627\u0644\u0643 \u0628\u0633 \u0647\u0648 \u0627\u0644\u0644\u064a \u064a\u0642\u062f\u0631 \u064a\u0634\u0648\u0641 \u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637.')}</div>`;
  return `<h2>${T('Activity log','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637')}</h2><p class="sub">${T('Everything that happens in the admin: sales, purchases, returns, price and quantity changes, counts and deletions, with the product, the time and who did it (Cairo time).','\u0643\u0644 \u062d\u0631\u0643\u0629 \u0641\u064a \u0627\u0644\u0625\u062f\u0627\u0631\u0629: \u0628\u064a\u0639\u060c \u0634\u0631\u0627\u0621\u060c \u0645\u0631\u062a\u062c\u0639\u060c \u062a\u0639\u062f\u064a\u0644 \u0633\u0639\u0631 \u0623\u0648 \u0643\u0645\u064a\u0629\u060c \u062c\u0631\u062f\u060c \u0648\u062d\u0630\u0641 \u2014 \u0628\u0627\u0644\u0635\u0646\u0641 \u0648\u0627\u0644\u0648\u0642\u062a \u0648\u0645\u064a\u0646 \u0639\u0645\u0644\u0647\u0627 (\u0628\u062a\u0648\u0642\u064a\u062a \u0627\u0644\u0642\u0627\u0647\u0631\u0629).')}</p>
@@ -1057,7 +1057,7 @@ AFTER.aud=async()=>{const box=$('#aul');if(!box)return;let L;
  try{L=S.demo?(window.__aud||[]):(await RPC('admin_audit_list',{p_limit:3000}))||[];L=L.filter(r=>AUK.includes(r.action)).sort((x,y)=>new Date(y.at)-new Date(x.at))}catch(e){box.innerHTML=`<div class="bad">${T('The activity log is not enabled yet. Run the v35 SQL block in Supabase (once), then refresh.','\u0633\u062c\u0644 \u0627\u0644\u0646\u0634\u0627\u0637 \u0644\u0633\u0647 \u0645\u0634 \u0645\u062a\u0641\u0639\u0644. \u0634\u063a\u0651\u0644 \u0645\u0644\u0641 SQL \u0628\u062a\u0627\u0639 v35 \u0641\u064a Supabase \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0648\u0628\u0639\u062f\u064a\u0646 \u062d\u062f\u0651\u062b.')}</div>`;return}
  let lim=200;const flt=()=>L;
  const paint=()=>{const l=flt();$('#auc').textContent=l.length+' / '+L.length;
-  box.innerHTML=l.slice(0,lim).map(r=>`<div class="row" style="align-items:center;gap:8px"><div class="g" style="min-width:0"><span>${esc(audLine(r))}</span></div><small class="mut" dir="ltr" style="white-space:nowrap">${cairo(r.at,{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}</small></div>`).join('')||`<div class="mut">\u2014</div>`+(l.length>lim?`<div class="bar"><button class="btn sm g2" id="aum">${T('Show more','\u0639\u0631\u0636 \u0627\u0644\u0645\u0632\u064a\u062f')}</button></div>`:'');
+  box.innerHTML=l.slice(0,lim).map(r=>`<div class="row" style="align-items:center;gap:8px"><div class="g" style="min-width:0"><span>${esc(audLine(r))}</span></div><small class="mut" dir="ltr" style="white-space:nowrap">${audDate(r.at)}</small></div>`).join('')||`<div class="mut">\u2014</div>`+(l.length>lim?`<div class="bar"><button class="btn sm g2" id="aum">${T('Show more','\u0639\u0631\u0636 \u0627\u0644\u0645\u0632\u064a\u062f')}</button></div>`:'');
   if(l.length>lim){box.insertAdjacentHTML('beforeend',`<div class="bar" style="margin-top:8px"><button class="btn sm g2" id="aum">${T('Show more','\u0639\u0631\u0636 \u0627\u0644\u0645\u0632\u064a\u062f')}</button></div>`);$('#aum').onclick=()=>{lim+=200;paint()}}
   localize(box)};
  $('#aux').onclick=()=>csv('activity-log',['time_cairo','person','role','type','ref','detail'],flt().map(r=>[cairo(r.at,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}),audWho(r),r.role,r.action,r.ref||'',r.detail||'']));
@@ -3836,6 +3836,341 @@ try {
     APPS.push(["sup", "Suppliers", "\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646", "cust", "#b69cff"]);
   if (typeof supView === "function") VIEWS.sup = supView;
 } catch (e) {}
+
+/* ---------- CEO / full admin only: prices, quantities, deleting ---------- */
+function FULLOK() {
+  var r = String((S && S.rawRole) || "").toLowerCase();
+  return !!(S.demo || r === "owner" || r === "admin");
+}
+function CAPON(k) {
+  if (FULLOK()) return true;
+  var w = permRow(myPhone());
+  var c = w && w.data && Array.isArray(w.data.caps) ? w.data.caps : [];
+  return c.indexOf(k) >= 0;
+}
+function lockMsg(k) {
+  if (k === "disc") return T("The manual discount at the cashier is off for this account. Ask the CEO.", "\u0627\u0644\u062e\u0635\u0645 \u0627\u0644\u064a\u062f\u0648\u064a \u0641\u064a \u0627\u0644\u0643\u0627\u0634\u064a\u0631 \u0645\u0642\u0641\u0648\u0644 \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647. \u0627\u0637\u0644\u0628\u0647 \u0645\u0646 \u0627\u0644\u0640 CEO.");
+  if (k === "sellprice") return T("Changing a price while selling is off for this account.", "\u062a\u0639\u062f\u064a\u0644 \u0633\u0639\u0631 \u0627\u0644\u0635\u0646\u0641 \u0648\u0642\u062a \u0627\u0644\u0628\u064a\u0639 \u0645\u0642\u0641\u0648\u0644 \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647.");
+  return T("Prices, quantities and deleting are for the CEO and the full admin only.", "\u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0648\u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0648\u0627\u0644\u062d\u0630\u0641 \u0644\u0644\u0640 CEO \u0648\u0627\u0644\u0623\u062f\u0645\u0646 \u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0633.");
+}
+function lockMsgOld() {
+  return T(
+    "Prices, quantities and deleting are for the CEO and the full admin only.",
+    "\u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0648\u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0648\u0627\u0644\u062d\u0630\u0641 \u0644\u0644\u0640 CEO \u0648\u0627\u0644\u0623\u062f\u0645\u0646 \u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0633.",
+  );
+}
+function lockBanner(host) {
+  if (!host || host.querySelector(".lockbn")) return;
+  var d = document.createElement("div");
+  d.className = "lockbn";
+  d.style.cssText =
+    "background:rgba(240,184,74,.14);border:1px solid #f0b84a;color:#f0b84a;border-radius:10px;padding:9px 11px;margin:6px 0 10px;font-size:13px;font-weight:700;line-height:1.5;text-align:start";
+  d.textContent = "\uD83D\uDD12 " + lockMsg();
+  var panel = host.querySelector(".modal > div") || host.firstElementChild || host;
+  var h = panel.querySelector ? panel.querySelector(".mh") : null;
+  if (h) panel.insertBefore(d, h.nextSibling);
+  else panel.insertBefore(d, panel.firstChild);
+}
+function lockScan() {
+  if (CAPON("del")) return;
+  var list = document.querySelectorAll(".modal #dl,.modal .btn.red,#root .btn.red,#root [data-del]");
+  Array.prototype.forEach.call(list, function (b) {
+    if (b.getAttribute("data-lockdel") === "1") return;
+    var tx = (b.textContent || "").trim();
+    if (!/\u062d\u0630\u0641|\u0645\u0633\u062d|Delete|Remove/i.test(tx)) return;
+    b.setAttribute("data-lockdel", "1");
+    b.style.opacity = ".5";
+    b.textContent = "\uD83D\uDD12 " + tx;
+  });
+}
+function lockProdModal() {
+  var m = document.querySelector(".modal");
+  if (!m) return;
+  [["pr", "price"], ["po", "price"], ["cs", "cost"], ["st", "qty"]].forEach(function (kk) {
+    if (CAPON(kk[1])) return;
+    var el = document.getElementById(kk[0]);
+    if (!el) return;
+    el.readOnly = true;
+    el.setAttribute("aria-readonly", "true");
+    el.style.opacity = ".5";
+    el.style.background = "rgba(255,255,255,.05)";
+    el.style.cursor = "not-allowed";
+  });
+  lockScan();
+  lockBanner(m);
+}
+(function () {
+  if (window.__lockIn) return;
+  window.__lockIn = 1;
+
+  var _del = Q.del;
+  Q.del = function () {
+    if (!CAPON("del")) {
+      toast(lockMsg(), 1);
+      return Promise.reject(new Error("locked"));
+    }
+    return _del.apply(Q, arguments);
+  };
+
+  var _pm = prodModal;
+  prodModal = function (id) {
+    if (!CAPON("add") && !id) {
+      toast(lockMsg(), 1);
+      return;
+    }
+    var r = _pm.apply(this, arguments);
+    if (!FULLOK()) setTimeout(lockProdModal, 30);
+    return r;
+  };
+
+  var _adj = adjModal;
+  adjModal = function () {
+    if (!CAPON("qty")) {
+      toast(lockMsg(), 1);
+      return;
+    }
+    return _adj.apply(this, arguments);
+  };
+
+  var _cnt = cntModal;
+  cntModal = function () {
+    if (!CAPON("qty")) {
+      toast(lockMsg(), 1);
+      return;
+    }
+    return _cnt.apply(this, arguments);
+  };
+
+  var _rd = render;
+  render = function () {
+    var r = _rd.apply(this, arguments);
+    if (!FULLOK()) setTimeout(lockScan, 60);
+    if (!CAPON("disc") || !CAPON("sellprice")) setTimeout(lockCash, 60);
+    return r;
+  };
+
+  var _md = modal;
+  modal = function () {
+    var m = _md.apply(this, arguments);
+    setTimeout(function () {
+      lockCash();
+      if (!CAPON("del")) lockScan();
+    }, 40);
+    return m;
+  };
+
+  function lockCash() {
+    var noDisc = !CAPON("disc"),
+      noPrice = !CAPON("sellprice");
+    ["ds", "pds"].forEach(function (id) {
+      if (!noDisc) return;
+      var el = document.getElementById(id);
+      if (!el || el.readOnly) return;
+      el.readOnly = true;
+      el.value = el.value === "0" ? "0" : el.value;
+      el.style.opacity = ".5";
+      el.style.cursor = "not-allowed";
+      el.title = lockMsg("disc");
+    });
+    if (!noPrice) return;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-p]"), function (el) {
+      if (el.readOnly) return;
+      el.readOnly = true;
+      el.style.opacity = ".5";
+      el.style.cursor = "not-allowed";
+      el.title = lockMsg("sellprice");
+    });
+  }
+
+  document.addEventListener(
+    "focusin",
+    function (e) {
+      var t = e.target;
+      if (!t || !t.matches) return;
+      if ((t.id === "ds" || t.id === "pds") && !CAPON("disc")) {
+        toast(lockMsg("disc"), 1);
+        t.blur();
+      } else if (t.hasAttribute("data-p") && !CAPON("sellprice")) {
+        toast(lockMsg("sellprice"), 1);
+        t.blur();
+      }
+    },
+    true,
+  );
+
+  document.addEventListener(
+    "click",
+    function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-lockdel]") : null;
+      if (!t || FULLOK()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toast(lockMsg(), 1);
+    },
+    true,
+  );
+})();
+
+/* ---------- per-admin capabilities, set from \u0627\u0644\u0645\u0634\u0631\u0641\u064a\u0646 ---------- */
+function CAPS() {
+  return [
+    ["price", "Edit product prices", "\u062a\u0639\u062f\u064a\u0644 \u0623\u0633\u0639\u0627\u0631 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a"],
+    ["cost", "Edit purchase cost", "\u062a\u0639\u062f\u064a\u0644 \u0633\u0639\u0631 \u0627\u0644\u0634\u0631\u0627\u0621"],
+    ["qty", "Edit quantities and stock counts", "\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0648\u0627\u0644\u062c\u0631\u062f"],
+    ["del", "Delete anything", "\u0627\u0644\u062d\u0630\u0641"],
+    ["add", "Add a new product", "\u0625\u0636\u0627\u0641\u0629 \u0645\u0646\u062a\u062c \u062c\u062f\u064a\u062f"],
+    ["disc", "Manual discount at the cashier", "\u062e\u0635\u0645 \u064a\u062f\u0648\u064a \u0641\u064a \u0627\u0644\u0643\u0627\u0634\u064a\u0631"],
+    ["sellprice", "Change an item price while selling", "\u062a\u0639\u062f\u064a\u0644 \u0633\u0639\u0631 \u0627\u0644\u0635\u0646\u0641 \u0648\u0642\u062a \u0627\u0644\u0628\u064a\u0639"],
+  ];
+}
+function CAPKEYS() {
+  return CAPS().map(function (c) {
+    return c[0];
+  });
+}
+function capBoxes(sel) {
+  sel = Array.isArray(sel) ? sel : [];
+  return (
+    '<div class="pbx" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:6px">' +
+    CAPS()
+      .map(function (c) {
+        return (
+          '<label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-ck="' +
+          c[0] +
+          '" ' +
+          (sel.indexOf(c[0]) >= 0 ? "checked" : "") +
+          ' style="width:auto"> ' +
+          T(c[1], c[2]) +
+          "</label>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+function capGet(root) {
+  return Array.prototype.slice
+    .call((root || document).querySelectorAll("[data-ck]"))
+    .filter(function (x) {
+      return x.checked;
+    })
+    .map(function (x) {
+      return x.dataset.ck;
+    });
+}
+(function () {
+  if (window.__capIn) return;
+  window.__capIn = 1;
+  document.addEventListener(
+    "click",
+    function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-pm]") : null;
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var ph = b.getAttribute("data-pm");
+      var w = permRow(ph);
+      var curS = w && Array.isArray(w.data.sections) ? w.data.sections.filter(function (k) { return STAFF_OK.indexOf(k) >= 0; }) : STAFF.filter(function (k) { return STAFF_OK.indexOf(k) >= 0; });
+      var curC = w && Array.isArray(w.data.caps) ? w.data.caps : [];
+      var m = modal(
+        '<div class="mh"><b>' +
+          T("What this supervisor can do", "\u0627\u0644\u0645\u0634\u0631\u0641 \u062f\u0647 \u064a\u0642\u062f\u0631 \u064a\u0639\u0645\u0644 \u0625\u064a\u0647") +
+          ' <span dir="ltr">' +
+          esc(ph) +
+          '</span></b><button class="x">\u00d7</button></div>' +
+          '<p class="mut">' +
+          T("Sections he can open", "\u0627\u0644\u0623\u0642\u0633\u0627\u0645 \u0627\u0644\u0644\u064a \u064a\u0641\u062a\u062d\u0647\u0627") +
+          "</p>" +
+          '<div id="pmb">' +
+          permBoxes(curS) +
+          "</div>" +
+          '<h3 class="sect" style="margin-top:14px">' +
+          T("What he is allowed to do", "\u0627\u0644\u062d\u0627\u062c\u0627\u062a \u0627\u0644\u0645\u0633\u0645\u0648\u062d \u064a\u0639\u0645\u0644\u0647\u0627") +
+          "</h3>" +
+          '<p class="mut" style="margin:0 0 4px">' +
+          T("Everything here is off until you tick it. The CEO and a full admin always have all of it.", "\u0643\u0644 \u062d\u0627\u062c\u0629 \u0647\u0646\u0627 \u0645\u0642\u0641\u0648\u0644\u0629 \u0644\u062d\u062f \u0645\u0627 \u062a\u0639\u0644\u0645 \u0639\u0644\u064a\u0647\u0627. \u0627\u0644\u0640 CEO \u0648\u0627\u0644\u0623\u062f\u0645\u0646 \u0627\u0644\u0643\u0627\u0645\u0644 \u0639\u0646\u062f\u0647\u0645 \u0627\u0644\u0643\u0644 \u062f\u0627\u064a\u0645\u064b\u0627.") +
+          "</p>" +
+          '<div id="pmc">' +
+          capBoxes(curC) +
+          "</div>" +
+          '<button class="btn" id="pms" style="width:100%;justify-content:center;box-sizing:border-box;margin-top:14px">' +
+          T("Save", "\u062d\u0641\u0638") +
+          "</button>",
+      );
+      var rowEl = b.closest(".row");
+      var nmEl = rowEl ? rowEl.querySelector("small") : null;
+      var nm = nmEl ? String(nmEl.textContent || "").trim() : "";
+      var sv = m.querySelector("#pms");
+      if (sv)
+        sv.onclick = function () {
+          run(async function () {
+            var secs = permGet(m.querySelector("#pmb"));
+            var caps = capGet(m.querySelector("#pmc"));
+            await permSave(ph, secs, caps);
+            try {
+              audLog("team", ph, "sections=" + secs.join(",") + "|caps=" + caps.join(",") + "|name=" + nm);
+            } catch (e) {}
+            m.remove();
+          }, T("Saved", "\u062a\u0645 \u0627\u0644\u062d\u0641\u0638"));
+        };
+    },
+    true,
+  );
+})();
+
+/* ---------- a removed supervisor loses access at once ---------- */
+(function () {
+  if (window.__aliveIn) return;
+  window.__aliveIn = 1;
+  var DEAD = 0;
+  function die() {
+    if (DEAD) return;
+    DEAD = 1;
+    try {
+      document.body.innerHTML =
+        '<div style="position:fixed;inset:0;z-index:2147483647;background:#111;color:#fff;padding:26px;font:16px/1.7 system-ui,sans-serif;direction:rtl;text-align:right;display:flex;flex-direction:column;justify-content:center;gap:14px">' +
+        '<b style="color:#e8c36a;font-size:20px">' +
+        T("Your access has been closed", "\u062d\u0633\u0627\u0628\u0643 \u0627\u062a\u0642\u0641\u0644") +
+        "</b><p>" +
+        T(
+          "This account was removed by the owner. Talk to the owner if you think this is a mistake.",
+          "\u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0627\u062a\u0634\u0627\u0644 \u0645\u0646 \u0639\u0646\u062f \u0635\u0627\u062d\u0628 \u0627\u0644\u062d\u0633\u0627\u0628. \u0643\u0644\u0651\u0645\u0647 \u0644\u0648 \u0641\u064a\u0647 \u063a\u0644\u0637.",
+        ) +
+        "</p></div>";
+    } catch (e) {}
+    setTimeout(function () {
+      try {
+        localStorage.removeItem(SK);
+      } catch (e) {}
+      location.reload();
+    }, 2500);
+  }
+  async function alive() {
+    if (DEAD) return;
+    if (typeof S === "undefined" || S.demo) return;
+    if (!sess()) {
+      die();
+      return;
+    }
+    var r;
+    try {
+      r = await RPC("admin_role", {});
+    } catch (e) {
+      var m = String((e && e.message) || e);
+      if (e && (e.status === 401 || e.status === 403)) die();
+      else if (/jwt|token|unauthor|user.*not.*found|invalid.*claim/i.test(m)) die();
+      return;
+    }
+    var v = String(r == null ? "" : r).trim().toLowerCase();
+    if (!v || v === "none" || v === "null") die();
+  }
+  setTimeout(alive, 6000);
+  setTimeout(alive, 25000);
+  setInterval(alive, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) alive();
+  });
+})();
 
 
 function tplField(s){
