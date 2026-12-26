@@ -1087,8 +1087,7 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
    $$('[data-pmk]',pmBox).forEach(function(c){if(c.disabled)return;c.onchange=function(){if(!sel.value)return;const pid=sel.value;const pa=pmActsOf();run(async()=>{try{await RPC('team_acts',{p_id:pid,p_acts:pa})}catch(e){throw new Error(T('Not saved','\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'))}},T('Saved','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'))}});
   };
   const pmLoad=async function(id){let acts=[];if(id){try{acts=(await RPC('team_acts',{p_id:id}))||[]}catch(e){acts=[]}}pmDraw(id,acts)};
-  try{window.__pmStaff=(await RPC('admin_staff_info',{}))||[]}catch(e){window.__pmStaff=[]}
-  pmLoad((window.__pmStaff[0]||{}).id);
+  setTimeout(function(){(async function(){try{window.__pmStaff=(await RPC('admin_staff_info',{}))||[]}catch(e){window.__pmStaff=[]}pmLoad((window.__pmStaff[0]||{}).id)})()},0);
  }
  const PMROWS={};PERMMATRIX.forEach(function(g){g[1].forEach(function(r){PMROWS[r[0]]=r[1]})});
  const PMACT={};PERMMATRIX.forEach(function(g){g[1].forEach(function(r){PMACT[r[0]]=r[2]})});
