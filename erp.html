@@ -1078,7 +1078,8 @@ AFTER.chat=async()=>{
   $('#chjump').onclick=function(){box.scrollTop=box.scrollHeight;$('#chnew').style.display='none'};
   await loadMsgs();
   clearInterval(S._chT);
-  S._chT=setInterval(function(){if(!document.getElementById('chmsgs')){clearInterval(S._chT);return}if(!document.hidden)loadMsgs()},8000);
+  S._chT=setInterval(async function(){if(!document.getElementById('chmsgs')){clearInterval(S._chT);return}if(document.hidden)return;
+   try{const h=await A('/rest/v1/erp_chat?select=id&order=id.desc&limit=1');const hid=Number((h&&h[0]&&h[0].id)||0);if(hid>seen)await loadMsgs()}catch(e){}},1000);
 };
 
 
