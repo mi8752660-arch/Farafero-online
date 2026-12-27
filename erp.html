@@ -264,13 +264,26 @@ window.ERP_CFG={url:"https://yoscwsjdiqprmchbmxvl.supabase.co",key:"sb_publishab
         W.onmessage=function(ev){try{var m=JSON.parse(ev.data);
           if(m.event==='postgres_changes'||m.event==='INSERT'||m.event==='UPDATE'||m.event==='DELETE'){
             var _t='';try{_t=String((m.payload&&m.payload.data&&m.payload.data.table)||(m.payload&&m.payload.table)||'')}catch(_e){}
-            if(_t==='erp_chat'){if(typeof window.__chatRefresh==='function'){window.__chatRefresh();return}}
+            if(_t==='erp_chat'){try{chatPing()}catch(_p){};if(typeof window.__chatRefresh==='function'){window.__chatRefresh();return}}
             refresh()}}catch(e){}};
         W.onclose=function(){live=false;setTimeout(start,5000)};
         W.onerror=function(){live=false};
       }catch(e){live=false}
     }
     function myEmail(){try{var w=localStorage.getItem('erpOauthWho');if(w)return String(w).toLowerCase();var s2=JSON.parse(localStorage.getItem(SK)||'{}');if(!s2||!s2.access_token)return '';var pl=String(s2.access_token).split('.')[1];if(!pl)return '';return String((JSON.parse(atob(pl.replace(/-/g,'+').replace(/_/g,'/'))).email)||'').toLowerCase()}catch(e){return ''}}
+    var AC=null,pinged=0,skipped=0;
+    function actx(){try{if(!AC){var K=window.AudioContext||window.webkitAudioContext;if(!K)return null;AC=new K()}return AC}catch(e){return null}}
+    function unlockAudio(){try{var c=actx();if(c&&c.state!=='running')c.resume()}catch(e){}}
+    ['pointerdown','keydown','touchstart','click'].forEach(function(ev){try{window.addEventListener(ev,unlockAudio,true)}catch(e){}});
+    function ping(){try{var c=actx();if(!c)return false;if(c.state!=='running'){c.resume();if(c.state!=='running')return false}
+      var t0=c.currentTime;[[880,0],[1174,0.09]].forEach(function(q){var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=q[0];g.gain.setValueAtTime(0.0001,t0+q[1]);g.gain.exponentialRampToValueAtTime(0.06,t0+q[1]+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t0+q[1]+0.16);o.connect(g);g.connect(c.destination);o.start(t0+q[1]);o.stop(t0+q[1]+0.18)});
+      pinged++;window.__pingCount=pinged;return true}catch(e){return false}}
+    var _lastChat=0,_primed=false;
+    async function chatPing(){try{var r=await A('/rest/v1/erp_chat?select=id,sender_email&order=id.desc&limit=1');var m=(r&&r[0])||null;if(!m)return;var id=Number(m.id)||0;
+      if(!_primed){_primed=true;_lastChat=id;return}
+      if(id>_lastChat){_lastChat=id;if(String(m.sender_email||'').toLowerCase()!==myEmail()){ping()}else{skipped++;window.__pingSkipped=skipped}}}catch(e){}}
+    window.__chatPing=chatPing;
+    chatPing();setInterval(chatPing,20000);
     function beat(){try{var em=myEmail();if(!em)return;A('/rest/v1/erp_presence?on_conflict=email',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{email:em,last_seen:new Date().toISOString()}]})}catch(e){}}
     setTimeout(beat,4000);setInterval(beat,30000);
     function unread(){try{var seen=Number(localStorage.getItem('erpchatseen')||0);A('/rest/v1/erp_chat?select=id&id=gt.'+seen).then(function(rows){var n=(rows||[]).length;if(n!==window.__chatU){window.__chatU=n;try{var _a=document.querySelector('.ni[data-go="chat"]');if(_a){var _b=_a.querySelector('.b');if(n){if(!_b){_b=document.createElement('span');_b.className='b';_a.appendChild(_b)}_b.textContent=n}else if(_b&&_b.parentNode){_b.parentNode.removeChild(_b)}}}catch(e){}}}).catch(function(){})}catch(e){}}
