@@ -1111,6 +1111,7 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
   const val=function(){return {em:$('#oem',m).value.trim().toLowerCase(),ph:normPhone($('#oph',m).value)}};
   const upd=function(){const v=val();$('#onw',m).textContent=v.em||v.ph||cur};
   $('#oem',m).oninput=upd;$('#oph',m).oninput=upd;
+  if(isMail){(async function(){try{const ph=await RPC('owner_phone',{});if(ph&&$('#oph',m)){$('#oph',m).value=ph;upd()}}catch(e){}})()}
   $('#ogc',m).onclick=function(){
     const v=val();
     if(!v.em)return toast(T('Enter the email','\u0627\u0643\u062a\u0628 \u0627\u0644\u0625\u064a\u0645\u064a\u0644'),1);
