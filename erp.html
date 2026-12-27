@@ -1043,7 +1043,7 @@ AFTER.chat=async()=>{
   function atBottom(){return box.scrollHeight-box.scrollTop-box.clientHeight<60}
   async function loadMsgs(){
     let rows=[];
-    try{rows=(await A('/rest/v1/erp_chat?select=id,sender_email,sender_name,sender_role,body,created_at&order=id.asc&limit=300'))||[]}catch(e){box.innerHTML='<div class="bad">'+T('Could not load messages','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u0631\u0633\u0627\u0626\u0644')+'</div>';return}
+    try{rows=(await A('/rest/v1/erp_chat?select=id,sender_email,sender_name,sender_role,body,created_at,edited_at,media_url,media_type&order=id.asc&limit=300'))||[]}catch(e){box.innerHTML='<div class="bad">'+T('Could not load messages','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u0631\u0633\u0627\u0626\u0644')+'</div>';return}
     const stick=atBottom();
     let h='',prev='';
     rows.forEach(function(m){
@@ -1052,9 +1052,16 @@ AFTER.chat=async()=>{
       const t=new Date(m.created_at);
       const hh=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
       if(prev!==who){h+='<div style="margin:10px 0 2px;font-weight:800;font-size:13px">'+esc(nm)+(rl?' <span class="mut" style="font-weight:600;font-size:11px">'+esc(rl)+'</span>':'')+' <span class="mut" style="font-size:11px">'+hh+'</span></div>';prev=who}
-      h+='<div style="margin:3px 0;padding:8px 12px;border-radius:12px;max-width:86%;'+(mine?'background:color-mix(in srgb,var(--gold) 18%,transparent);margin-inline-start:auto;':'background:var(--card2);')+'">'+esc(m.body)+'</div>';
+      const mineOr=!!mine||!!S.isOwner;
+      const med=m.media_url?'<div class="chm" data-p="'+esc(m.media_url)+'" data-t="'+esc(m.media_type||'')+'"></div>':'';
+      const edt=m.edited_at?'<span class="mut" style="font-size:11px;margin-inline-start:8px">'+T('edited','\u062a\u0645 \u0627\u0644\u062a\u0639\u062f\u064a\u0644')+'</span>':'';
+      const act=mineOr?'<span style="display:inline-flex;gap:4px;margin-inline-start:8px;vertical-align:middle"><button class="btn sm g2" data-ed="'+m.id+'" style="padding:0 6px;font-size:12px">\u270e</button><button class="btn sm red" data-del="'+m.id+'" style="padding:0 6px;font-size:12px">\u00d7</button></span>':'';
+      h+='<div data-mid="'+m.id+'" style="margin:3px 0;padding:8px 12px;border-radius:12px;max-width:86%;'+(mine?'background:color-mix(in srgb,var(--gold) 18%,transparent);margin-inline-start:auto;':'background:var(--card2);')+'">'+(m.body?esc(m.body):'')+med+edt+act+'</div>';
     });
     box.innerHTML=h||'<div class="mut" style="text-align:center;padding:20px">'+T('No messages yet','\u0645\u0641\u064a\u0634 \u0631\u0633\u0627\u064a\u0644 \u0644\u0633\u0647')+'</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('.chm'),function(d){hydrate(d)});
+    Array.prototype.forEach.call(box.querySelectorAll('[data-ed]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();startEdit(b.dataset.ed,b)}});
+    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();delMsg(b.dataset.del)}});
     const last=rows.length?Number(rows[rows.length-1].id):0;
     if(stick){box.scrollTop=box.scrollHeight;$('#chnew').style.display='none'}else if(last>seen){$('#chnew').style.display='block'}
     if(last>seen)seen=last;
@@ -1072,6 +1079,88 @@ AFTER.chat=async()=>{
   if(pk&&emBtn){pk.innerHTML=EM.map(function(x){return '<button type="button" class="btn sm g2" data-em="'+x+'" style="padding:2px 7px;font-size:18px;line-height:1.2">'+x+'</button>'}).join('');
    emBtn.onclick=function(){pk.style.display=pk.style.display==='flex'?'none':'flex'};
    $$('[data-em]',pk).forEach(function(b){b.onclick=function(){const x=b.dataset.em,st=inp.selectionStart==null?inp.value.length:inp.selectionStart,en=inp.selectionEnd==null?inp.value.length:inp.selectionEnd;inp.value=inp.value.slice(0,st)+x+inp.value.slice(en);const pos=st+x.length;inp.focus();try{inp.setSelectionRange(pos,pos)}catch(_){};inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,120)+'px'}});
+  }
+  const CFG2=window.ERP_CFG||{},SBU=CFG2.url||'',SBK=CFG2.key||'';
+  function tok(){try{var s3=JSON.parse(localStorage.getItem(SK)||'{}');return s3.access_token||''}catch(e){return ''}}
+  const SGN={};
+  async function sign(p){
+    if(SGN[p])return SGN[p];
+    try{const r=await fetch(SBU+'/storage/v1/object/sign/chat/'+encodeURI(p),{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tok(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
+      if(!r.ok)return '';const j=await r.json();if(!j||!j.signedURL)return '';const u=SBU+'/storage/v1'+j.signedURL;SGN[p]=u;return u}catch(e){return ''}
+  }
+  async function hydrate(d){
+    const p=d.dataset.p,t=String(d.dataset.t||'');
+    const u=await sign(p); if(!u)return;
+    if(t.indexOf('image/')===0){const im=document.createElement('img');im.src=u;im.style.cssText='max-width:100%;border-radius:10px;margin-top:4px;display:block';d.appendChild(im)}
+    else{const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=u;au.style.cssText='margin-top:4px;max-width:100%';d.appendChild(au)}
+  }
+  async function upload(file){
+    const ext=(String(file.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
+    const path=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+    const r=await fetch(SBU+'/storage/v1/object/chat/'+path,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tok(),'Content-Type':file.type||'application/octet-stream'},body:file});
+    if(!r.ok){throw new Error(await r.text())}
+    return path;
+  }
+  function startEdit(id,btn){
+    const bubble=btn.closest('[data-mid]');if(!bubble)return;
+    const cur=(bubble.childNodes[0]&&bubble.childNodes[0].nodeValue)||'';
+    const wrap=document.createElement('div');
+    const ta=document.createElement('textarea');ta.value=cur;ta.dir='auto';
+    ta.style.cssText='width:100%;box-sizing:border-box;min-height:44px;border-radius:10px;padding:8px;font:inherit';
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:6px';
+    const sv=document.createElement('button');sv.className='btn sm';sv.textContent=T('Save','\u062d\u0641\u0638');
+    const cn=document.createElement('button');cn.className='btn sm g2';cn.textContent=T('Cancel','\u0625\u0644\u063a\u0627\u0621');
+    row.appendChild(sv);row.appendChild(cn);wrap.appendChild(ta);wrap.appendChild(row);
+    bubble.innerHTML='';bubble.appendChild(wrap);ta.focus();
+    cn.onclick=function(){loadMsgs()};
+    sv.onclick=async function(){
+      const v=String(ta.value||'').trim();if(!v){return}
+      sv.disabled=true;
+      try{await A('/rest/v1/erp_chat?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{body:v}})}
+      catch(e){sv.disabled=false;alert(T('Could not save the edit','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062d\u0641\u0638 \u0627\u0644\u062a\u0639\u062f\u064a\u0644'));return}
+      await loadMsgs();
+    };
+  }
+  async function delMsg(id){
+    if(!confirm(T('Delete this message?','\u062d\u0630\u0641 \u0627\u0644\u0631\u0633\u0627\u0644\u0629\u061f')))return;
+    try{await A('/rest/v1/erp_chat?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{Prefer:'return=minimal'}})}
+    catch(e){alert(T('Could not delete','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062d\u0630\u0641'));return}
+    await loadMsgs();
+  }
+  async function sendMedia(file){
+    let p='';
+    try{p=await upload(file)}
+    catch(e){const raw=String((e&&e.message)||'');alert(/security|policy|permission|row-level|403/i.test(raw)?T('You cannot send files in the chat','\u0645\u0634 \u0639\u0646\u062f\u0643 \u0635\u0644\u0627\u062d\u064a\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0641\u064a \u0627\u0644\u0634\u0627\u062a'):T('Could not upload the file','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641'));return}
+    try{await A('/rest/v1/erp_chat',{method:'POST',headers:{Prefer:'return=minimal'},body:{body:'',media_url:p,media_type:String(file.type||'')}})}
+    catch(e){alert(T('Could not send the file','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u0628\u0639\u062a \u0627\u0644\u0645\u0644\u0641'));return}
+    box.scrollTop=box.scrollHeight;await loadMsgs();
+  }
+  function mkBtn(txt,title){const b=document.createElement('button');b.type='button';b.className='btn sm g2';b.textContent=txt;b.title=title;b.style.cssText='padding:4px 8px;font-size:16px;line-height:1.1';return b}
+  if(snd&&!document.getElementById('chimg')){
+    const fi=document.createElement('input');fi.type='file';fi.id='chimg';fi.accept='image/*,audio/*';fi.style.display='none';
+    const bi=mkBtn('\u{1F4CE}',T('Photo or voice file','\u0635\u0648\u0631\u0629 \u0623\u0648 \u0645\u0644\u0641 \u0635\u0648\u062a'));
+    const rec=mkBtn('\u{1F3A4}',T('Record voice','\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a'));
+    snd.parentNode.insertBefore(bi,snd);snd.parentNode.insertBefore(rec,snd);snd.parentNode.appendChild(fi);
+    bi.onclick=function(){fi.click()};
+    fi.onchange=function(){const f=fi.files&&fi.files[0];fi.value='';if(f)sendMedia(f)};
+    let mr=null,chunks=[];
+    rec.onclick=async function(){
+      if(mr&&mr.state==='recording'){mr.stop();return}
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert(T('Recording is not available here','\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0645\u0634 \u0645\u062a\u0627\u062d \u0647\u0646\u0627'));return}
+      let st=null;
+      try{st=await navigator.mediaDevices.getUserMedia({audio:true})}
+      catch(e){alert(T('Allow the microphone to record','\u0627\u0633\u0645\u062d \u0628\u0627\u0644\u0645\u0627\u064a\u0643 \u0639\u0634\u0627\u0646 \u062a\u0633\u062c\u0651\u0644'));return}
+      try{mr=new MediaRecorder(st)}catch(e){st.getTracks().forEach(function(t){t.stop()});alert(T('Recording is not available here','\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0645\u0634 \u0645\u062a\u0627\u062d \u0647\u0646\u0627'));return}
+      chunks=[];
+      mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+      mr.onstop=function(){
+        try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}
+        rec.style.background='';rec.textContent='\u{1F3A4}';
+        const bl=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+        if(bl.size>200){const f=new File([bl],'voice.'+((mr.mimeType||'audio/webm').indexOf('ogg')>-1?'ogg':'webm'),{type:bl.type});sendMedia(f)}
+      };
+      mr.start();rec.style.background='var(--bad)';rec.textContent='\u25a0';
+    };
   }
   window.__chatRefresh=function(){try{loadMsgs()}catch(_){} };
   inp.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
