@@ -391,7 +391,7 @@ async function load(light){
   S.R={supplier:[],purchase:[],expense:[],employee:[],attendance:[],stockmove:[],invoice:[],staffperm:[],ret:[],tremove:[]};
   S._rec=rec;rec.forEach(r=>{(S.R[r.kind]||(S.R[r.kind]=[])).push(r)});rebuild();S.ready=true;try{ordSync()}catch(e){}}
 const Q={
- async upload(b){if(S.demo)return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});const web=b.type==='image/webp',name=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')+(web?'.webp':'.jpg');const r=await fetch(C.url+'/storage/v1/object/products/'+name,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await tok(),'Content-Type':web?'image/webp':'image/jpeg','x-upsert':'false','cache-control':'max-age=31536000'},body:b});if(!r.ok)throw new Error('Upload failed');return C.url+'/storage/v1/object/public/products/'+name},
+ async upload(b){if(S.demo)return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});const web=b.type==='image/webp',name=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')+(web?'.webp':'.jpg');const r=await fetch(C.url+'/storage/v1/object/products/'+name,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await tok(),'Content-Type':web?'image/webp':'image/jpeg','x-upsert':'false','cache-control':'max-age=31536000'},body:b});if(!r.ok)throw new Error(T('Upload failed','\u0641\u0634\u0644 \u0631\u0641\u0639 \u0627\u0644\u0635\u0648\u0631\u0629'));return C.url+'/storage/v1/object/public/products/'+name},
  async saveProd(p,nd,stock,cost){
   if(S.demo){if(p){Object.assign(p,{name:nd.name,nameEn:nd.nameEn,cat:nd.category,price:nd.price,image:nd.image,images:nd.images,raw:nd});if(stock!==p.stock)await Q.adjust(p.id,stock-p.stock,'Edit');p.cost=cost}else{S.P.push({id:'p'+Date.now().toString(36),code:pcd(nd),codeNo:nd.codeNo,name:nd.name,nameEn:nd.nameEn,cat:nd.category,price:nd.price,cost,stock,image:nd.image,images:nd.images,raw:nd})}persist();return}
   const id=p?p.id:(slug(nd.nameEn)||'p')+'-'+Date.now().toString(36).slice(-5);
@@ -1660,7 +1660,7 @@ AFTER.set=()=>{
  
  {const L=$('#occl');if(L){const mv=(r,dir)=>{const o=dir<0?r.previousElementSibling:r.nextElementSibling;if(o)dir<0?L.insertBefore(r,o):L.insertBefore(o,r)};$('#occadd').onclick=()=>{L.insertAdjacentHTML('beforeend',occRow(['occ-c'+Date.now().toString(36),'','',false,false,{}]));L.lastElementChild.querySelector('[data-oa]').focus()};L.addEventListener('click',e=>{const t=e.target,r=t.closest('.occr');if(!r)return;if(t.matches('[data-ou]'))mv(r,-1);if(t.matches('[data-od]'))mv(r,1);if(t.matches('[data-ox]'))r.remove()})}}
  $('#stgsave').onclick=()=>{window.__stgN=0;return run(async()=>{await _stgSv.S();await _stgSv.F();await _stgSv.G();await load()},function(){return window.__stgN?T('All settings saved','\u062a\u0645 \u062d\u0641\u0638 \u0643\u0644 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a'):T('Nothing changed','\u0645\u0641\u064a\u0634 \u062a\u063a\u064a\u064a\u0631\u0627\u062a')})};
- $$('[data-stg-tab]').forEach(b=>b.onclick=()=>{S.stg=+b.dataset.stgTab;stgPaint()});stgPaint();
+ $$('[data-stg-tab]').forEach(b=>b.onclick=()=>{S.stg=+b.dataset.stgTab;stgPaint();uiSave()});stgPaint();
 _stgSv.S=async()=>{const o={},fails=[],AM=Object.assign({},s.storeAutoEn||{});o.storeAutoEn=AM;Object.assign(o,await infoPatch(s,AM,fails));o.circles=(()=>{const items={},order=[];for(const r of $$('.circr')){const id=r.dataset.cid;order.push(id);const h=r.querySelector('[data-ch]').checked,im=r.dataset.img||'';if(h||im)items[id]=Object.assign({},h?{hidden:true}:{},im?{image:im}:{})}return {order,items,showCount:$('#ci_cnt').checked,title:$('#ci_t').value.trim(),titleEn:''}})();o.circles.titleEn=await fillEn(AM,'circt',o.circles.title,$('#ci_te').value.trim(),(s.circles||{}).titleEn||'',fails);o.promises=(()=>{const v=[0,1,2,3].map(i=>$('#f_pr'+i).value.trim()),d=PRD.join('|');return v.filter(Boolean).join('|')===d?[]:v.filter(Boolean)})();o.promisesEn=[];for(let i=0;i<o.promises.length;i++)o.promisesEn.push(await fillEn(AM,'prom:'+i,o.promises[i],$('#f_pre'+i).value.trim(),(s.promisesEn||[])[i]||'',fails));let logo=s.logoUrl||'';const lf=$('#logof').files[0];if(lf)logo=window.__logoBlob?await upBlob(window.__logoBlob,'image/png'):await upImg(lf);else if($('#logorm')&&$('#logorm').checked)logo='';o.logoUrl=logo;o.colors={};
 
   const so={};for(const [k,n] of [['facebook','so_fb'],['instagram','so_ig'],['website','so_web']]){let v=$('#'+n).value.trim();if(v&&!/^https?:\/\//i.test(v))v='https://'+v;if(v&&!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v))throw new Error(T('Invalid link: ','\u0631\u0627\u0628\u0637 \u063a\u064a\u0631 \u0635\u062d\u064a\u062d: ')+k);so[k]=v}o.social=so;
@@ -1741,7 +1741,7 @@ function retModal(type,rec){const isS=type==='sale';
   for(const it of items){if(!it.productId)continue;const p=S.P.find(x=>x.id===it.productId);if(!isS&&p&&it.qty>p.stock)throw new Error(T('Not enough stock for ','\u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0645\u0634 \u0643\u0641\u0627\u064a\u0629: ')+(p.nameEn||p.name)+' ('+p.stock+')')}
   const __rret=await Q.add('ret',{type,refId:rec.id,refNo:isS?rec.data.no:poLabel(rec),partyName:isS?rec.data.customerName:rec.data.supplierName,phone:rec.data.phone||'',items,amount,mode,cash:mode==='cash'?amount:0,method:mode==='cash'?$('#rmw select',m)?$('#rmth',m).value:'cash':'',date:$('#rdt',m).value||today(),note:$('#rnt',m).value.trim()});
   const __rdone=[];
-  try{
+  try{$('#rok',m).disabled=true;
    for(const it of items){if(it.productId){const __d=isS?it.qty:-it.qty;await Q.adjust(it.productId,__d,T('Return','\u0645\u0631\u062a\u062c\u0639')+' '+(isS?rec.data.no:poLabel(rec)));__rdone.push([it.productId,__d])}}
   }catch(e){try{await Q.del(__rret)}catch(x){};for(const __p of __rdone){try{await Q.adjust(__p[0],-__p[1],'Rollback')}catch(x){}}throw e}
   if(!S.demo)await load();m.remove()},T('Return saved, stock updated','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0645\u0631\u062a\u062c\u0639 \u0648\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0645\u062e\u0632\u0648\u0646'))}
@@ -1858,6 +1858,7 @@ function render(){const root=$('#root');if(!S.ready)return;if(S.role==='staff'&&
  <header class="top"><button class="ib menu" id="mn">${ic('menu',20)}</button><h1>${T(cur[1],cur[2])}</h1><div class="sw" id="gsw">${ic('search',17)}<input id="gs" placeholder="${T('Search orders, products, customers   ( / )','\u0627\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0639\u0645\u0644\u0627\u0621   ( / )')}" autocomplete="off"><div class="sr" id="gsr"></div></div><span class="grow"></span><button class="ib" id="smt" data-simple="1" title="Simple mode">${ic('dash',18)}</button><button class="ib" id="th" title="Theme">${ic(th?'moon':'sun',18)}</button><button class="ib" id="lg" title="Language">${ic('globe',18)}</button><button class="ib" id="kp" title="Password">${ic('lock',18)}</button><button class="ib" id="rf" title="Refresh">${ic('refresh',18)}</button></header>
  <main>${VIEWS[route]()}</main></div><nav class="bnav">${bn}</nav>`;
  const on=(s,f)=>$$(s).forEach(f),bind=(id,ev,f)=>{const el=$(id);if(el)el[ev]=f};
+ uiSave();
  on('[data-go]',e=>e.onclick=()=>go(e.dataset.go));
  bind('#mn','onclick',()=>{$('#side').classList.add('open');$('#scrim').classList.add('on')});bind('#mo','onclick',()=>{$('#side').classList.add('open');$('#scrim').classList.add('on')});bind('#scrim','onclick',()=>{$('#side').classList.remove('open');$('#scrim').classList.remove('on')});
  bind('#th','onclick',()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;localStorage.setItem('erptheme',n);render()});
@@ -1912,7 +1913,11 @@ async function sync(force){if(S._sy||S._wr>0||!S.ready||S.demo||!sess()||(!force
  try{const b=fp();S._lc=(S._lc||0)+1;S._full=S._lc%24===0;await load(true);parseRoute();if(fp()!==b||S._dirty){const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&!ae.closest('.kpi'),busy=document.querySelector('.modal')||typing||route==='set'||route==='team'||route==='aud';
   if(busy){S._dirty=1}else{S._dirty=0;const y=scrollY;render();scrollTo(0,y)}}}catch(e){}finally{S._sy=0}}
 function startSync(){if(S._syi)return;S._syi=setInterval(()=>sync(),45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('focus',()=>sync());setInterval(()=>{if(S._dirty&&!document.hidden&&!S._sy&&!S._wr&&!busyNow()){S._dirty=0;const y=scrollY;render();scrollTo(0,y)}},3000)}
+const UIST='erpui';
+function uiSave(){try{localStorage.setItem(UIST,JSON.stringify({h:location.hash||'',v:S.view||'',g:S.stg||1,a:S.astg||1}))}catch(e){}}
+function uiRestore(){try{const u=JSON.parse(localStorage.getItem(UIST)||'{}');if(u.v)S.view=u.v;if(u.g)S.stg=u.g;if(u.a)S.astg=u.a;const h=location.hash||'';if(!h||h==='#'||h==='#/'){const t=String(u.h||'');location.hash=(t&&t.indexOf('#/')===0)?t:'#/dash'}}catch(e){}}
 async function start(){
+  uiRestore();
   try{parseRoute()}catch(e){}
   try{await load();parseRoute();render();startSync();if(!S.demo)checkFirst()}catch(e){if(S.demo)throw e;const auth=e&&(e.status===401||e.status===403||/jwt|token|session/i.test(String(e.raw||e.message||'')));if(auth){localStorage.removeItem(SK);loginView(T('Session expired. Please log in again.','\u0627\u0646\u062a\u0647\u062a \u0627\u0644\u062c\u0644\u0633\u0629. \u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644 \u062a\u0627\u0646\u064a.'));return}$('#root').innerHTML=`<div class="login"><h2 style="text-align:center;color:var(--gold)">${esc(BRAND())} ERP</h2><p class="bad" style="text-align:center;font-weight:700">${T('Logged in, but loading the data failed.','\u062f\u062e\u0644\u062a \u0628\u0646\u062c\u0627\u062d \u0628\u0633 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0641\u0634\u0644.')}</p><p class="mut" dir="ltr" style="text-align:center;word-break:break-word">${esc(String(e&&e.message||e))}</p><button class="btn" style="width:100%" id="rt">${T('Try again','\u062d\u0627\u0648\u0644 \u062a\u0627\u0646\u064a')}</button><p style="text-align:center;margin-top:14px"><button class="btn sm g2" id="lo">${T('Log out','\u062a\u0633\u062c\u064a\u0644 \u062e\u0631\u0648\u062c')}</button></p></div>`;$('#rt').onclick=()=>start();$('#lo').onclick=()=>{localStorage.removeItem(SK);loginView()}}}
 document.documentElement.dataset.theme=localStorage.getItem('erptheme')||'dark';setDir();S.demo=false;
@@ -3158,6 +3163,8 @@ render = function () {
 function phBtn(id) {
   return `<button class="btn sm g2" data-ph="${esc(id)}" style="flex:none">${T("History", "\u0633\u062c\u0644")}</button>`;
 }
+function mvLabel(r) {  var s = String(r == null ? '' : r).trim();  if (!s) return T('Stock movement (no reason recorded)', '\u062d\u0631\u0643\u0629 \u0645\u062e\u0632\u0648\u0646 \u0645\u0646 \u063a\u064a\u0631 \u0633\u0628\u0628 \u0645\u0633\u062c\u0651\u0644');  var m;  if ((m = s.match(/^(?:Invoice|\u0641\u0627\u062a\u0648\u0631\u0629)\s+(.+)$/i))) return T('Invoice', '\u0641\u0627\u062a\u0648\u0631\u0629') + ' ' + m[1];  if ((m = s.match(/^(?:Deleted invoice|Deleted|\u062d\u0630\u0641 \u0641\u0627\u062a\u0648\u0631\u0629|\u062d\u0630\u0641)\s+(.+)$/i))) return T('Deleted invoice', '\u062d\u0630\u0641 \u0641\u0627\u062a\u0648\u0631\u0629') + ' ' + m[1];  if ((m = s.match(/^(?:Return|\u0645\u0631\u062a\u062c\u0639)\s+(.+)$/i))) return T('Return', '\u0645\u0631\u062a\u062c\u0639') + ' ' + m[1];  if ((m = s.match(/^(?:Purchase|\u0645\u0634\u062a\u0631\u064a\u0627\u062a)\s+(.+)$/i))) return T('Purchase', '\u0645\u0634\u062a\u0631\u064a\u0627\u062a') + ' ' + m[1];  var P = [['Stock count', '\u062c\u0631\u062f'], ['Edit', '\u062a\u0639\u062f\u064a\u0644'], ['Rollback', '\u062a\u0631\u0627\u062c\u0639'], ['Sizes', '\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062a'], ['Invoice', '\u0641\u0627\u062a\u0648\u0631\u0629'], ['Deleted', '\u062d\u0630\u0641']];  for (var i = 0; i < P.length; i++) { if (s === P[i][0] || s === P[i][1]) return T(P[i][0], P[i][1]); }  return s;}
+function mvDoc(r) { var m = String(r == null ? '' : r).match(/([A-Za-z\u0627-\u064a]{2,}[-\w]*\d[\w-]*)\s*$/); return m ? m[1] : ''; }
 function phEvents(p) {
   const ev = [],
     pid = String(p.id);
@@ -3168,9 +3175,10 @@ function phEvents(p) {
       t: String(d.date || r.created_at || "").slice(0, 16).replace("T", " "),
       delta: N(d.delta),
       title:
-        d.reason ||
+        mvLabel(d.reason) ||
         T("Stock movement (no reason recorded)", "\u062d\u0631\u0643\u0629 \u0645\u062e\u0632\u0648\u0646 \u0645\u0646 \u063a\u064a\u0631 \u0633\u0628\u0628 \u0645\u0633\u062c\u0651\u0644"),
       sub: T("Stock record", "\u0633\u062c\u0644 \u0627\u0644\u0645\u062e\u0632\u0648\u0646"),
+      doc: mvDoc(d.reason),
       ref: pid,
       act: "stock",
       iso: String(d.date || r.created_at || ""),
@@ -3191,6 +3199,7 @@ function phEvents(p) {
           (N(l.cost) ? " \u00b7 " + fm(l.cost) : ""),
         ref: String(r.id),
         act: "purchase",
+        doc: poLabel(r),
         iso: String(r.data.date || r.created_at || ""),
       });
     });
@@ -3208,6 +3217,7 @@ function phEvents(p) {
           (o.customerName || ""),
         ref: String(o.id || ""),
         act: "order",
+        doc: String(o.id || ""),
         iso: String(o.createdAt || ""),
       });
     });
@@ -3224,6 +3234,7 @@ function phEvents(p) {
           sub: (r.data.no || "") + " \u00b7 " + (r.data.customerName || ""),
           ref: String(r.data.no || ""),
           act: "invoice",
+          doc: String(r.data.no || ""),
           iso: String(r.data.date || r.created_at || ""),
         });
       });
@@ -3240,11 +3251,12 @@ function phEvents(p) {
         sub: d.refNo || T("return number missing", "\u0631\u0642\u0645 \u0627\u0644\u0645\u0631\u062a\u062c\u0639 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f"),
         ref: String(r.id),
         act: "ret",
+        doc: String(d.refNo || ""),
         iso: String(d.date || r.created_at || ""),
       });
     });
   });
-  return ev.sort((a, b) => String(a.t).localeCompare(String(b.t)));
+  var _sd = {};ev.forEach(function (x) { if (x.act === 'stock' && x.doc) _sd[x.delta + '|' + x.doc] = 1; });  var _rich = {};ev.forEach(function (x) { if (x.act !== 'stock' && x.doc && x.sub) _rich[x.delta + '|' + x.doc] = x.sub; });  var _out = ev.filter(function (x) { return !(x.act !== 'stock' && x.doc && _sd[x.delta + '|' + x.doc]); });  _out.forEach(function (x) { if (x.act === 'stock' && x.doc && _rich[x.delta + '|' + x.doc]) x.sub = _rich[x.delta + '|' + x.doc]; });  return _out.sort((a, b) => String(a.t).localeCompare(String(b.t)));
 }
 var _phAud = null,
   _phAudT = 0;
@@ -3284,7 +3296,11 @@ function phActor(x) {
   return "";
 }
 function phView() {
+  const _hm = /[?&]id=([^&]+)/.exec(location.hash || "");
+  if (_hm) _phId = decodeURIComponent(_hm[1]);
   const p = S.P.find((x) => String(x.id) === String(_phId || (filt && filt.ph) || ""));
+  if (!p && !_phId) { try { route = 'dash'; location.hash = '#/dash'; } catch (e) {} }
+  else if (!p && _phId && S.ready && S.P.length) { try { route = 'prod'; location.hash = '#/prod'; } catch (e) {} }
   if (!p)
     return `<h2>${T("Product history", "\u0633\u062c\u0644 \u0627\u0644\u0635\u0646\u0641")}</h2><div class="card"><div class="mut">${T("Pick a product first.", "\u0627\u062e\u062a\u0627\u0631 \u0635\u0646\u0641 \u0627\u0644\u0623\u0648\u0644.")}</div></div>`;
   const ev = phEvents(p),
@@ -3334,7 +3350,7 @@ async function phOpen(id) {
   try {
     await phAudLoad();
   } catch (e) {}
-  const h = "#/ph" + (S.demo ? "?demo" : "");
+  const h = "#/ph?id=" + encodeURIComponent(String(id || ""));
   if (location.hash === h) {
     route = "ph";
     render();
