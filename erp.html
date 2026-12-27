@@ -2337,7 +2337,7 @@ function posExtras(){
   q.insertAdjacentElement('afterend',b);
   b.onclick=()=>camScan(code=>{q.value=code;q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))});
   const s=document.createElement('button');s.id='psnd';s.type='button';
-  s.style.cssText='margin-bottom:10px;width:100%;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:6px 2px;background:transparent;border:0;box-shadow:none;cursor:pointer';
+  s.style.cssText='margin:0 auto 10px;width:fit-content;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px;background:transparent;border:0;box-shadow:none;cursor:pointer';
   const trk=document.createElement('span');
   trk.style.cssText='position:relative;display:inline-block;width:46px;height:26px;border-radius:13px;transition:background .15s';
   const knb=document.createElement('span');
