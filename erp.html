@@ -2333,10 +2333,18 @@ function posExtras(){
   b.innerHTML='<span style="font-size:15px">\u25a3</span> '+esc(T('Camera','\u0643\u0627\u0645\u064a\u0631\u0627'));b.style.cssText='margin-bottom:10px;width:100%;justify-content:center';
   q.insertAdjacentElement('afterend',b);
   b.onclick=()=>camScan(code=>{q.value=code;q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))});
-  const s=document.createElement('button');s.id='psnd';s.className='btn sm g2';s.type='button';
-  s.textContent=sndOn()?T('Sound on','\u0635\u0648\u062a \u0634\u063a\u0627\u0644'):T('Sound off','\u0635\u0648\u062a \u0645\u0642\u0641\u0648\u0644');s.style.cssText='margin-bottom:10px;width:100%;justify-content:center';
+  const s=document.createElement('button');s.id='psnd';s.type='button';
+  s.style.cssText='margin-bottom:10px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 10px';
+  const trk=document.createElement('span');
+  trk.style.cssText='position:relative;display:inline-block;width:46px;height:26px;border-radius:13px;transition:background .15s';
+  const knb=document.createElement('span');
+  knb.style.cssText='position:absolute;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.35)';
+  const slab=document.createElement('b');
+  slab.style.cssText='font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;min-width:30px;text-align:center;direction:ltr';
+  const paintS=()=>{const on=sndOn();trk.style.background=on?'var(--ok)':'var(--mut)';knb.style.left=on?'23px':'3px';slab.textContent=on?'ON':'OFF'};
+  trk.appendChild(knb);s.appendChild(trk);s.appendChild(slab);paintS();
   b.insertAdjacentElement('afterend',s);
-  s.onclick=()=>{localStorage.setItem(SNDK,sndOn()?'0':'1');s.textContent=sndOn()?T('Sound on','\u0635\u0648\u062a \u0634\u063a\u0627\u0644'):T('Sound off','\u0635\u0648\u062a \u0645\u0642\u0641\u0648\u0644')};
+  s.onclick=()=>{localStorage.setItem(SNDK,sndOn()?'0':'1');paintS()};
  }
  const gr=$('#pgr');if(gr)$$('.ptile',gr).forEach((t,i)=>{t.style.animationDelay=(Math.min(i,14)*28)+'ms'});
 }
