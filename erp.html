@@ -581,7 +581,7 @@ const poRet=r=>retFor(r.id,'purchase').reduce((a,x)=>a+N(x.data.amount),0);
 const invRet=r=>retFor(r.id,'sale').reduce((a,x)=>a+N(x.data.amount),0);
 const invPaid=r=>{const d=r.data;if(d.status==='pending')return 0;return (d.paid==null?N(d.total):N(d.paid))+(d.pays||[]).reduce((a,x)=>a+N(x.amount),0)};
 const invDue=r=>r.data.status==='pending'?0:Math.max(0,N(r.data.total)-invRet(r)-invPaid(r));
-const receivables=()=>S.R.invoice.reduce((a,r)=>a+invDue(r),0);
+
 const poDue=r=>r.data.status==='cancelled'?0:Math.max(0,poTotal(r)-poRet(r)-N(r.data.paid));
 function buy(){const sup=S.R.supplier,po=S.R.purchase.slice().reverse(),act=po.filter(r=>r.data.status!=='cancelled');
   const sp=s=>{const t=act.filter(r=>r.data.supplierId===s.id);return{n:t.length,tot:t.reduce((a,r)=>a+poTotal(r),0),due:t.reduce((a,r)=>a+poDue(r),0)}};
@@ -959,7 +959,7 @@ async function upBlob(blob,type){const ext={'image/jpeg':'jpg','image/png':'png'
 async function upImg(file){if(/^image\/(png|webp)$/.test(file.type||'')&&file.size<2*1048576)return upBlob(file,file.type);return upBlob(await shrink(file),'image/jpeg')}
 async function upAud(file){const u=new Uint8Array(await file.slice(0,16).arrayBuffer()),s=(a,b)=>String.fromCharCode(...u.slice(a,b));let t='';if(s(0,3)==='ID3'||(u[0]===0xFF&&(u[1]&0xE0)===0xE0))t='audio/mpeg';else if(s(4,8)==='ftyp')t='audio/mp4';if(!t)throw new Error(T('The audio file must be MP3 or M4A.','\u0645\u0644\u0641 \u0627\u0644\u0635\u0648\u062a \u0644\u0627\u0632\u0645 \u064a\u0643\u0648\u0646 MP3 \u0623\u0648 M4A.'));if(file.size>20*1048576)throw new Error(T('Audio file is over 20 MB.','\u0645\u0644\u0641 \u0627\u0644\u0635\u0648\u062a \u0623\u0643\u0628\u0631 \u0645\u0646 20 \u0645\u064a\u062c\u0627.'));return upBlob(file,t)}
 async function saveSettings(patch,replace){window.__saved=patch;if(window.__nosave)return;window.__stgN=(window.__stgN||0)+1;await RPC('settings_save',{p_patch:patch})}
-const L2=(en,ar)=>T(en,ar);
+
 
 /* Excel button: downloads every CSV, one after another */
 /* Admins */
@@ -1135,8 +1135,7 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
 };
 
 
-AFTER.cats=()=>{const R0=()=>render();
- $('#cbk').onclick=()=>{if(S.cv){S.cv=null;S.csel=null;S.cpq='';render()}else location.hash='#/prod'};
+AFTER.cats=()=>{$('#cbk').onclick=()=>{if(S.cv){S.cv=null;S.csel=null;S.cpq='';render()}else location.hash='#/prod'};
  if(!S.cv){
   const cq=$('#cq');cq.oninput=()=>{S.cq=cq.value;const pp=cq.selectionStart;render();const i=$('#cq');i.focus();i.setSelectionRange(pp,pp)};
   $('#cnew').onclick=()=>catModal();
@@ -1486,7 +1485,6 @@ const RSV=['\u062c\u062f\u064a\u062f','\u062a\u0645\u062a \u0627\u0644\u0645\u06
 const STV=['\u062c\u062f\u064a\u062f','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646','\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645','\u0645\u0644\u063a\u064a'];
 const stN=s=>({'\u062c\u062f\u064a\u062f':T('New','\u062c\u062f\u064a\u062f'),'\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632':T('Preparing','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632'),'\u062a\u0645 \u0627\u0644\u0634\u062d\u0646':T('Shipped','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646'),'\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645':T('Delivered','\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645'),'\u0645\u0644\u063a\u064a':T('Cancelled','\u0645\u0644\u063a\u064a')}[s]||s);
 const patchOrder=(id,p)=>RPC('admin_update_order',{p_id:id,p_patch:p});
-const poRec=(p,o)=>{const d=p.data;return {id:'po'+p.po_no,_po:true,data:{no:(o&&o.id)?String(o.id):'PO-'+poN(p.po_no),poNo:'PO-'+poN(p.po_no),date:String(d.date||'').slice(0,16),customerName:d.customerName,phone:d.phone||'',addr:[d.governorate,d.address].filter(Boolean).join(' \u00b7 '),lines:(d.items||[]).map(i=>({id:i.id,code:i.code||'',name:(i.name||'')+(i.option&&i.option!=='\u0642\u064a\u0627\u0633\u064a'?' ('+i.option+')':''),qty:N(i.quantity),price:N(i.price)})),discount:N(o&&o.discount),wrap:N(o&&o.giftWrapFee),shipping:N(d.shipping),total:N(d.total),payment:/insta/i.test(d.paymentMethod||'')?'insta':/card|\u0643\u0627\u0631\u062a/i.test(d.paymentMethod||'')?'card':/\u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645|cod|cash on delivery/i.test(d.paymentMethod||'')?'cod':'cash',note:d.note||''}}};
 const ordInv=o=>({id:'oi'+o.id,_po:true,data:{no:String(o.id),date:String(o.date||o.createdAt||'').replace('T',' ').slice(0,16),customerName:o.customerName,phone:o.phone||'',addr:[o.governorate,o.address].filter(Boolean).join(' \u00b7 '),lines:(o.items||[]).map(i=>({id:i.id,code:i.code||'',name:(i.name||'')+(i.selectedOption&&i.selectedOption!=='\u0642\u064a\u0627\u0633\u064a'?' ('+i.selectedOption+')':''),qty:N(i.quantity),price:N(i.price)})),discount:N(o.discount),wrap:N(o.giftWrapFee),shipping:N(o.shipping),total:N(o.total),payment:/insta/i.test(o.paymentMethod||'')?'insta':/card|\u0643\u0627\u0631\u062a/i.test(o.paymentMethod||'')?'card':/\u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645|cod|cash on delivery/i.test(o.paymentMethod||'')?'cod':'cash',note:''}});
 function ordModal(id){const o=S.O.find(x=>x.id===id);if(!o)return;if(o._inv)return invView(o._rec);
  const nx={'\u062c\u062f\u064a\u062f':'\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632':'\u062a\u0645 \u0627\u0644\u0634\u062d\u0646','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646':'\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645'}[o.status],cg=cogs(o),po=poOf(o),insta=/insta/i.test(o.paymentMethod||'');
@@ -2009,27 +2007,7 @@ function colApply(c){
  if(c.gold){r.style.setProperty('--gold',c.gold);r.style.setProperty('--gold2',c.gold2||colDark(c.gold))}
  else{r.style.removeProperty('--gold');r.style.removeProperty('--gold2')}
 }
-function colr(){
- const c=COLS;c.theme=(document.documentElement.dataset.theme==='light'?'light':'dark');
- const sw=COLP.map(p=>`<button class="csw ${c.gold===p[0]?'on':''}" data-cg="${p[0]}|${p[1]}"><i style="background:${p[0]}"></i><span>${esc(T(p[3],p[2]))}</span></button>`).join('');
- return `<h2>${esc(T('Colors','\u0627\u0644\u0623\u0644\u0648\u0627\u0646'))}</h2>
- <div class="card" style="padding:12px 14px;margin-bottom:10px">
-  <div class="mut" style="margin-bottom:8px">${esc(T('System theme','\u0634\u0643\u0644 \u0627\u0644\u0633\u064a\u0633\u062a\u0645'))}</div>
-  <div class="bar"><button class="btn sm ${c.theme==='light'?'g2':''}" data-cm="dark">${esc(T('Dark','\u062f\u0627\u0643\u0646'))}</button><button class="btn sm ${c.theme==='light'?'':'g2'}" data-cm="light">${esc(T('Light','\u0641\u0627\u062a\u062d'))}</button></div>
- </div>
- <div class="card" style="padding:12px 14px;margin-bottom:10px">
-  <div class="mut" style="margin-bottom:8px">${esc(T('System color','\u0644\u0648\u0646 \u0627\u0644\u0633\u064a\u0633\u062a\u0645'))}</div>
-  <div class="cgrid">${sw}</div>
-  <div style="display:flex;gap:10px;align-items:center;margin-top:14px">
-   <input type="color" id="ccust" value="${c.gold||'#d4af5a'}" style="width:56px;height:40px;padding:2px;flex:none">
-   <span class="mut">${esc(T('Your own color','\u0644\u0648\u0646 \u0639\u0644\u0649 \u0630\u0648\u0642\u0643'))}</span>
-  </div>
- </div>
- <div class="card" style="padding:12px 14px">
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="csave">${esc(T('Save','\u062d\u0641\u0638'))}</button><button class="btn g2" id="creset">${esc(T('Reset to default','\u0631\u062c\u0651\u0639 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a'))}</button></div>
-  <div class="mut" style="font-size:12px;margin-top:8px">${esc(T('Saved on this device only','\u0627\u0644\u062d\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647 \u0628\u0633'))}</div>
- </div>`;
-}
+
 AFTER.colr=()=>{
  $$('[data-cm]').forEach(b=>b.onclick=()=>{COLS.theme=b.dataset.cm;colApply(COLS);render()});
  $$('[data-cg]').forEach(b=>b.onclick=()=>{const p=b.dataset.cg.split('|');COLS.gold=p[0];COLS.gold2=p[1];colApply(COLS);render()});
@@ -2166,7 +2144,7 @@ function varModal(pid){
    <button class="btn g2" id="vsync">${esc(T('Set stock to the total','\u0638\u0628\u0637 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0639\u0644\u0649 \u0627\u0644\u0645\u062c\u0645\u0648\u0639'))}</button>
   </div>`);
  const read=()=>$$('.crow2',m).map(d=>({id:rows[+d.dataset.r].id,size:$('[data-f="size"]',d).value.trim(),color:$('[data-f="color"]',d).value.trim(),qty:Math.max(0,Math.round(N($('[data-f="qty"]',d).value))),barcode:$('[data-f="barcode"]',d)?$('[data-f="barcode"]',d).value.trim():''}));
- const repaint=()=>{$('#vrows',m).innerHTML=read().map(line).join('');wire();$('#vsum',m).textContent=fn(read().reduce((a,r)=>a+N(r.qty),0))};
+ 
  const wire=()=>{$$('[data-del]',m).forEach(b=>b.onclick=()=>{const rs=read();rs.splice(+b.dataset.del,1);if(!rs.length)rs.push({id:'',size:'',color:'',qty:0,barcode:''});
    const tmp={};rs.forEach((r,i)=>tmp[i]=r);$('#vrows',m).innerHTML=rs.map(line).join('');rows.length=0;rs.forEach(r=>rows.push(r));wire();$('#vsum',m).textContent=fn(rs.reduce((a,r)=>a+N(r.qty),0))});
   $$('.crow2 input',m).forEach(i=>i.oninput=()=>{$('#vsum',m).textContent=fn($$('.crow2',m).reduce((a,d)=>a+N($('[data-f="qty"]',d).value),0))})};
