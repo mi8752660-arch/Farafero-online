@@ -1104,6 +1104,7 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
    <div class="mut" style="margin-top:8px;display:flex;gap:6px;align-items:center" dir="ltr"><span>${esc(cur)}</span><span>\u2192</span><b id="onw">${esc(cur)}</b></div>
    <div class="bar" style="margin-top:12px;gap:8px"><button class="btn sm g2" id="ogc">${T('Confirm with Google','\u062a\u0623\u0643\u064a\u062f \u0628\u062c\u0648\u062c\u0644')}</button><button class="btn sm g2" id="okd">${T('Code','\u0643\u0648\u062f')}</button></div>
    <label>${T('Code','\u0627\u0644\u0643\u0648\u062f')}</label><input id="ocd" dir="ltr" inputmode="numeric" maxlength="6">
+   <div id="ocdb" style="display:none;margin-top:8px;padding:10px;border:1px solid #333;border-radius:10px;text-align:center;direction:ltr;font-size:26px;letter-spacing:6px;font-weight:700"></div>
    <button class="btn" id="osv" style="width:100%;margin-top:12px">${T('Save','\u062d\u0641\u0638')}</button>`);
   const val=function(){return {em:$('#oem',m).value.trim().toLowerCase(),ph:normPhone($('#oph',m).value)}};
   const upd=function(){const v=val();$('#onw',m).textContent=v.em||v.ph||cur};
@@ -1117,7 +1118,12 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
   $('#okd',m).onclick=()=>run(async()=>{
     const v=val();
     if(!v.em)throw new Error(T('Enter the email','\u0627\u0643\u062a\u0628 \u0627\u0644\u0625\u064a\u0645\u064a\u0644'));
-    try{await RPC('owner_login_code',{})}catch(e){throw new Error(T('No code','\u0645\u0641\u064a\u0634 \u0643\u0648\u062f'))}
+    let cd=null;
+    try{cd=await RPC('owner_login_code',{})}catch(e){throw new Error(T('No code','\u0645\u0641\u064a\u0634 \u0643\u0648\u062f'))}
+    if(cd&&typeof cd==='object')cd=cd.code||cd.owner_login_code||cd.value||null;
+    cd=cd?String(cd).trim():'';
+    if(!/^[0-9]{6}$/.test(cd))throw new Error(T('No code','\u0645\u0641\u064a\u0634 \u0643\u0648\u062f'));
+    const b=$('#ocdb',m);if(b){b.textContent=cd;b.style.display='block'}
   },T('Code ready','\u0627\u0644\u0643\u0648\u062f \u062c\u0627\u0647\u0632'));
   $('#osv',m).onclick=()=>run(async()=>{
     const v=val(),cd=$('#ocd',m).value.trim();
