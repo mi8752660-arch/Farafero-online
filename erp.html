@@ -380,8 +380,10 @@ const Q={
   let patched=false;
   if(p&&p.raw){const ch={};for(const k of Object.keys(nd)){if(JSON.stringify(nd[k])!==JSON.stringify(p.raw[k]))ch[k]=nd[k]}if(!Object.keys(ch).length)patched=true;else try{await RPC('erp_patch_product',{p_id:id,p_patch:ch});patched=true}catch(e){if(!/erp_patch_product|schema cache|not find/i.test(e.message||''))throw e}}
   if(!patched)await A('/rest/v1/products?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{id,data:nd}]});
+  try{
   if(p){if(stock!==p.stock){try{await RPC('erp_set_stock',{p_product:id,p_new:stock,p_reason:'Edited in ERP'})}catch(e){if(!/erp_set_stock|schema cache|not find/i.test(e.message||''))throw e;await RPC('erp_adjust_stock',{p_product:id,p_delta:stock-p.stock,p_reason:'Edited in ERP'})}}}else if(stock>0)await AM('/rest/v1/products?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{stock}});
   if(cost!==(p?p.cost:0))await RPC('admin_set_cost',{p_id:id,p_cost:cost||null});
+  }catch(e){if(!p){try{await AM('/rest/v1/products?id=eq.'+encodeURIComponent(id),{method:'DELETE'})}catch(x){}}throw e}
   await load()},
  async moveProds(ps,from,to){const rows=ps.map(p=>{const raw=p.raw||{},base=Array.isArray(raw.collections)&&raw.collections.length?raw.collections:[p.cat],col=[];base.map(c=>c===from?to:c).concat([to]).forEach(c=>{if(c&&!col.includes(c))col.push(c)});return{id:p.id,data:Object.assign({},raw,{category:p.cat===from?to:p.cat,collections:col})}});if(!rows.length)return;if(S.demo){rows.forEach(r=>{const p=S.P.find(x=>x.id===r.id);p.cat=r.data.category;p.raw=r.data});persist();return}await A('/rest/v1/products?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows});await load()},
  async delProd(p){if(S.demo){S.P=S.P.filter(x=>x!==p);persist();return}await AM('/rest/v1/products?id=eq.'+encodeURIComponent(p.id),{method:'DELETE'});await load()},
@@ -1540,8 +1542,11 @@ function retModal(type,rec){const isS=type==='sale';
   if(!items.length||amount<=0)throw new Error(T('Enter the returned quantities','\u0627\u0643\u062a\u0628 \u0643\u0645\u064a\u0627\u062a \u0627\u0644\u0645\u0631\u062a\u062c\u0639'));
   const mode=$('input[name=rm]:checked',m).value;
   for(const it of items){if(!it.productId)continue;const p=S.P.find(x=>x.id===it.productId);if(!isS&&p&&it.qty>p.stock)throw new Error(T('Not enough stock for ','\u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0645\u0634 \u0643\u0641\u0627\u064a\u0629: ')+(p.nameEn||p.name)+' ('+p.stock+')')}
-  for(const it of items){if(it.productId)await Q.adjust(it.productId,isS?it.qty:-it.qty,T('Return','\u0645\u0631\u062a\u062c\u0639')+' '+(isS?rec.data.no:poLabel(rec)))}
-  await Q.add('ret',{type,refId:rec.id,refNo:isS?rec.data.no:poLabel(rec),partyName:isS?rec.data.customerName:rec.data.supplierName,phone:rec.data.phone||'',items,amount,mode,cash:mode==='cash'?amount:0,method:mode==='cash'?$('#rmw select',m)?$('#rmth',m).value:'cash':'',date:$('#rdt',m).value||today(),note:$('#rnt',m).value.trim()});
+  const __rret=await Q.add('ret',{type,refId:rec.id,refNo:isS?rec.data.no:poLabel(rec),partyName:isS?rec.data.customerName:rec.data.supplierName,phone:rec.data.phone||'',items,amount,mode,cash:mode==='cash'?amount:0,method:mode==='cash'?$('#rmw select',m)?$('#rmth',m).value:'cash':'',date:$('#rdt',m).value||today(),note:$('#rnt',m).value.trim()});
+  const __rdone=[];
+  try{
+   for(const it of items){if(it.productId){const __d=isS?it.qty:-it.qty;await Q.adjust(it.productId,__d,T('Return','\u0645\u0631\u062a\u062c\u0639')+' '+(isS?rec.data.no:poLabel(rec)));__rdone.push([it.productId,__d])}}
+  }catch(e){try{await Q.del(__rret)}catch(x){};for(const __p of __rdone){try{await Q.adjust(__p[0],-__p[1],'Rollback')}catch(x){}}throw e}
   if(!S.demo)await load();m.remove()},T('Return saved, stock updated','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0645\u0631\u062a\u062c\u0639 \u0648\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0645\u062e\u0632\u0648\u0646'))}
 function retPick(type){const isS=type==='sale';
  const list=isS?S.R.invoice.filter(r=>r.data.status!=='pending'):S.R.purchase.filter(r=>r.data.status==='received');
