@@ -976,6 +976,29 @@ function pageName(k){var n='';PERMMATRIX.forEach(function(g){g[1].forEach(functi
 
 (function(){if(window.__roleIn)return;window.__roleIn=1;function wire(){var sel=document.getElementById('srole'),sum=document.getElementById('srolesum'),box=document.getElementById('spw');if(!sel||!sum||!box)return;if(sel.getAttribute('data-wired')==='1')return;sel.setAttribute('data-wired','1');sel.addEventListener('change',function(){var id=sel.value;if(!id){sum.textContent='';return}var n=roleApply(id,box);sum.textContent='\u0627\u0644\u062f\u0648\u0631 \u0628\u064a\u0641\u062a\u062d '+n+' \u0645\u0646 '+roleActs(id).length+' \u2014 '+rolePages(id).join('\u060c ');});}document.addEventListener('click',function(){setTimeout(wire,80)},true);setTimeout(wire,500);setInterval(wire,5000);})();
 const PMLBL={v:'\u064a\u0634\u0648\u0641',a:'\u064a\u0636\u064a\u0641',e:'\u064a\u0639\u062f\u0644',d:'\u064a\u0645\u0633\u062d'};const pmActs=sel=>{sel=Array.isArray(sel)?sel:[];let h='';PERMMATRIX.forEach(function(g){h+='<div class="pmg">'+esc(g[0])+'</div>';g[1].forEach(function(r){h+='<div class="pmr" style="gap:4px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r[1])+'</span><span style="display:flex;gap:5px;flex:0 0 auto">';r[2].split('').forEach(function(a){if(PERM_OFF.indexOf(r[0]+':'+a)>=0)return;var on=sel.indexOf(r[0]+':'+a)>=0;h+='<label class="pmc'+(on?' on':'')+'"><input type="checkbox" data-acts="'+r[0]+':'+a+'"'+(on?' checked':'')+'><span>'+PMLBL[a]+'</span></label>'});h+='</span></div>'})});return h};const pmGetActs=root=>Array.prototype.slice.call((root||document).querySelectorAll('[data-acts]')).filter(function(x){return x.checked}).map(function(x){return x.dataset.acts});const pmAll=()=>{let n=0;PERMMATRIX.forEach(function(g){g[1].forEach(function(r){r[2].split('').forEach(function(a){if(PERM_OFF.indexOf(r[0]+':'+a)<0)n++})})});return n};
+function CAPKEYS() {
+  return CAPS().map(function (c) {
+    return c[0];
+  });
+}
+function permStyles() {
+  if (document.getElementById("pmcss")) return;
+  var st = document.createElement("style");
+  st.id = "pmcss";
+  st.textContent =
+    ".pmg{margin:16px 0 4px;font-size:12.5px;font-weight:800;color:#c9a24a;letter-spacing:.6px}" +
+    ".pmg:after{content:'';display:block;height:1px;background:#2b2b2b;margin-top:8px}" +
+    ".pmr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid #1f1f1f}" +
+    ".pmr:last-child{border-bottom:0}" +
+    ".pmr span{font-size:14.5px;color:#eaeaea}" +
+    ".pmr input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:999px;background:#2c2c2c;position:relative;flex:0 0 auto;margin:0;cursor:pointer;transition:background .15s}" +
+    ".pmr input:after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#8a8a8a;transition:all .15s}" +
+    ".pmr input:checked{background:#c9a24a}" +
+    ".pmr input:checked:after{inset-inline-start:23px;background:#111}" +
+    ".pmcount{font-size:12.5px;color:#8b8b8b;margin:2px 0 0}" +
+    ".pmr input:disabled{opacity:.4;cursor:not-allowed}";
+  document.head.appendChild(st);
+}
 function team(){permStyles();return `<h2>${T('Admins','\u0627\u0644\u0645\u0634\u0631\u0641\u0648\u0646')}</h2><div class="card" id="tm"><div class="mut">${T('Loading...','\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...')}</div></div><div class="bar" style="margin-top:10px"><button type="button" class="btn sm g2" data-ownedit="1">${T('Edit','\u062a\u0639\u062f\u064a\u0644')}</button></div><div class="card"><h3>${T('Permissions','\u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a')}</h3><div id="pmlist"></div><div class="bar" style="margin-top:12px"><button class="btn" id="tadd">${T('Add a supervisor','\u0625\u0636\u0627\u0641\u0629 \u0645\u0634\u0631\u0641')}</button></div></div>`}
 
 function chatv(){
