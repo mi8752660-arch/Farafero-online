@@ -1632,7 +1632,7 @@ AFTER.invo=()=>{bind0('#shop',()=>{const m=modal(`<div class="mh"><b>${T('Open s
 
 /* ---------- shell ---------- */
 const VIEWS={today:todayv,ph:phView,sup:supView,close,vars,ledg,cnt,pos,alr,cats,aud,dash,sales,invo,prod,inv,buy,ret,tre,acc,cust,hr,promo,rep,revs,team,chat:chatv,set:setv};
-const parseRoute=()=>{const h=location.hash.replace('#/','').split('?')[0];route=VIEWS[h]&&permOK(h)?h:(S.role==='staff'?((['dash','pos','sales'].filter(function(k){return permOK(k)})[0])||(visApps()[0]||[])[0]||'__none'):'dash');if(h&&h!==route&&VIEWS[h]){try{history.replaceState(null,'','#/'+route)}catch(e){}}};
+const parseRoute=()=>{const h=location.hash.replace('#/','').split('?')[0];const __den=(h&&VIEWS[h]&&!permOK(h))?h:'';route=VIEWS[h]&&permOK(h)?h:(S.role==='staff'?((['dash','pos','sales'].filter(function(k){return permOK(k)})[0])||(visApps()[0]||[])[0]||'__none'):'dash');if(h&&h!==route&&VIEWS[h]){try{history.replaceState(null,'','#/'+route)}catch(e){}}if(__den&&__den!=='chat'){try{toast(T('This screen is not available for your account','الشاشة دي مش متاحة لحسابك'),1)}catch(e){}}};
 const go=r=>{const h='#/'+r+(S.demo?'?demo':'');filt={};if(location.hash===h){route=r;render();scrollTo(0,0)}else location.hash=h};
 function gsearch(v){const box=$('#gsr');if(!box)return;v=v.trim().toLowerCase();if(v.length<2){box.classList.remove('on');return}
  const os=S.O.filter(o=>(o.customerName+' '+o.id+' '+o.phone).toLowerCase().includes(v)).slice(0,4),ps=S.P.filter(p=>(p.name+' '+(p.nameEn||'')+' '+p.code+' '+(p.barcode||'')).toLowerCase().includes(v)).slice(0,4),cs=custs().filter(c=>(c.name+' '+c.phone).toLowerCase().includes(v)).slice(0,4);
@@ -3987,8 +3987,8 @@ function CAPON(k) {
     var any = function (act) {
       return a.some(function (x) { return x.slice(-2) === ":" + act; });
     };
-    if (k === "del") return any("d");
-    if (k === "add") return any("a");
+    if (k === "del") return any("d") || any("e");
+    if (k === "add") return any("a") || any("e");
     if (k === "qty") return has("inv", "a") || has("inv", "e") || has("cnt", "a") || has("cnt", "e");
     if (k === "price") return has("prod", "e");
     if (k === "sellprice") return has("prod", "e");
