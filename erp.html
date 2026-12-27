@@ -1121,18 +1121,27 @@ AFTER.chat=async()=>{
     const p=d.dataset.p,t=String(d.dataset.t||''),du=Number(d.dataset.dur||0);
     const u=await sign(p); if(!u)return;
     if(t.indexOf('image/')===0){const im=document.createElement('img');im.src=u;im.style.cssText='max-width:100%;border-radius:10px;margin-top:4px;display:block';d.appendChild(im);return}
-    const wrap=document.createElement('div');wrap.style.cssText='display:flex;align-items:center;gap:8px;margin-top:4px';
-    const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=u;au.style.cssText='max-width:100%';
-    const lab=document.createElement('span');lab.className='mut';lab.style.cssText='font-size:12px;white-space:nowrap';
-    lab.textContent=du>0?fmtDur(du/1000):'';
-    const setLab=function(){const s2=au.duration;if(isFinite(s2)&&s2>0)lab.textContent=fmtDur(s2)};
+    const wrap=document.createElement('div');wrap.style.cssText='display:flex;align-items:center;gap:8px;margin-top:6px;max-width:260px';
+    const au=document.createElement('audio');au.preload='metadata';au.src=u;au.style.display='none';
+    const btn=document.createElement('button');btn.type='button';btn.textContent='\u25b6';
+    btn.style.cssText='flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;background:var(--gold);color:#1b1b1b;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center';
+    const bar=document.createElement('input');bar.type='range';bar.min='0';bar.max='1000';bar.value='0';
+    bar.style.cssText='flex:1 1 auto;min-width:60px;accent-color:var(--gold);height:4px';
+    const lab=document.createElement('span');lab.className='mut';lab.style.cssText='flex:0 0 auto;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums';
+    let total=du>0?du/1000:0;
+    const paint=function(){lab.textContent=fmtDur(au.currentTime||0)+' / '+fmtDur(total||(isFinite(au.duration)?au.duration:0))};
+    paint();
     au.onloadedmetadata=function(){
-      if(isFinite(au.duration)&&au.duration>0){setLab();return}
-      au.ontimeupdate=function(){au.ontimeupdate=null;try{au.currentTime=0}catch(e){};setLab()};
+      if(isFinite(au.duration)&&au.duration>0){total=au.duration;paint();return}
+      au.ontimeupdate=function(){au.ontimeupdate=null;try{au.currentTime=0}catch(e){};if(isFinite(au.duration)&&au.duration>0)total=au.duration;paint()};
       try{au.currentTime=1e101}catch(e){}
     };
-    au.onerror=function(){if(!lab.textContent&&du>0)lab.textContent=fmtDur(du/1000)};
-    wrap.appendChild(au);wrap.appendChild(lab);d.appendChild(wrap);
+    au.ontimeupdate=function(){if(!au.seeking){bar.value=String(total>0?Math.round((au.currentTime/total)*1000):0);paint()}};
+    au.onended=function(){btn.textContent='\u25b6';bar.value='0';paint()};
+    btn.onclick=function(){if(au.paused){au.play().then(function(){btn.textContent='\u23f8'}).catch(function(){})}else{au.pause();btn.textContent='\u25b6'}};
+    au.onpause=function(){btn.textContent='\u25b6'};
+    bar.oninput=function(){const p2=Number(bar.value)/1000;if(total>0){try{au.currentTime=p2*total}catch(e){};paint()}};
+    wrap.appendChild(btn);wrap.appendChild(bar);wrap.appendChild(lab);wrap.appendChild(au);d.appendChild(wrap);
   }
   async function upload(file,info){
     const path=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)+'.'+(info.ext||'bin');
