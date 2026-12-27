@@ -1090,15 +1090,21 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
    let rows=[];try{rows=(await RPC('team_cards',{}))||[]}catch(e){pmBox.innerHTML='<div class="card"><div class="bad">'+T('Could not load the supervisors','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u0645\u0634\u0631\u0641\u064a\u0646')+'</div></div>';return}
    if(!rows.length){pmBox.innerHTML='<div class="card"><div class="mut" style="text-align:center;padding:16px">'+T('No supervisors yet','\u0645\u0641\u064a\u0634 \u0645\u0634\u0631\u0641\u064a\u0646 \u0644\u0633\u0647')+'</div></div>';return}
    pmBox.innerHTML=rows.map(function(r){
-    const alt=r.phone?esc(r.phone):esc(String(r.email||'').replace('@farafero.local',''));
-    const nm=esc(r.name||String(r.email||'').replace('@farafero.local',''));
-    return '<div class="card" data-card="'+esc(r.id)+'">'
-     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">'
-     +'<div><b>'+nm+'</b> <span class="mut" dir="ltr" style="font-size:12px">'+alt+'</span></div>'
-     +'<span class="mut" style="font-size:11px">'+(r.online?T('Online','\u0645\u062a\u0635\u0644'):T('Offline','\u063a\u064a\u0631 \u0645\u062a\u0635\u0644'))+'</span></div>'
-     +pmHTML('data-pmk',pmStOf(r.acts))
-     +'<button class="btn sm g2" data-rem="'+esc(r.id)+'" style="width:100%;margin-top:10px">'+T('Remove','\u0625\u0632\u0627\u0644\u0629')+'</button>'
-     +'</div>';
+    const ph=isPhoneMail(String(r.email||''));
+    const acct=ph?String(r.email||'').replace(PH_DOM,''):String(r.email||'');
+    const nm=String(r.name||'').trim();
+    const on=!!r.online;
+    let ag='';
+    if(!on&&r.last_seen){const m=Math.max(1,Math.round((Date.now()-Date.parse(r.last_seen))/60000));ag=' <small>'+T('last seen ','\u0622\u062e\u0631 \u0638\u0647\u0648\u0631 ')+(m<60?T(m+' min ago',m+' \u062f'):m<1440?T(Math.round(m/60)+' h ago',Math.round(m/60)+' \u0633'):T(Math.round(m/1440)+' d ago',Math.round(m/1440)+' \u064a\u0648\u0645'))+'</small>'}
+    const dot='<span style="white-space:nowrap;font-size:12px;color:'+(on?'var(--ok)':'var(--bad)')+'"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+(on?'var(--ok)':'var(--bad)')+';margin-inline-end:4px"></span>'+(on?T('Online','\u0645\u062a\u0635\u0644'):T('Offline','\u063a\u064a\u0631 \u0645\u062a\u0635\u0644'))+'</span>'+ag;
+    const st=pmStOf(r.acts),n=Object.keys(st).filter(function(k){return st[k]}).length;
+    return '<div class="card" data-card="'+esc(r.id)+'"><div class="row"><div class="g">'
+     +'<b dir="ltr">'+esc(acct)+'</b> <small>'+esc(nm)+'</small>'
+     +'<div style="margin:3px 0">'+dot+'</div>'
+     +'<small>'+T('Supervisor','\u0645\u0634\u0631\u0641')+'</small>'
+     +'<small class="mut">'+T('Sections','\u0627\u0644\u0623\u0642\u0633\u0627\u0645')+': '+n+'</small>'
+     +'</div><button class="btn sm red" data-rem="'+esc(r.id)+'">'+T('Remove','\u0625\u0632\u0627\u0644\u0629')+'</button></div>'
+     +'<div style="margin-top:10px">'+pmHTML('data-pmk',st)+'</div></div>';
    }).join('');
    $$('[data-card]',pmBox).forEach(function(card){
     const id=card.dataset.card;
