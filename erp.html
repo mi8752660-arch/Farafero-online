@@ -1055,17 +1055,16 @@ AFTER.chat=async()=>{
       const nm=(m.sender_name&&String(m.sender_name).replace(/@farafero\.local$/,''))||String(who).replace(/@farafero\.local$/,''), rl=m.sender_role||'';
       const t=new Date(m.created_at);
       const hh=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
-      if(prev!==who){h+='<div style="margin:10px 0 2px;font-weight:800;font-size:13px">'+esc(nm)+(rl?' <span class="mut" style="font-weight:600;font-size:11px">'+esc(rl)+'</span>':'')+' <span class="mut" style="font-size:11px">'+hh+'</span></div>';prev=who}
+      if(prev!==who){h+='<div style="margin:10px 0 2px;font-weight:800;font-size:13px">'+esc(nm)+(rl?' <span class="mut" style="font-weight:600;font-size:11px">'+esc(rl)+'</span>':'')+'</div>';prev=who}
       const mineOr=!!mine||!!S.isOwner;
       const med=m.media_url?'<div class="chm" data-p="'+esc(m.media_url)+'" data-t="'+esc(m.media_type||'')+'"></div>':'';
-      const edt=m.edited_at?'<span class="mut" style="font-size:11px;margin-inline-start:8px">'+T('edited','\u062a\u0645 \u0627\u0644\u062a\u0639\u062f\u064a\u0644')+'</span>':'';
-      const act=mineOr?'<span style="display:inline-flex;gap:4px;margin-inline-start:8px;vertical-align:middle"><button class="btn sm g2" data-ed="'+m.id+'" style="padding:0 6px;font-size:12px">\u270e</button><button class="btn sm red" data-del="'+m.id+'" style="padding:0 6px;font-size:12px">\u00d7</button></span>':'';
-      h+='<div data-mid="'+m.id+'" style="margin:3px 0;padding:8px 12px;border-radius:12px;max-width:86%;'+(mine?'background:color-mix(in srgb,var(--gold) 18%,transparent);margin-inline-start:auto;':'background:var(--card2);')+'">'+(m.body?esc(m.body):'')+med+edt+act+'</div>';
+      const edt=m.edited_at?'<span style="margin-inline-start:6px">\u00b7 '+T('edited','\u062a\u0645 \u0627\u0644\u062a\u0639\u062f\u064a\u0644')+'</span>':'';
+      const ft='<div style="font-size:10.5px;color:var(--mut);margin-top:4px;text-align:end;direction:ltr;line-height:1">'+hh+edt+'</div>';
+      h+='<div data-mid="'+m.id+'" data-own="'+(mineOr?1:0)+'" style="margin:3px 0;padding:8px 12px;border-radius:12px;max-width:86%;'+(mine?'background:color-mix(in srgb,var(--gold) 18%,transparent);margin-inline-start:auto;':'background:var(--card2);')+'">'+(m.body?esc(m.body):'')+med+ft+'</div>';
     });
     box.innerHTML=h||'<div class="mut" style="text-align:center;padding:20px">'+T('No messages yet','\u0645\u0641\u064a\u0634 \u0631\u0633\u0627\u064a\u0644 \u0644\u0633\u0647')+'</div>';
     Array.prototype.forEach.call(box.querySelectorAll('.chm'),function(d){hydrate(d)});
-    Array.prototype.forEach.call(box.querySelectorAll('[data-ed]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();startEdit(b.dataset.ed,b)}});
-    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();delMsg(b.dataset.del)}});
+    Array.prototype.forEach.call(box.querySelectorAll('[data-mid]'),function(el){el.style.cursor='pointer';el.onclick=function(e){if(e.target&&e.target.closest&&e.target.closest('.chm'))return;if(el.dataset.own!=='1')return;e.stopPropagation();openMenu(el.dataset.mid)}});
     const last=rows.length?Number(rows[rows.length-1].id):0;
     if(stick){box.scrollTop=box.scrollHeight;$('#chnew').style.display='none'}else if(last>seen){$('#chnew').style.display='block'}
     if(last>seen)seen=last;
@@ -1114,8 +1113,8 @@ AFTER.chat=async()=>{
     if(!r.ok){throw new Error(await r.text())}
     return path;
   }
-  function startEdit(id,btn){
-    const bubble=btn.closest('[data-mid]');if(!bubble)return;
+  function startEdit(id){
+    const bubble=box.querySelector('[data-mid="'+id+'"]');if(!bubble)return;
     const cur=(bubble.childNodes[0]&&bubble.childNodes[0].nodeValue)||'';
     const wrap=document.createElement('div');
     const ta=document.createElement('textarea');ta.value=cur;ta.dir='auto';
@@ -1133,6 +1132,19 @@ AFTER.chat=async()=>{
       catch(e){sv.disabled=false;alert(T('Could not save the edit','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062d\u0641\u0638 \u0627\u0644\u062a\u0639\u062f\u064a\u0644'));return}
       await loadMsgs();
     };
+  }
+  function closeMenu(){const bd=document.getElementById('chmbd'),pn=document.getElementById('chmpn');if(!bd)return;bd.style.opacity='0';if(pn)pn.style.transform='translateX(110%)';setTimeout(function(){if(bd.parentNode)bd.parentNode.removeChild(bd);if(pn&&pn.parentNode)pn.parentNode.removeChild(pn)},200)}
+  function openMenu(id){
+    let bd=document.getElementById('chmbd'),pn=document.getElementById('chmpn');
+    if(!bd){bd=document.createElement('div');bd.id='chmbd';bd.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99998;opacity:0;transition:opacity .18s';document.body.appendChild(bd);
+      pn=document.createElement('div');pn.id='chmpn';pn.style.cssText='position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(76vw,270px);background:var(--card);border-inline-start:1px solid var(--line);z-index:99999;box-shadow:var(--sh);transform:translateX(110%);transition:transform .18s ease;display:flex;flex-direction:column;gap:8px;padding:14px;box-sizing:border-box';document.body.appendChild(pn);
+      bd.onclick=closeMenu;}
+    pn.innerHTML='<div style="font-size:12px;color:var(--mut);margin-bottom:4px">'+T('Message','\u0627\u0644\u0631\u0633\u0627\u0644\u0629')+'</div>'
+      +'<button class="btn g2" data-mact="edit">'+T('Edit','\u062a\u0639\u062f\u064a\u0644')+'</button>'
+      +'<button class="btn red" data-mact="del">'+T('Delete','\u0645\u0633\u062d')+'</button>'
+      +'<button class="btn g2" data-mact="close" style="margin-top:auto">'+T('Cancel','\u0625\u0644\u063a\u0627\u0621')+'</button>';
+    Array.prototype.forEach.call(pn.querySelectorAll('[data-mact]'),function(b){b.onclick=function(){const a=b.dataset.mact;closeMenu();if(a==='edit')startEdit(id);else if(a==='del')delMsg(id)}});
+    requestAnimationFrame(function(){bd.style.opacity='1';pn.style.transform='none'});
   }
   async function delMsg(id){
     if(!confirm(T('Delete this message?','\u062d\u0630\u0641 \u0627\u0644\u0631\u0633\u0627\u0644\u0629\u061f')))return;
