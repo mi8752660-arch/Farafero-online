@@ -1307,7 +1307,7 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
  if(pmBox){
   const pmStOf=function(acts){const st={};PERMMATRIX.forEach(function(g){g[1].forEach(function(r){st[r[0]]=false})});(acts||[]).forEach(function(x){const k=String(x).split(':')[0];if(k in st)st[k]=true});return st};
     const draw=async function(){
-   let rows=[];try{rows=(await RPC('team_cards',{}))||[]}catch(e){pmBox.innerHTML='<div class="card"><div class="bad">'+T('Could not load the supervisors','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u0645\u0634\u0631\u0641\u064a\u0646')+'</div></div>';return}
+   let rows=[];try{rows=(await RPC('team_cards',{}))||[];try{const al=await RPC('team_active_list',{});window._supAct={};(al||[]).forEach(function(x){window._supAct[String(x.id)]=!!x.active})}catch(e2){window._supAct=window._supAct||{}}}catch(e){pmBox.innerHTML='<div class="card"><div class="bad">'+T('Could not load the supervisors','\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u0645\u0634\u0631\u0641\u064a\u0646')+'</div></div>';return}
    if(!rows.length){pmBox.innerHTML='<div class="card"><div class="mut" style="text-align:center;padding:16px">'+T('No supervisors yet','\u0645\u0641\u064a\u0634 \u0645\u0634\u0631\u0641\u064a\u0646 \u0644\u0633\u0647')+'</div></div>';return}
    pmBox.innerHTML=rows.map(function(r){
     const ph=isPhoneMail(String(r.email||''));
@@ -1340,7 +1340,9 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
     +'<button class="btn g2" id="tpsave" style="width:100%;margin-top:10px">'+T('Set password','\u062a\u0639\u064a\u064a\u0646 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631')+'</button>'
     +'<div class="pmg" style="margin-top:18px">'+T('Permissions','\u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a')+'</div>'
     +pmHTML('data-pmk',pmStOf(r.acts))
-    +'<button class="btn sm red" id="trem" style="width:100%;margin-top:14px">'+T('Remove','\u0625\u0632\u0627\u0644\u0629')+'</button>');
+    +'<button class="btn sm '+((window._supAct&&window._supAct[String(r.id)]===false)?'':'g2')+'" id="tact" style="width:100%;margin-top:14px">'+((window._supAct&&window._supAct[String(r.id)]===false)?T('Activate supervisor','\u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0645\u0634\u0631\u0641'):T('Suspend supervisor','\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0645\u0634\u0631\u0641'))+'</button>'
+    +'<div class="mut" style="font-size:11.5px;margin-top:6px;text-align:center">'+T('Suspending stops the login without deleting.','\u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0628\u064a\u0642\u0641\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0645\u0646 \u063a\u064a\u0631 \u062d\u0630\u0641.')+'</div>'
+    +'<button class="btn sm red" id="trem" style="width:100%;margin-top:18px">'+T('Remove','\u0625\u0632\u0627\u0644\u0629')+'</button>');
    $$('[data-pmk]',m).forEach(function(c){c.onchange=function(){
     const a=[];$$('[data-pmk]',m).forEach(function(x){if(x.checked)String(PMACT[x.dataset.pmk]||'v').split('').forEach(function(y){a.push(x.dataset.pmk+':'+y)})});
     run(async()=>{try{await RPC('team_acts',{p_id:r.id,p_acts:a})}catch(e){throw new Error(pmErr(e,T('Not saved','\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638')))}},T('Saved','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'));
@@ -1349,6 +1351,11 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
    $('#tpsave',m).onclick=function(){const p=$('#tp',m).value;if(String(p).length<8){toast(T('8 characters minimum','8 \u062d\u0631\u0648\u0641 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644'));return}run(async()=>{try{await RPC('admin_set_staff_password',{p_id:r.id,p_password:p})}catch(e){throw new Error(pmErr(e,T('Not saved','\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638')))}},T('Saved','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'))};
    (function(){var sm=$('#tmeth2',m);if(sm)sm.onchange=function(){run(async()=>{await RPC('team_set_method',{p_id:r.id,p_method:sm.value})},T('Saved','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'))}})();
    $('#tcode',m).onclick=function(){run(async()=>{const c=await RPC('owner_issue_login_code',{p_id:r.id});const v=$('#tcodev');if(v){v.style.display='block';$('#tcodec').textContent=String(c||'');}const cp=$('#tcopy');if(cp)cp.onclick=function(){try{navigator.clipboard.writeText(String(c||''));toast(T('Copied','\u062a\u0645 \u0627\u0644\u0646\u0633\u062e'))}catch(e){}};},T('Code generated, valid 5 minutes','\u0627\u062a\u0639\u0645\u0644 \u0643\u0648\u062f \u0635\u0627\u0644\u062d 5 \u062f\u0642\u0627\u064a\u0642'))};
+   $('#tact',m).onclick=function(){const cur=!(window._supAct&&window._supAct[String(r.id)]===false);
+    if(!confirm(cur?T('Suspend '+nm+'?','\u0625\u064a\u0642\u0627\u0641 '+nm+'\u061f'):T('Activate '+nm+'?','\u062a\u0641\u0639\u064a\u0644 '+nm+'\u061f')))return;
+    run(async()=>{try{await RPC('team_set_active',{p_id:r.id,p_active:!cur})}catch(e){throw new Error(pmErr(e,T('Not saved','\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638')))}
+     window._supAct=window._supAct||{};window._supAct[String(r.id)]=!cur;try{m.remove()}catch(e){};try{await draw()}catch(e){};try{await paint()}catch(e){}},
+     cur?T('Supervisor suspended','\u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0645\u0634\u0631\u0641'):T('Supervisor activated','\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0645\u0634\u0631\u0641'))};
    $('#trem',m).onclick=function(){if(!confirm(T('Remove '+nm+'?','\u0625\u0632\u0627\u0644\u0629 '+nm+'\u061f')))return;run(async()=>{try{await RPC('team_remove_supervisor',{p_id:r.id})}catch(e){throw new Error(pmErr(e,T('Not removed','\u0644\u0645 \u062a\u062a\u0645 \u0627\u0644\u0625\u0632\u0627\u0644\u0629')))}},T('Removed','\u062a\u0645\u062a \u0627\u0644\u0625\u0632\u0627\u0644\u0629'))};
   };
   draw();
