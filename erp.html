@@ -3826,7 +3826,9 @@ function personName(o){o=o||{};var map=_whoMap||{};var keys=[o.id,o.byId,o.by,o.
 const whoName=v=>{if(!v)return '';const s=String(v).trim();const map=_whoMap||{};const hit=map[s]||map[s.toLowerCase()];if(hit&&!isMail(hit)&&!isPhone(hit))return hit;if(isUuid(s)||isMail(s)||isPhone(s))return '';return s};
 let _who=null;
 async function whoSelf(){for(let i=0;i<2;i++){try{const r=await RPC('whoami',{});const x=(r&&r[0])||null;if(x&&x.id){_who=x;if(!_whoMap)_whoMap={};if(!_whoMap[x.id])_whoMap[x.id]=String(x.name||x.email||'');return x}}catch(e){}}return null}
-async function stampMoves(ids){try{const w=_who||(await whoSelf());if(!w||!w.id)return;const since=new Date(Date.now()-180000).toISOString();
+let _stampPend=[],_stampT=null;
+function stampMoves(ids){_stampPend=_stampPend.concat(ids||[]);if(_stampT)clearTimeout(_stampT);_stampT=setTimeout(function(){var a=_stampPend.slice();_stampPend=[];_stampT=null;stampFlush(a)},400);return Promise.resolve()}
+async function stampFlush(ids){try{const w=_who||(await whoSelf());if(!w||!w.id)return;const since=new Date(Date.now()-300000).toISOString();
  const rows=await A('/rest/v1/erp_records?kind=eq.stockmove&select=id,data,created_at&order=created_at.desc&limit=60');
  const want=(ids||[]).map(String).filter(Boolean);
  for(const r of (rows||[])){const d=r.data||{};if(d.byId)continue;if(String(r.created_at||'')<since)continue;if(want.length&&want.indexOf(String(d.productId))<0)continue;
