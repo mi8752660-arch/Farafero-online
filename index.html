@@ -1370,7 +1370,8 @@ try{
    return}
   build();var el=D.getElementById('f3inst');if(el){var sp=el.querySelector('span');if(sp)sp.textContent=ios?L('ios'):L('manual');el.classList.add('on')}
  }
- function row(){if(D.getElementById('f3instRow'))return;var body=D.querySelector('#menu .body');if(!body)return;
+ var rowTries=0;
+ function row(){if(D.getElementById('f3instRow'))return;var body=D.querySelector('#menu .body');if(!body){if(rowTries++<24)setTimeout(row,500);return}
   var b=D.createElement('button');b.type='button';b.id='f3instRow';b.className='drow';
   b.style.cssText='width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;cursor:pointer;text-align:start';
   var s1=D.createElement('span');s1.textContent=L('menu');var s2=D.createElement('span');s2.textContent='\u2913';s2.setAttribute('aria-hidden','true');
@@ -1379,6 +1380,8 @@ try{
   body.insertBefore(b,body.firstChild)}
  W.addEventListener('beforeinstallprompt',function(e){try{e.preventDefault()}catch(err){}deferred=e;row();if(!hiddenRecently())show()});
  W.addEventListener('appinstalled',function(){deferred=null;hide(true);var r=D.getElementById('f3instRow');if(r)r.remove()});
+ W.addEventListener('load',function(){if(deferred||ios)row()});
+ D.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#mb');if(b&&(deferred||ios))setTimeout(row,60)},true);
  if(ios&&!hiddenRecently())setTimeout(show,3500);
  if(!ios&&D.readyState!=='loading'){try{if(navigator.serviceWorker&&navigator.serviceWorker.ready)row()}catch(e){}}
 }catch(e){}
