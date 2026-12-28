@@ -500,7 +500,7 @@ const APPS=[['today','Today','\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629',
 const PMENX={'\u0627\u0644\u0645\u0648\u0631\u062f\u064a\u0646':'Suppliers','\u0627\u0644\u0623\u0642\u0633\u0627\u0645':'Categories','\u0627\u0644\u0637\u0644\u0628\u0627\u062a':'Orders','\u0627\u0644\u0634\u062d\u0646':'Shipping','\u0645\u062d\u062a\u0648\u0649 \u0627\u0644\u0645\u062a\u062c\u0631':'Store content','\u0645\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0645\u062a\u062c\u0631':'Store features','\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a':'Backup','\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a':'Alerts','\u0627\u0644\u0634\u0627\u062a':'Chat','\u0627\u0644\u0628\u064a\u0639':'Sales','\u0627\u0644\u0645\u062e\u0632\u0648\u0646':'Inventory','\u0627\u0644\u0645\u0627\u0644\u064a\u0629':'Money','\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631':'Reports','\u0627\u0644\u0645\u062a\u062c\u0631':'Store','\u0627\u0644\u0625\u062f\u0627\u0631\u0629':'Management','\u0627\u0644\u0628\u064a\u0639 \u0648\u0627\u0644\u0643\u0627\u0634\u064a\u0631':'Sales & cashier','\u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0648\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a':'Inventory & purchases','\u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a':'Accounting','\u0627\u0644\u0641\u0631\u064a\u0642':'Team','\u0627\u0644\u0646\u0638\u0627\u0645':'System'};const pmEN=function(t){const k=String(t==null?'':t).trim();if(!k)return k;try{for(var i=0;i<APPS.length;i++){if(String(APPS[i][2]).trim()===k)return APPS[i][1]}}catch(e){}return PMENX[k]||k};const pmT=function(t){const k=String(t==null?'':t).trim();return T(pmEN(k),k)};const CATN={new:['New arrivals','\u0648\u0635\u0644 \u062d\u062f\u064a\u062b\u064b\u0627'],boxes:['Boxes','\u0627\u0644\u0628\u0648\u0643\u0633\u0627\u062a'],accessories:['Accessories','\u0625\u0643\u0633\u0633\u0648\u0627\u0631\u0627\u062a'],sale:['Sale','\u062a\u062e\u0641\u064a\u0636\u0627\u062a']};
 const CATB=JSON.parse(JSON.stringify(CATN));const applyCats=()=>{Object.keys(CATN).forEach(k=>delete CATN[k]);const ed=(S.store&&S.store.catEdits)||{};Object.keys(CATB).forEach(k=>{const e=ed[k]||{};if(e.hidden)return;CATN[k]=[e.en||CATB[k][0],e.ar||CATB[k][1]]});((S.store&&S.store.customCats)||[]).forEach(c=>{if(c&&c.id&&!CATN[c.id])CATN[c.id]=[c.en||c.ar,c.ar||c.en]});const od=(S.store&&S.store.catOrder)||[];if(od.length){const all=Object.assign({},CATN);Object.keys(CATN).forEach(k=>delete CATN[k]);od.forEach(k=>{if(all[k]){CATN[k]=all[k];delete all[k]}});Object.keys(all).forEach(k=>CATN[k]=all[k])}};
 const pst=p=>{const v=p&&p.raw&&p.raw.status;return v==='draft'||v==='inactive'?v:'active'};const pstN={draft:['Draft','\u0645\u0633\u0648\u062f\u0629'],active:['Active','\u0646\u0634\u0637'],inactive:['Inactive','\u0645\u062a\u0648\u0642\u0641']};const pstB=p=>{const v=pst(p);return v==='active'?'':`<span class="pill ${v==='draft'?'warn':'bad'}" style="position:absolute;top:6px;inset-inline-start:6px;font-size:11px;color:${v==='draft'?'#e0a93b':'#e5675d'}">${v==='draft'&&p.stock<=0?T('Draft - out of stock','\u0645\u0633\u0648\u062f\u0629 - \u0646\u0641\u062f \u0627\u0644\u0645\u062e\u0632\u0648\u0646'):T(pstN[v][0],pstN[v][1])}</span>`};
-const catn=c=>CATN[c]?T(CATN[c][0],CATN[c][1]):(c||'\u2014');
+const occNm=id=>{try{const o=(typeof occList==='function'?occList():[]).find(x=>x[0]===id);return o?(o[2]||o[1]||''):''}catch(e){return ''}};const catn=c=>CATN[c]?T(CATN[c][0],CATN[c][1]):(occNm(c)||c||'\u2014');
 const cp=n=>String(Math.round(n));
 const nice=m=>{const p=Math.pow(10,Math.floor(Math.log10(m||1))),f=m/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p};
 function areaChart(labels,series,h=220){const W=640,H=h,pl=40,pr=8,pt=10,pb=24,n=labels.length,mx=nice(Math.max(1,...series.flatMap(s=>s.data))),x=i=>pl+(n<2?0:i*(W-pl-pr)/(n-1)),y=v=>pt+(H-pt-pb)*(1-v/mx),st=Math.max(1,Math.ceil(n/7));
@@ -584,7 +584,7 @@ function catModal(){S.store=S.store||{};const cc=()=>((S.store&&S.store.customCa
 const catInCat=(p,id)=>p.cat===id||(p.raw&&Array.isArray(p.raw.collections)&&p.raw.collections.includes(id));
 const catCC=()=>((S.store&&S.store.customCats)||[]),catED=()=>((S.store&&S.store.catEdits)||{}),catIsC=id=>catCC().some(x=>x.id===id);
 const catPar=id=>'',catKids=id=>[];
-const catNm=id=>(CATN[id]&&(CATN[id][1]||CATN[id][0]))||id,catUsed=id=>S.P.filter(p=>catInCat(p,id)).length;
+const catNm=id=>(CATN[id]&&(CATN[id][1]||CATN[id][0]))||occNm(id)||id,catUsed=id=>S.P.filter(p=>catInCat(p,id)).length;
 const catSetEd=async(id,v)=>{const e=Object.assign({},catED());e[id]=Object.assign({},e[id],v);await saveSettings({catEdits:e});S.store.catEdits=e;applyCats()};
 function cats(){S.store=S.store||{};const back=`<button class="btn sm g2" id="cbk" style="display:inline-flex;gap:6px;align-items:center"><span style="display:inline-flex;transform:rotate(-90deg)">${ic('chev',16)}</span>${S.cv?T('Categories','\u0627\u0644\u0623\u0642\u0633\u0627\u0645'):T('Products','\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a')}</button>`;
  if(S.cv&&CATN[S.cv])return catDetail(back);S.cv=null;
@@ -2494,7 +2494,7 @@ function posExtras(){
  const q=$('#pq');
  if(q&&!$('#pcam')){
   const b=document.createElement('button');b.id='pcam';b.className='btn sm g2';b.type='button';
-  b.innerHTML='<span style="font-size:15px">\u25a3</span> '+esc(T('Scan','Scan'));b.style.cssText='margin-bottom:10px;width:100%;justify-content:center';
+  b.innerHTML='<span style="font-size:15px">\u25a3</span> '+esc(T('Scan','\u0645\u0633\u062d'));b.style.cssText='margin-bottom:10px;width:100%;justify-content:center';
   q.insertAdjacentElement('afterend',b);
   b.onclick=()=>camScan(code=>{q.value=code;q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))});
   const s=document.createElement('button');s.id='psnd';s.type='button';
@@ -2505,7 +2505,7 @@ function posExtras(){
   knb.style.cssText='position:absolute;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.35)';
   const slab=document.createElement('b');
   slab.style.cssText='font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;min-width:30px;text-align:center;direction:ltr';
-  const paintS=()=>{const on=sndOn();trk.style.background=on?'var(--gold)':'var(--line)';trk.style.border='1px solid '+(on?'var(--gold2)':'var(--line)');knb.style.left=on?'23px':'3px';knb.style.background=on?'#111':'var(--mut)';slab.textContent=on?'ON':'OFF';slab.style.color=on?'var(--gold)':'var(--mut)'};
+  const paintS=()=>{const on=sndOn();trk.style.background=on?'var(--gold)':'var(--line)';trk.style.border='1px solid '+(on?'var(--gold2)':'var(--line)');knb.style.left=on?'23px':'3px';knb.style.background=on?'#111':'var(--mut)';slab.textContent=on?T('ON','\u0645\u0641\u0639\u0651\u0644'):T('OFF','\u0645\u0642\u0641\u0648\u0644');slab.style.color=on?'var(--gold)':'var(--mut)'};
   trk.appendChild(knb);s.appendChild(trk);s.appendChild(slab);paintS();
   b.insertAdjacentElement('afterend',s);
   s.onclick=()=>{localStorage.setItem(SNDK,sndOn()?'0':'1');paintS()};
@@ -2516,7 +2516,7 @@ function cntExtras(){
  const q=$('#cq');
  if(q&&!$('#ccam')){
   const b=document.createElement('button');b.id='ccam';b.className='btn sm g2';b.type='button';
-  b.innerHTML='<span style="font-size:15px">\u25a3</span> '+esc(T('Scan','Scan'));b.style.cssText='margin-bottom:10px;width:100%;justify-content:center';
+  b.innerHTML='<span style="font-size:15px">\u25a3</span> '+esc(T('Scan','\u0645\u0633\u062d'));b.style.cssText='margin-bottom:10px;width:100%;justify-content:center';
   q.insertAdjacentElement('afterend',b);
   b.onclick=()=>camScan(code=>{q.value=code;q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))});
  }
