@@ -909,8 +909,6 @@ const d=PD[k]||PD.about,ov=SET.pages&&SET.pages[k],body=((typeof ov==='string'&&
 function rvAllForm(){window.__rvSel='';
  var st=[1,2,3,4,5].map(function(i){return '<button type="button" data-v="'+i+'" aria-label="'+i+' / 5">\u2605</button>'}).join('');
  return '<form class="rvf rvaf" id="rvaf"><h3>'+wL('\u0627\u0643\u062a\u0628 \u0631\u0623\u064a\u0643','Write a review')+'</h3>'+
-  '<label>'+wL('\u0627\u0644\u0645\u0646\u062a\u062c','Product')+'<input id="rvo" autocomplete="off" placeholder="'+wL('\u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u062a\u062c \u0623\u0648 \u0627\u0644\u0643\u0648\u062f','Product name or code')+'" value=""></label>'+
-  '<div class="rvoq" id="rvoq"></div>'+
   '<label>'+wL('\u0627\u0633\u0645\u0643','Your name')+'<input id="rvan" maxlength="40" autocomplete="off" required></label>'+
   '<label>'+wL('\u062a\u0642\u064a\u064a\u0645\u0643','Your rating')+'<div class="rvp" id="rvap">'+st+'</div></label>'+
   '<label>'+wL('\u0631\u0623\u064a\u0643','Your review')+'<textarea id="rvat" maxlength="800" autocomplete="off" required></textarea></label>'+
@@ -919,21 +917,14 @@ function rvAllBind(){var f=document.getElementById('rvaf');if(!f)return;
  var r=0,pb=f.querySelectorAll('#rvap button');
  var paint=function(){for(var i=0;i<pb.length;i++)pb[i].className=(+pb[i].dataset.v<=r?'on':'')};paint();
  for(var i=0;i<pb.length;i++){(function(b){b.onclick=function(){r=+b.dataset.v;paint()}})(pb[i])}
- var o=document.getElementById('rvo'),q=document.getElementById('rvoq'),m=document.getElementById('rvam');
- function pick(pp){window.__rvSel=pp.id;o.value=pp.n;q.innerHTML=''}
- if(o)o.oninput=function(){var t=String(o.value||'').trim().toLowerCase();window.__rvSel='';
-   if(t.length<2){q.innerHTML='';return}
-   var hits=((typeof P!=='undefined'&&Array.isArray(P))?P:[]).filter(function(pp){return String(pp.n||'').toLowerCase().indexOf(t)>=0||String(pp.id||'').toLowerCase().indexOf(t)>=0||String(pp.code||'').toLowerCase().indexOf(t)>=0}).slice(0,8);
-   q.innerHTML=hits.length?hits.map(function(pp){return '<button type="button" class="rvoi" data-id="'+PGE(pp.id)+'"><img src="'+((pp.img&&pp.img[0])?IMG(pp.img[0],80):PH)+'" alt=""><span>'+PGE(pp.n)+'</span></button>'}).join(''):'<p class="rve">'+wL('\u0645\u0641\u064a\u0634 \u0645\u0646\u062a\u062c \u0628\u0627\u0644\u0627\u0633\u0645 \u062f\u0647.','No product matches that name.')+'</p>';
-   Array.prototype.forEach.call(q.querySelectorAll('.rvoi'),function(b){b.onclick=function(){var pp=prod(b.dataset.id);if(pp)pick(pp)}})}
+ var m=document.getElementById('rvam');
  f.onsubmit=async function(e){e.preventDefault();
-   var pid=window.__rvSel,nm=String((document.getElementById('rvan')||{}).value||'').trim(),tx=String((document.getElementById('rvat')||{}).value||'').trim();
-   if(!pid){m.textContent=wL('\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0646\u062a\u062c \u0627\u0644\u0623\u0648\u0644.','Choose the product first.');return}
+   var nm=String((document.getElementById('rvan')||{}).value||'').trim(),tx=String((document.getElementById('rvat')||{}).value||'').trim();
    if(nm.length<2){m.textContent=wL('\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643.','Please write your name.');return}
    if(!(r>=1)){m.textContent=wL('\u0627\u062e\u062a\u0627\u0631 \u0639\u062f\u062f \u0627\u0644\u0646\u062c\u0648\u0645.','Pick a star rating.');return}
    if(tx.length<5){m.textContent=wL('\u0627\u0643\u062a\u0628 \u0631\u0623\u064a\u0643.','Please write your review.');return}
    var b=f.querySelector('button[type=submit]');if(b)b.disabled=true;m.textContent=wL('\u062c\u0627\u0631\u064d \u0627\u0644\u0625\u0631\u0633\u0627\u0644...','Sending...');
-   try{await api('/api/reviews',{product:pid,name:nm,rating:r,body:tx});
+   try{await api('/api/reviews',{product:'',name:nm,rating:r,body:tx});
      document.getElementById('rvat').value='';r=5;paint();
      m.textContent=wL('\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u0631\u0623\u064a\u0643. \u0647\u064a\u0638\u0647\u0631 \u0639\u0644\u0649 \u0627\u0644\u0635\u0641\u062d\u0629 \u0628\u0639\u062f \u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0629.','Thanks, your review was received. It will appear after review.')}
    catch(err){m.textContent=(err&&err.message)||wL('\u062a\u0639\u0630\u0631 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u064a\u064a\u0645. \u062d\u0627\u0648\u0644 \u062a\u0627\u0646\u064a.','The review could not be sent. Please try again.')}
@@ -945,7 +936,7 @@ V.reviews=()=>{pills('');document.body.dataset.v='reviews';
   var box=document.getElementById('rvall');if(!box)return;
   if(!list.length){box.innerHTML='<p class="rve">'+wL('مفيش آراء منشورة لسه.','No published reviews yet.')+'</p>'+rvAllForm();rvAllBind();return}
   box.innerHTML=list.map(function(r){var p=prod(r.product_id),nm=p?p.n:String(r.product_id||''),im=(p&&p.img&&p.img[0])?IMG(p.img[0],200):PH,st2=Math.max(0,Math.min(5,Math.round(Number(r.rating)||0))),stars='★★★★★'.slice(0,st2)+'☆☆☆☆☆'.slice(0,5-st2),dt=String(r.created_at||'').slice(0,10);
-   return '<div class="rvc"><a class="rvt" href="#/p/'+encodeURIComponent(r.product_id||'')+'"><img loading="lazy" src="'+im+'" alt=""><span>'+PGE(nm)+'</span></a><div class="rvb2"><b>'+PGE(String(r.name||''))+'</b><s class="rvs">'+stars+'</s><small>'+PGE(dt)+'</small><p>'+PGE(String(r.body||''))+'</p></div></div>'}).join('')+rvAllForm();rvAllBind()})()};
+   return '<div class="rvc">'+(p?'<a class="rvt" href="#/p/'+encodeURIComponent(r.product_id||'')+'"><img loading="lazy" src="'+im+'" alt=""><span>'+PGE(nm)+'</span></a>':'')+'<div class="rvb2"><b>'+PGE(String(r.name||''))+'</b><s class="rvs">'+stars+'</s><small>'+PGE(dt)+'</small><p>'+PGE(String(r.body||''))+'</p></div></div>'}).join('')+rvAllForm();rvAllBind()})()};
 function route(){closeAll();seoReset();const h=location.hash.replace(/^#\/?/,'').split('/');document.body.dataset.v=h[0]||'home';window.scrollTo(0,0);
 ({'':()=>V.home(),c:()=>V.coll(h[1]||'all'),p:()=>V.pdp(h[1]),cats:()=>V.cats(),cart:()=>V.cart(),checkout:()=>V.checkout(),order:()=>V.order(),reviews:()=>V.reviews(),track:()=>trackPage(),search:()=>V.search(),page:()=>V.page(h[1]),gift:()=>V.gift(h[1],h[2])}[h[0]]||(()=>V.home()))();if(h[0]==='p'){try{rvLoad(h[1]);var _rg=document.getElementById('rvg');if(_rg)bindCards(_rg,function(){})}catch(e){}}}
 let SHIP={},SET={};const POL0='\u0627\u0644\u0627\u0633\u062A\u0628\u062F\u0627\u0644 \u0645\u062A\u0627\u062D \u062E\u0644\u0627\u0644 \u0663 \u0623\u064A\u0627\u0645 \u0645\u0646 \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u0644\u0627\u0645\u060C \u0628\u0634\u0631\u0637 \u0625\u0646 \u0627\u0644\u0645\u0646\u062A\u062C \u063A\u064A\u0631 \u0645\u0633\u062A\u062E\u062F\u0645 \u0648\u0641\u064A \u062D\u0627\u0644\u062A\u0647 \u0627\u0644\u0623\u0635\u0644\u064A\u0629.';const POL=()=>{const x=String((SET&&SET.exchangePolicy)||'').trim();return (!x||x==='\u0644\u0627 \u064A\u0648\u062C\u062F \u0627\u0633\u062A\u0628\u062F\u0627\u0644')?POL0:x};const pcT=p=>p&&(p.cc||p.cn)?pcode(p)+' \u00B7 ':'';const lcT=l=>(l&&String(l.code||'').trim()?String(l.code).trim()+' \u00B7 ':pcT((typeof P!=='undefined'&&P||[]).find(x=>x.id===l.id)||(typeof P!=='undefined'&&P||[]).find(x=>x.n===l.name)));const pcode=p=>p.cc?p.cc:p.cn?((SET&&SET.codePrefix)||'F')+String(p.cn).padStart(4,'0'):'';
