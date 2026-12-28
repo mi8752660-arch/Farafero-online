@@ -236,9 +236,13 @@ header{background:linear-gradient(180deg,#2a0812,var(--bg))}footer{background:li
 .prom{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%)}
 .mqt{display:flex;width:max-content;animation:mql 32s linear infinite;padding-inline-start:26px}
 header{height:auto!important;min-height:0!important;padding-block:12px!important;align-items:center!important;box-sizing:border-box}
+header .brd{display:flex;align-items:center;gap:8px;min-width:0}
+header .brd .logo{flex:0 0 auto}
+header .brd .bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 header .logo,header .bn,header .hl,header>div{align-self:center}
 @media(max-width:1023px){header{padding-block:12px!important}}
 @media(min-width:1024px){header{padding-block:12px!important}}
+@media(max-width:1023px){header{display:grid!important;grid-template-columns:auto 1fr auto!important;column-gap:6px!important}header .brd{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;justify-self:center}header .brd .logo{flex:0 0 auto}header .brd .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw;margin:0}header .hl{justify-self:end;margin-inline-start:0!important}}
 .mqt i{display:flex;font-style:normal}.mqt span{padding:0 22px}.mqt span:before{content:"\2726  ";color:var(--ac)}
 html[dir=rtl] .mqt{animation-name:mqr}.prom:hover .mqt{animation-play-state:paused}
 @keyframes mql{to{transform:translateX(-50%)}}@keyframes mqr{from{transform:translateX(0)}to{transform:translateX(50%)}}
@@ -1235,6 +1239,8 @@ addEventListener('scroll',onS,{passive:true});onS();
 function spApply(){try{var sp=document.getElementById('f3sp');if(!sp)return;var C=SET||{},px=({sm:96,md:132,lg:176})[String(C.splashSize||'')]||0,rd=({circle:'50%',rounded:'20px',square:'2px'})[String(C.splashShape||'')]||'',im=sp.querySelector('img'),b=sp.querySelector('b'),hi=document.querySelector('header .logo img');
  if(im){if(hi&&hi.src&&im.getAttribute('src')!==hi.src)im.src=hi.src;if(px){im.style.width=px+'px';im.style.height=px+'px'}if(rd)im.style.borderRadius=rd}
  if(b){b.textContent=String(C.splashNameText||'').trim()||String(C.storeName||'').trim()||'FARAFERO STORE';b.style.display=C.splashName===false?'none':''}}catch(e){}}
+/* brand: logo + name as one centred unit */
+try{(function(){var h=document.querySelector('header');if(!h||h.querySelector('.brd'))return;var lg=h.querySelector('.logo'),bn=h.querySelector('.bn');if(!lg||!bn)return;var d=document.createElement('div');d.className='brd';lg.parentNode.insertBefore(d,lg);d.appendChild(lg);d.appendChild(bn);})()}catch(e){}
 /* ---------- splash (once per session) ---------- */
 try{var _spT=0;try{_spT=+(localStorage.getItem('f3spT')||0)}catch(e){}
 if(!RM&&!sessionStorage.getItem('f3sp')&&(!_spT||Date.now()-_spT>15000)){sessionStorage.setItem('f3sp','1');try{localStorage.setItem('f3spT',String(Date.now()))}catch(e){};var lg=$('header .logo img'),sp=D.createElement('div');sp.id='f3sp';sp.innerHTML=(lg?'<img src="'+lg.src+'" alt="">':'')+'<i></i><b></b>';D.body.appendChild(sp);spApply();setTimeout(function(){sp.classList.add('out')},1350);setTimeout(function(){sp.remove()},2200)}}catch(e){}
