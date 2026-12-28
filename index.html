@@ -1271,7 +1271,7 @@ sweep();
 /* ---------- install as an app (PWA) ---------- */
 (function(){
 try{
- if('serviceWorker' in navigator){try{var _swB='20261228a';navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener('message',function(ev){var d=ev.data||{};if(d&&d.t==='f3sw'&&d.build&&d.build!==_swB){try{if(sessionStorage.getItem('f3swB')===d.build)return;sessionStorage.setItem('f3swB',d.build)}catch(e){}try{location.reload()}catch(e){}}});navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(sessionStorage.getItem('f3swC')==='1')return;sessionStorage.setItem('f3swC','1')}catch(e){}try{location.reload()}catch(e){}});}catch(e){}}
+ if('serviceWorker' in navigator){try{var _swB='20261228b';navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener('message',function(ev){var d=ev.data||{};if(d&&d.t==='f3sw'&&d.build&&d.build!==_swB){try{if(sessionStorage.getItem('f3swB')===d.build)return;sessionStorage.setItem('f3swB',d.build)}catch(e){}try{location.reload()}catch(e){}}});navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(sessionStorage.getItem('f3swC')==='1')return;sessionStorage.setItem('f3swC','1')}catch(e){}try{location.reload()}catch(e){}});}catch(e){}}
  var D=document,W=window;
  var standalone=false;
  try{standalone=(W.matchMedia&&W.matchMedia('(display-mode: standalone)').matches)||W.navigator.standalone===true}catch(e){}

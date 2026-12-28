@@ -5,7 +5,7 @@
       build shows up on the next visit, with the last copy as an offline
       fallback, plus cache-first for its manifest and icons.
    Everything else on the site passes straight through untouched. */
-const BUILD = '20261228a';
+const BUILD = '20261228b';
 const ERP_CACHE = 'farafero-erp-2';
 const STORE_CACHE = 'farafero-store-' + BUILD;
 const STORE_SHELL = [
