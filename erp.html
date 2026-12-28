@@ -179,18 +179,18 @@ td.nw,th{white-space:nowrap}
 .lsheet.single{grid-template-columns:1fr!important;justify-items:center}
 .lsheet.single .lpg{break-after:page;page-break-after:always}
 .lsheet.single .lpg:last-child{break-after:auto;page-break-after:auto}
-.cal{padding:6mm;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.calh{font-size:12pt;font-weight:700;margin:0 0 4mm}
-.calr{display:flex;gap:4mm;align-items:flex-start}
-.rul{position:relative;width:180mm;height:9mm;border-bottom:.3mm solid #000;box-sizing:border-box}
+.cal{direction:ltr;text-align:left;padding:5mm;background:#fff;color:#000;width:210mm;min-height:297mm;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.calh{font-size:11pt;font-weight:700;margin:0 0 3mm;text-align:center}
+.calr{display:flex;gap:3mm;align-items:flex-start}
+.rul{position:relative;width:180mm;height:12mm;border-bottom:.3mm solid #000;box-sizing:border-box;margin-bottom:2mm}
 .tk{position:absolute;bottom:0;width:.15mm;height:2mm;background:#000}
 .tk.mid{height:3.5mm}.tk.big{height:5mm}
-.tk i{position:absolute;top:100%;margin-top:.8mm;left:0;transform:translateX(-50%);font-size:5pt;font-style:normal;line-height:1;color:#000}
-.rulv{position:relative;width:12mm;height:270mm;border-right:.3mm solid #000;box-sizing:border-box;flex:0 0 auto}
+.tk i{position:absolute;top:calc(100% + 1mm);left:0;transform:translateX(-50%);font-size:6pt;font-style:normal;line-height:1;color:#000}
+.rulv{position:relative;width:14mm;height:270mm;border-right:.3mm solid #000;box-sizing:border-box;flex:0 0 auto}
 .tkv{position:absolute;right:0;height:.15mm;width:2mm;background:#000}
 .tkv.mid{width:3.5mm}.tkv.big{width:5mm}
-.tkv i{position:absolute;right:100%;margin-right:.8mm;font-size:5pt;font-style:normal;line-height:1;color:#000}
-.calbox{position:relative;width:50mm;height:30mm;margin:14mm 0 0 4mm;border:.25mm dashed #999;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center}
+.tkv i{position:absolute;right:calc(100% + 1mm);font-size:6pt;font-style:normal;line-height:1;color:#000;transform:translateY(-50%)}
+.calbox{position:relative;width:50mm;height:30mm;margin:16mm 0 0 8mm;border:.25mm dashed #999;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center}
 .calbox .calin{font-size:7pt;line-height:1.45;padding:2mm;color:#111}
 .cmark{position:absolute;width:6mm;height:6mm}
 .cmark.tl{top:-6mm;left:-6mm;border-top:.3mm solid #000;border-left:.3mm solid #000}
@@ -2105,7 +2105,9 @@ function labelSheet(p,qty0){if(!p)return;
  +'<div class="f2" style="margin-top:8px"><div><label>'+T('Layout','التوزيع')+'</label><select id="ly"><option value="sheet">'+T('A4 sheet','ورقة A4')+'</option><option value="single">'+T('One label per page','ملصق في الصفحة')+'</option></select></div>'
  +'<div><label>&nbsp;</label><div class="mut" id="lcap" style="font-size:12px;line-height:1.4"></div></div></div>'
  +'<div class="lprev" id="lpv"></div>'
- +'<div class="bar" style="margin-top:12px"><button class="btn" id="lp" style="width:100%;justify-content:center;box-sizing:border-box">'+T('Print','طباعة')+'</button></div>');
+ +'<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.45">'+T('Print at 100% — switch off «Fit to page» in the print window.','اطبع بمقياس 100% — اقفل «Fit to page» في نافذة الطباعة.')+'</div>'
+ +'<div class="bar" style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="lp" style="flex:1;justify-content:center;box-sizing:border-box">'+T('Print','طباعة')+'</button>'
+ +'<button class="btn g2" id="lc" style="flex:1;justify-content:center;box-sizing:border-box">'+T('Test print','طباعة تجربة')+'</button></div>');
  const fill=sz=>SZ[sz].cols*SZ[sz].rows;
  const code=p.barcode||p.code;
  const lblHtml=(sz,o)=>'<div class="lbl'+(o.w<=40?' s2':'')+'" style="width:'+o.w+'mm;height:'+o.h+'mm"><div class="ln">'+esc(p.name)+'</div><div class="lpp">'+fmL(p.price)+' '+cur()+'</div><div class="lb">'+c128svg(code,Math.min(11,o.h*0.36),o.w-2.6)+'</div><div class="lc" dir="ltr">'+esc(code)+'</div></div>';
@@ -2130,6 +2132,16 @@ function labelSheet(p,qty0){if(!p)return;
   if(lay==='single'){h='<div class="lsheet single">';for(let i=0;i<n;i++)h+='<div class="lpg">'+one+'</div>';h+='</div>';page='@page{size:'+o.w+'mm '+o.h+'mm;margin:0}';}
   else{h='<div class="lsheet" style="grid-template-columns:repeat('+o.cols+','+o.w+'mm)">';for(let i=0;i<n;i++)h+=one;h+='</div>';page='@page{size:A4;margin:0}';}
   doPrint(h,'labels',page);};
+ $('#lc',m).onclick=()=>{
+  let ht='',vt='';
+  for(let i=0;i<=180;i++){const big=i%10===0,mid=i%5===0;ht+='<span class="tk'+(big?' big':mid?' mid':'')+'" style="left:'+i+'mm">'+(big?'<i>'+i+'</i>':'')+'</span>';}
+  for(let i=0;i<=270;i++){const big=i%10===0,mid=i%5===0;vt+='<span class="tkv'+(big?' big':mid?' mid':'')+'" style="top:'+i+'mm">'+(big?'<i>'+i+'</i>':'')+'</span>';}
+  const html='<div class="cal"><div class="calh">'+T('Calibration page','صفحة معايرة')+' — FARAFERO</div>'
+   +'<div class="calr"><div class="rulv">'+vt+'</div><div><div class="rul">'+ht+'</div>'
+   +'<div class="calbox"><div class="cmark tl"></div><div class="cmark tr"></div><div class="cmark bl"></div><div class="cmark br"></div>'
+   +'<div class="calin"><b>50 × 30 mm</b><br>'+T('This box must measure exactly 50 × 30 mm with a ruler.','المربع ده لازم يطلع 50 × 30 مم بالمسطرة.')+'<br>'+T('Bigger or smaller? set the print scale to 100%.','أكبر أو أصغر؟ ظبط مقياس الطباعة على 100%.')+'</div></div>'
+   +'<div class="calf">'+T('Printed','اتطبعت')+' '+new Date().toLocaleString()+'</div></div></div></div>';
+  doPrint(html,'calib','@page{size:A4;margin:0}');};
 }
 
 /* ===== cashier ===== */
