@@ -1356,6 +1356,22 @@ AFTER.team=async()=>{const box=$('#tm');if(!box)return;clearInterval(S._tmT);S._
     run(async()=>{try{await RPC('team_set_active',{p_id:r.id,p_active:!cur})}catch(e){throw new Error(pmErr(e,T('Not saved','\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638')))}
      window._supAct=window._supAct||{};window._supAct[String(r.id)]=!cur;try{m.remove()}catch(e){};try{await draw()}catch(e){};try{await paint()}catch(e){}},
      cur?T('Supervisor suspended','\u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0645\u0634\u0631\u0641'):T('Supervisor activated','\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0645\u0634\u0631\u0641'))};
+   if(S.isOwner&&String(r.id)!==String(S.me||'')){
+    var _tr=document.getElementById('trem');
+    if(_tr&&_tr.parentNode){
+     var _bt=document.createElement('button');_bt.className='btn sm';_bt.id='ttr';
+     _bt.style.cssText='width:100%;margin-top:14px;border:1px solid #e5675d;color:#e5675d;background:transparent';
+     _bt.textContent=T('Transfer ownership to this account','\u0646\u0642\u0644 \u0627\u0644\u0645\u0644\u0643\u064a\u0629 \u0644\u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628');
+     _tr.parentNode.insertBefore(_bt,_tr);
+     _bt.onclick=function(){
+      if(!confirm(T('Transfer ownership to '+nm+'? You lose owner powers immediately.','\u0646\u0642\u0644 \u0627\u0644\u0645\u0644\u0643\u064a\u0629 \u0644\u0640 '+nm+'\u061f \u0647\u062a\u0641\u0642\u062f \u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0635\u0627\u062d\u0628 \u0627\u0644\u0645\u062a\u062c\u0631 \u0641\u0648\u0631\u0627\u064b.')))return;
+      if(!confirm(T('Are you sure? This cannot be undone from your side.','\u0645\u062a\u0623\u0643\u062f\u061f \u0627\u0644\u062e\u0637\u0648\u0629 \u062f\u064a \u0645\u0634 \u0628\u062a\u0631\u062c\u0639 \u0645\u0646 \u0639\u0646\u062f\u0643.')))return;
+      run(async()=>{try{await RPC('team_transfer_owner',{p_id:r.id})}catch(e){throw new Error(pmErr(e,T('Not transferred','\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u0646\u0642\u0644')))}
+       toast(T('Ownership transferred. Signing you out...','\u0627\u062a\u0646\u0642\u0644\u062a \u0627\u0644\u0645\u0644\u0643\u064a\u0629. \u0647\u064a\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u062e\u0631\u0648\u062c\u0643...'));
+       setTimeout(function(){try{localStorage.removeItem(SK)}catch(e){};location.reload()},1400);
+      },T('Ownership transferred','\u0627\u062a\u0646\u0642\u0644\u062a \u0627\u0644\u0645\u0644\u0643\u064a\u0629'))};
+    }
+   }
    $('#trem',m).onclick=function(){if(!confirm(T('Remove '+nm+'?','\u0625\u0632\u0627\u0644\u0629 '+nm+'\u061f')))return;run(async()=>{try{await RPC('team_remove_supervisor',{p_id:r.id})}catch(e){throw new Error(pmErr(e,T('Not removed','\u0644\u0645 \u062a\u062a\u0645 \u0627\u0644\u0625\u0632\u0627\u0644\u0629')))}},T('Removed','\u062a\u0645\u062a \u0627\u0644\u0625\u0632\u0627\u0644\u0629'))};
   };
   draw();
