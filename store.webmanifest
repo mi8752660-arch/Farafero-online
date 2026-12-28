@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "FARAFERO STORE",
+  "short_name": "FARAFERO",
+  "description": "هدايا مغلّفة جاهزة للإهداء. الدفع عند الاستلام.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0d0608",
+  "theme_color": "#0d0608",
+  "categories": ["shopping"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/store-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/store-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/store-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "تتبع طلبك", "url": "/#/track" },
+    { "name": "السلة", "url": "/#/cart" }
+  ]
+}
