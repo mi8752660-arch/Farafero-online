@@ -5,7 +5,6 @@
   "start_url": "/erp.html",
   "scope": "/erp.html",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#0d0d0d",
   "theme_color": "#0d0d0d",
   "icons": [

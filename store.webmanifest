@@ -9,7 +9,6 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "orientation": "portrait",
   "background_color": "#0d0608",
   "theme_color": "#0d0608",
   "categories": ["shopping"],
