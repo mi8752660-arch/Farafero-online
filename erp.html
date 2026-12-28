@@ -3422,7 +3422,7 @@ function phActor(x) {
       best = r;
     }
   });
-  if (best && bd <= 12 * 60000) return String(best.person || best.name || "").trim();
+  if (best && bd <= 12 * 60000) { const nm=(best.user_id?personName({id:best.user_id,email:best.email}):"")||String(best.person || best.name || "").trim(); return nm; }
   return "";
 }
 function phView() {
