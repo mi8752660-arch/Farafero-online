@@ -1,8 +1,9 @@
 {
+  "id": "/erp.html",
   "name": "Farafero Store ERP",
   "short_name": "Farafero ERP",
-  "start_url": "./erp.html",
-  "scope": "./",
+  "start_url": "/erp.html",
+  "scope": "/erp.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0d0d0d",
