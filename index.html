@@ -235,7 +235,8 @@ header{background:linear-gradient(180deg,#2a0812,var(--bg))}footer{background:li
 .prom{overflow:hidden;background:var(--bg2);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ac2);padding:9px 0;white-space:nowrap}
 .prom{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%)}
 .mqt{display:flex;width:max-content;animation:mql 32s linear infinite;padding-inline-start:26px}
-header{height:auto!important;min-height:0!important;padding-block:12px!important;align-items:center!important;box-sizing:border-box}
+header{height:auto!important;min-height:0!important;padding-block:12px 11px!important;align-items:center!important;box-sizing:border-box}
+@media(min-width:1024px){header .brd{display:contents}}
 header .brd{display:flex;align-items:center;gap:8px;min-width:0}
 header .brd .logo{flex:0 0 auto}
 header .brd .bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
