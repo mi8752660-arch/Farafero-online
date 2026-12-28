@@ -206,6 +206,9 @@ td.nw,th{white-space:nowrap}
 .crow .cd{text-align:center;font-size:14px;font-weight:700}
 .cntbar{position:sticky;bottom:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px;box-shadow:var(--sh)}
 @media(max-width:899px){.cntbar{bottom:76px}}
+.cntdock{position:sticky;bottom:10px;z-index:6;display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cntdock .cntbar{position:static;bottom:auto;margin-top:0}
+@media(max-width:899px){.cntdock{bottom:76px}}
 html,body{max-width:100%;overflow-x:clip}
 .top{flex-wrap:nowrap}.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis}.top>.ib{flex:none}
 .sw{flex:1 1 260px;min-width:0}
@@ -3798,8 +3801,10 @@ function cnt(){
  return head+`<input id="cq" autocomplete="off" placeholder="${T('Scan the barcode or search','\u0627\u0645\u0633\u062d \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0623\u0648 \u0627\u0628\u062d\u062b')}" style="font-size:16px;margin-bottom:10px">
  <div class="bar" style="margin-bottom:8px"><button class="btn sm g2" data-cf="">${T('All','\u0627\u0644\u0643\u0644')}</button><button class="btn sm g2" data-cf="done">${T('Counted only','\u0627\u0644\u0644\u064a \u0627\u062a\u0639\u062f \u0628\u0633')}</button><button class="btn sm g2" data-cf="diff">${T('Differences only','\u0627\u0644\u0641\u0631\u0642 \u0628\u0633')}</button></div>
  <div class="card" id="clist" style="padding:2px 14px"></div>
- <div class="card" id="csav" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px"><span id="csavt" style="font-weight:700"></span><span style="flex:1"></span><button class="btn sm g2" id="csavk">${T('Continue','\u0645\u062a\u0627\u0628\u0639\u0629')}</button><button class="btn sm red" id="csavd">${T('Discard','\u0645\u0633\u062d')}</button></div>
- <div class="cntbar"><span id="csum" class="mut"></span><button class="btn" id="cok">${T('Apply the count','\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u062c\u0631\u062f')}</button></div>`;
+ <div class="cntdock">
+ <div class="card" id="csav" style="display:none;align-items:center;gap:8px;flex-wrap:wrap"><span id="csavt" style="font-weight:700"></span><span style="flex:1"></span><button class="btn sm g2" id="csavk">${T('Continue','\u0645\u062a\u0627\u0628\u0639\u0629')}</button><button class="btn sm red" id="csavd">${T('Discard','\u0645\u0633\u062d')}</button></div>
+ <div class="cntbar"><span id="csum" class="mut"></span><button class="btn" id="cok">${T('Apply the count','\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u062c\u0631\u062f')}</button></div>
+ </div>`;
 }
 function cntLeft(){
  const cs=$('#csum'),list=$('#clist');if(!cs||!list)return;
