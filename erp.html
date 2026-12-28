@@ -175,8 +175,30 @@ td.nw,th{white-space:nowrap}
 .lbl .lb{width:100%;display:flex;justify-content:center;align-items:center;overflow:hidden}
 .lbl .lc{font-size:7.5pt;letter-spacing:.4px}
 .lbl.s2{padding:.7mm}
-.lbl.s2 .ln{font-size:6.5pt}.lbl.s2 .lpp{font-size:7pt}.lbl.s2 .lc{font-size:6.5pt}
-@media print{body.printing #pr-area.labels{padding:0!important}.lbl{border:1px solid #ddd}}
+.lbl.s2 .ln{font-size:6.5pt}.lbl.s2 .lpp{font-size:7pt}.lbl.s2 .lc{font-size:6.5pt}.lprev{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 8px;margin-top:12px;overflow:hidden;min-height:80px;display:flex;align-items:center;justify-content:center}.lprevw{display:flex;gap:2mm;justify-content:center;align-items:flex-start}
+.lsheet.single{grid-template-columns:1fr!important;justify-items:center}
+.lsheet.single .lpg{break-after:page;page-break-after:always}
+.lsheet.single .lpg:last-child{break-after:auto;page-break-after:auto}
+.cal{padding:6mm;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.calh{font-size:12pt;font-weight:700;margin:0 0 4mm}
+.calr{display:flex;gap:4mm;align-items:flex-start}
+.rul{position:relative;width:180mm;height:9mm;border-bottom:.3mm solid #000;box-sizing:border-box}
+.tk{position:absolute;bottom:0;width:.15mm;height:2mm;background:#000}
+.tk.mid{height:3.5mm}.tk.big{height:5mm}
+.tk i{position:absolute;top:100%;margin-top:.8mm;left:0;transform:translateX(-50%);font-size:5pt;font-style:normal;line-height:1;color:#000}
+.rulv{position:relative;width:12mm;height:270mm;border-right:.3mm solid #000;box-sizing:border-box;flex:0 0 auto}
+.tkv{position:absolute;right:0;height:.15mm;width:2mm;background:#000}
+.tkv.mid{width:3.5mm}.tkv.big{width:5mm}
+.tkv i{position:absolute;right:100%;margin-right:.8mm;font-size:5pt;font-style:normal;line-height:1;color:#000}
+.calbox{position:relative;width:50mm;height:30mm;margin:14mm 0 0 4mm;border:.25mm dashed #999;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center}
+.calbox .calin{font-size:7pt;line-height:1.45;padding:2mm;color:#111}
+.cmark{position:absolute;width:6mm;height:6mm}
+.cmark.tl{top:-6mm;left:-6mm;border-top:.3mm solid #000;border-left:.3mm solid #000}
+.cmark.tr{top:-6mm;right:-6mm;border-top:.3mm solid #000;border-right:.3mm solid #000}
+.cmark.bl{bottom:-6mm;left:-6mm;border-bottom:.3mm solid #000;border-left:.3mm solid #000}
+.cmark.br{bottom:-6mm;right:-6mm;border-bottom:.3mm solid #000;border-right:.3mm solid #000}
+.calf{margin-top:8mm;font-size:8pt;color:#333}
+@media print{body.printing{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.printing #pr-area.calib{padding:0!important}body.printing #pr-area.labels .lbl{border:1px solid #ddd}}
 
 /* cashier */
 .posw{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
@@ -2075,22 +2097,52 @@ function bcFind(v){const s=String(v||'').trim();if(!s)return null;
 function bcTaken(v,ex){const s=String(v||'').trim();if(!s)return false;const t=s.toLowerCase();return S.P.some(p=>(!ex||p.id!==ex)&&((p.barcode||'')===s||String(p.code||'').trim().toLowerCase()===t));}
 function fmL(n){const v=Math.round(N(n)*100)/100;return v.toLocaleString('en-US');}
 function labelSheet(p,qty0){if(!p)return;
- const SZ={'50x30':{w:50,h:30,cols:3,rows:8},'38x25':{w:38,h:25,cols:4,rows:9}};
+ const SZ={'50x30':{w:50,h:30,cols:3,rows:8},'40x30':{w:40,h:30,cols:5,rows:8},'58x40':{w:58,h:40,cols:3,rows:7}};
  const cur=()=>(S.store&&S.store.currency)?S.store.currency:T('EGP','\u062c.\u0645');
- const m=modal('<div class="mh"><b>'+T('Barcode labels','\u0645\u0644\u0635\u0642\u0627\u062a \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f')+'</b><button class="x">\u00d7</button></div>'
- +'<div class="f2"><div><label>'+T('Copies','\u0639\u062f\u062f \u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a')+'</label><input id="lq" type="number" min="1" max="60" step="1" value="24"></div>'
- +'<div><label>'+T('Label size','\u0645\u0642\u0627\u0633 \u0627\u0644\u0645\u0644\u0635\u0642')+'</label><select id="lk"><option value="50x30">50 \u00d7 30 mm</option><option value="38x25">38 \u00d7 25 mm</option></select></div></div>'
- +'<div class="mut" style="font-size:12px">'+''+'</div>'
- +'<div class="bar" style="margin-top:12px"><button class="btn" id="lp">'+T('Print','\u0637\u0628\u0627\u0639\u0629')+'</button></div>');
+ const m=modal('<div class="mh"><b>'+T('Barcode labels','ملصقات الباركود')+'</b><button class="x">×</button></div>'
+ +'<div class="f2"><div><label>'+T('Copies','عدد الملصقات')+'</label><input id="lq" type="number" min="1" max="60" step="1" value="24"></div>'
+ +'<div><label>'+T('Label size','مقاس الملصق')+'</label><select id="lk"><option value="50x30">50 × 30 mm</option><option value="40x30">40 × 30 mm</option><option value="58x40">58 × 40 mm</option></select></div></div>'
+ +'<div class="f2" style="margin-top:8px"><div><label>'+T('Layout','التوزيع')+'</label><select id="ly"><option value="sheet">'+T('A4 sheet','ورقة A4')+'</option><option value="single">'+T('One label per page','ملصق في الصفحة')+'</option></select></div>'
+ +'<div><label>&nbsp;</label><div class="mut" id="lcap" style="font-size:12px;line-height:1.4"></div></div></div>'
+ +'<div class="lprev" id="lpv"></div>'
+ +'<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.45">'+T('Print at 100% — switch off «Fit to page» / «Scale» in the print window.','اطبع بمقياس 100% — اقفل «Fit to page» أو «Scale» في نافذة الطباعة.')+'</div>'
+ +'<div class="bar" style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="lp" style="flex:1;justify-content:center;box-sizing:border-box">'+T('Print','طباعة')+'</button>'
+ +'<button class="btn g2" id="lc" style="flex:1;justify-content:center;box-sizing:border-box">'+T('Test print','طباعة تجربة')+'</button></div>');
  const fill=sz=>SZ[sz].cols*SZ[sz].rows;
+ const code=p.barcode||p.code;
+ const lblHtml=(sz,o)=>'<div class="lbl'+(o.w<=40?' s2':'')+'" style="width:'+o.w+'mm;height:'+o.h+'mm"><div class="ln">'+esc(p.name)+'</div><div class="lpp">'+fmL(p.price)+' '+cur()+'</div><div class="lb">'+c128svg(code,Math.min(11,o.h*0.36),o.w-2.6)+'</div><div class="lc" dir="ltr">'+esc(code)+'</div></div>';
+ const pg=()=>{let e=document.getElementById('pgst');if(!e){e=document.createElement('style');e.id='pgst';document.head.appendChild(e)}return e};
+ const doPrint=(html,cls,page)=>{pg().textContent=page;
+  let a=document.getElementById('pr-area');if(!a){a=document.createElement('div');a.id='pr-area';document.body.appendChild(a)}
+  a.className=cls;a.innerHTML=html;document.body.classList.add('printing');
+  setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('printing');a.className='';a.innerHTML=''},500)},50)};
+ const cap=()=>{const sz=$('#lk',m).value,o=SZ[sz],lay=$('#ly',m).value;
+  $('#lcap',m).textContent=lay==='single'?T('Each label on its own page at its exact size','كل ملصق في صفحة لوحده بمقاسه بالظبط'):T(o.cols+' × '+o.rows+' = '+(o.cols*o.rows)+' labels on one A4 page',o.cols+' × '+o.rows+' = '+(o.cols*o.rows)+' ملصق في ورقة A4');};
+ const paintPrev=()=>{const sz=$('#lk',m).value,o=SZ[sz],lay=$('#ly',m).value,box=$('#lpv',m);if(!box)return;
+  const n=lay==='single'?1:2;
+  box.innerHTML='<div class="lprevw" style="zoom:'+(lay==='single'?'0.72':(o.w>=58?'0.55':o.w<=40?'0.78':'0.62'))+'">'+(n===2?lblHtml(sz,o)+lblHtml(sz,o):lblHtml(sz,o))+'</div>';
+  cap();};
  $('#lq',m).value=fill($('#lk',m).value);
- $('#lk',m).onchange=()=>{$('#lq',m).value=fill($('#lk',m).value)};
- $('#lp',m).onclick=()=>{const sz=$('#lk',m).value,o=SZ[sz],n=Math.max(1,Math.min(60,parseInt($('#lq',m).value||'1',10)));
-  const one='<div class="lbl'+(sz==='38x25'?' s2':'')+'" style="width:'+o.w+'mm;height:'+o.h+'mm"><div class="ln">'+esc(p.name)+'</div><div class="lpp">'+fmL(p.price)+' '+cur()+'</div><div class="lb">'+c128svg(p.barcode||p.code,Math.min(11,o.h*0.36),o.w-2.6)+'</div><div class="lc" dir="ltr">'+esc(p.barcode||p.code)+'</div></div>';
-  let h='<div class="lsheet" style="grid-template-columns:repeat('+o.cols+','+o.w+'mm)">';for(let i=0;i<n;i++)h+=one;h+='</div>';
-  let a=document.getElementById('pr-area');if(!a){a=document.createElement('div');a.id='pr-area';document.body.appendChild(a);}
-  a.className='labels';a.innerHTML=h;document.body.classList.add('printing');
-  setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('printing');a.className=''},500)},50);};}
+ $('#lk',m).onchange=()=>{if($('#ly',m).value!=='single')$('#lq',m).value=fill($('#lk',m).value);try{paintPrev()}catch(e){}};
+ $('#ly',m).onchange=()=>{$('#lq',m).value=$('#ly',m).value==='single'?1:fill($('#lk',m).value);try{paintPrev()}catch(e){}};
+ try{paintPrev()}catch(e){}
+ $('#lp',m).onclick=()=>{const sz=$('#lk',m).value,o=SZ[sz],lay=$('#ly',m).value;
+  const n=Math.max(1,Math.min(60,parseInt($('#lq',m).value||'1',10)));
+  const one=lblHtml(sz,o);let h,page;
+  if(lay==='single'){h='<div class="lsheet single">';for(let i=0;i<n;i++)h+='<div class="lpg">'+one+'</div>';h+='</div>';page='@page{size:'+o.w+'mm '+o.h+'mm;margin:0}';}
+  else{h='<div class="lsheet" style="grid-template-columns:repeat('+o.cols+','+o.w+'mm)">';for(let i=0;i<n;i++)h+=one;h+='</div>';page='@page{size:A4;margin:0}';}
+  doPrint(h,'labels',page);};
+ $('#lc',m).onclick=()=>{
+  let ht='',vt='';
+  for(let i=0;i<=180;i++){const big=i%10===0,mid=i%5===0;ht+='<span class="tk'+(big?' big':mid?' mid':'')+'" style="left:'+i+'mm">'+(big?'<i>'+i+'</i>':'')+'</span>';}
+  for(let i=0;i<=270;i++){const big=i%10===0,mid=i%5===0;vt+='<span class="tkv'+(big?' big':mid?' mid':'')+'" style="top:'+i+'mm">'+(big?'<i>'+i+'</i>':'')+'</span>';}
+  const html='<div class="cal"><div class="calh">'+T('Calibration page','صفحة معايرة')+' — FARAFERO</div>'
+   +'<div class="calr"><div class="rulv">'+vt+'</div><div><div class="rul">'+ht+'</div>'
+   +'<div class="calbox"><div class="cmark tl"></div><div class="cmark tr"></div><div class="cmark bl"></div><div class="cmark br"></div>'
+   +'<div class="calin"><b>50 × 30 mm</b><br>'+T('This box must measure exactly 50 × 30 mm with a ruler.','المربع ده لازم يطلع 50 × 30 مم بالمسطرة.')+'<br>'+T('Bigger or smaller? set the print scale to 100%.','أكبر أو أصغر؟ ظبط مقياس الطباعة على 100%.')+'</div></div>'
+   +'<div class="calf">'+T('Printed','اتطبعت')+' '+new Date().toLocaleString()+'</div></div></div></div>';
+  doPrint(html,'calib','@page{size:A4;margin:0}');};
+}
 
 /* ===== cashier ===== */
 let POSC=[];
