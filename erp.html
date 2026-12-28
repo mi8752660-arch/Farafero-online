@@ -2105,9 +2105,7 @@ function labelSheet(p,qty0){if(!p)return;
  +'<div class="f2" style="margin-top:8px"><div><label>'+T('Layout','التوزيع')+'</label><select id="ly"><option value="sheet">'+T('A4 sheet','ورقة A4')+'</option><option value="single">'+T('One label per page','ملصق في الصفحة')+'</option></select></div>'
  +'<div><label>&nbsp;</label><div class="mut" id="lcap" style="font-size:12px;line-height:1.4"></div></div></div>'
  +'<div class="lprev" id="lpv"></div>'
- +'<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.45">'+T('Print at 100% — switch off «Fit to page» / «Scale» in the print window.','اطبع بمقياس 100% — اقفل «Fit to page» أو «Scale» في نافذة الطباعة.')+'</div>'
- +'<div class="bar" style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="lp" style="flex:1;justify-content:center;box-sizing:border-box">'+T('Print','طباعة')+'</button>'
- +'<button class="btn g2" id="lc" style="flex:1;justify-content:center;box-sizing:border-box">'+T('Test print','طباعة تجربة')+'</button></div>');
+ +'<div class="bar" style="margin-top:12px"><button class="btn" id="lp" style="width:100%;justify-content:center;box-sizing:border-box">'+T('Print','طباعة')+'</button></div>');
  const fill=sz=>SZ[sz].cols*SZ[sz].rows;
  const code=p.barcode||p.code;
  const lblHtml=(sz,o)=>'<div class="lbl'+(o.w<=40?' s2':'')+'" style="width:'+o.w+'mm;height:'+o.h+'mm"><div class="ln">'+esc(p.name)+'</div><div class="lpp">'+fmL(p.price)+' '+cur()+'</div><div class="lb">'+c128svg(code,Math.min(11,o.h*0.36),o.w-2.6)+'</div><div class="lc" dir="ltr">'+esc(code)+'</div></div>';
@@ -2132,16 +2130,6 @@ function labelSheet(p,qty0){if(!p)return;
   if(lay==='single'){h='<div class="lsheet single">';for(let i=0;i<n;i++)h+='<div class="lpg">'+one+'</div>';h+='</div>';page='@page{size:'+o.w+'mm '+o.h+'mm;margin:0}';}
   else{h='<div class="lsheet" style="grid-template-columns:repeat('+o.cols+','+o.w+'mm)">';for(let i=0;i<n;i++)h+=one;h+='</div>';page='@page{size:A4;margin:0}';}
   doPrint(h,'labels',page);};
- $('#lc',m).onclick=()=>{
-  let ht='',vt='';
-  for(let i=0;i<=180;i++){const big=i%10===0,mid=i%5===0;ht+='<span class="tk'+(big?' big':mid?' mid':'')+'" style="left:'+i+'mm">'+(big?'<i>'+i+'</i>':'')+'</span>';}
-  for(let i=0;i<=270;i++){const big=i%10===0,mid=i%5===0;vt+='<span class="tkv'+(big?' big':mid?' mid':'')+'" style="top:'+i+'mm">'+(big?'<i>'+i+'</i>':'')+'</span>';}
-  const html='<div class="cal"><div class="calh">'+T('Calibration page','صفحة معايرة')+' — FARAFERO</div>'
-   +'<div class="calr"><div class="rulv">'+vt+'</div><div><div class="rul">'+ht+'</div>'
-   +'<div class="calbox"><div class="cmark tl"></div><div class="cmark tr"></div><div class="cmark bl"></div><div class="cmark br"></div>'
-   +'<div class="calin"><b>50 × 30 mm</b><br>'+T('This box must measure exactly 50 × 30 mm with a ruler.','المربع ده لازم يطلع 50 × 30 مم بالمسطرة.')+'<br>'+T('Bigger or smaller? set the print scale to 100%.','أكبر أو أصغر؟ ظبط مقياس الطباعة على 100%.')+'</div></div>'
-   +'<div class="calf">'+T('Printed','اتطبعت')+' '+new Date().toLocaleString()+'</div></div></div></div>';
-  doPrint(html,'calib','@page{size:A4;margin:0}');};
 }
 
 /* ===== cashier ===== */
