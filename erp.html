@@ -3399,6 +3399,8 @@ async function phAudLoad() {
   return _phAud;
 }
 function phActor(x) {
+  const own=(x&&(x.byId||x.by))?((x.byId&&isUuid(String(x.byId))?whoName(String(x.byId)):'')||whoName(String(x.by||''))):'';
+  if(own)return own;
   if (!_phAud || !_phAud.length) return "";
   const t = Date.parse(String(x.iso || x.t).replace(" ", "T"));
   const acts =
@@ -3420,7 +3422,7 @@ function phActor(x) {
       best = r;
     }
   });
-  if (best && bd <= 12 * 60000) return String(best.person || "").trim();
+  if (best && bd <= 12 * 60000) return String(best.person || best.name || "").trim();
   return "";
 }
 function phView() {
