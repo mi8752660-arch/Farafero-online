@@ -3306,6 +3306,8 @@ function phEvents(p) {
       sub: T("Stock record", "\u0633\u062c\u0644 \u0627\u0644\u0645\u062e\u0632\u0648\u0646"),
       doc: mvDoc(d.reason),
       ref: pid,
+      by: d.by,
+      byId: d.byId,
       act: "stock",
       iso: String(d.date || r.created_at || ""),
     });
@@ -3832,7 +3834,7 @@ const meRec=()=>{var w=_who||{};var id=S.me||w.id||'';var nm=selfDN()||personNam
 function meText(){var r=meRec();return r.nm?(r.alt?r.nm+' \u00b7 '+r.alt:r.nm):(r.alt||String(window.__acct()||''))}
 const meName=()=>{var r=meRec();return r.nm||r.alt||''};
 const meAlt=()=>{var r=meRec();return r.nm?r.alt:''};
-const cntWho=r=>{const d=(r&&r.data)||{};const bid=String(d.byId||'');const n=(bid&&isUuid(bid)?whoName(bid):'')||whoName(d.by);return n?esc(n):T('not recorded','\u0645\u0634 \u0645\u0633\u062c\u0651\u0644')};
+const cntWho=r=>{const d=(r&&r.data)||r||{};const bid=String(d.byId||'');const n=(bid&&isUuid(bid)?whoName(bid):'')||whoName(d.by);return n?esc(n):T('not recorded','\u0645\u0634 \u0645\u0633\u062c\u0651\u0644')};
 const xnm=x=>{const p=xp(x.productId),alive=!!p.id,nm=String(p.name||x.name||'').trim(),cd=String(p.code||x.code||'').trim();
  if(nm&&!isUuid(nm))return {cd:isUuid(cd)?'':cd,nm:nm};
  return {cd:'',nm:alive?T('Unnamed product','\u0635\u0646\u0641 \u0628\u062f\u0648\u0646 \u0627\u0633\u0645'):T('Deleted product','\u0635\u0646\u0641 \u0645\u062d\u0630\u0648\u0641')}};
