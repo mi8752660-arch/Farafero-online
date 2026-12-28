@@ -5,8 +5,9 @@
       build shows up on the next visit, with the last copy as an offline
       fallback, plus cache-first for its manifest and icons.
    Everything else on the site passes straight through untouched. */
+const BUILD = '20261228a';
 const ERP_CACHE = 'farafero-erp-2';
-const STORE_CACHE = 'farafero-store-1';
+const STORE_CACHE = 'farafero-store-' + BUILD;
 const STORE_SHELL = [
   '/',
   '/index.html',
@@ -34,6 +35,11 @@ self.addEventListener('activate', function (e) {
         if (k !== ERP_CACHE && k !== STORE_CACHE) return caches.delete(k);
       }));
     }).then(function () { return self.clients.claim(); })
+     .then(function () {
+       return self.clients.matchAll({ type: 'window' }).then(function (cs) {
+         cs.forEach(function (c) { try { c.postMessage({ t: 'f3sw', build: BUILD }); } catch (e) {} });
+       });
+     })
   );
 });
 
@@ -91,3 +97,4 @@ self.addEventListener('fetch', function (e) {
   if (STORE_ASSET.test(u.pathname)) return storeAsset(e);
   if (e.request.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) return storePage(e);
 });
+

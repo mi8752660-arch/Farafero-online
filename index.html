@@ -906,18 +906,17 @@ const waLink=()=>{const n=waNum();return n?'https://wa.me/'+n:''};
 V.page=k=>{pills('');if(k==='contact'){const w=waNum(),em=(SET.email||'mi8752660@gmail.com').replace(/[<>&"'\s]/g,''),fb=(SET.social&&SET.social.facebook)||'https://www.facebook.com/share/1EACkocg6n/',ig=(SET.social&&SET.social.instagram)||'https://www.instagram.com/fara.fero.store/',tt=(SET.social&&SET.social.tiktok)||'https://www.tiktok.com/@faraferostore',ph=(SET.phone||'').replace(/[<>&"']/g,'');
 $('#main').innerHTML=`<div class="page"><h1>\u062A\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627</h1><p>\u0644\u0644\u0645\u0633\u0627\u0639\u062F\u0629 \u0641\u064A \u0637\u0644\u0628 \u0623\u0648 \u0645\u0646\u062A\u062C \u0623\u0648 \u0627\u0633\u062A\u0628\u062F\u0627\u0644\u060C \u0631\u0627\u0633\u0644\u0646\u0627 \u0648\u0627\u0630\u0643\u0631 \u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628.</p><div class="box">${w?`\u0648\u0627\u062A\u0633\u0627\u0628: <a href="https://wa.me/${w}" target="_blank" rel="noopener noreferrer" dir="ltr">${PGE(SET.orderWa!==undefined?SET.orderWa:'01005187411')}</a><br>`:''}${ph?'\u0647\u0627\u062A\u0641: '+ph+'<br>':''}\u0627\u0644\u0628\u0631\u064A\u062F: <a href="mailto:${em}" dir="ltr">${em}</a>${/^https?:/i.test(fb)?`<br>\u0641\u064A\u0633\u0628\u0648\u0643: <a href="${PGE(fb)}" target="_blank" rel="noopener noreferrer">\u0635\u0641\u062D\u062A\u0646\u0627 \u0639\u0644\u0649 \u0641\u064A\u0633\u0628\u0648\u0643</a>`:''}${/^https?:/i.test(ig)?`<br>\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645: <a href="${PGE(ig)}" target="_blank" rel="noopener noreferrer">\u062D\u0633\u0627\u0628\u0646\u0627 \u0639\u0644\u0649 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645</a>`:''}${/^https?:/i.test(tt)?`<br>\u062A\u064A\u0643 \u062A\u0648\u0643: <a href="${PGE(tt)}" target="_blank" rel="noopener noreferrer">\u062D\u0633\u0627\u0628\u0646\u0627 \u0639\u0644\u0649 \u062A\u064A\u0643 \u062A\u0648\u0643</a>`:''}</div></div>`;return}
 const d=PD[k]||PD.about,ov=SET.pages&&SET.pages[k],body=((typeof ov==='string'&&ov.trim())?ov:d[1]).split('{name}').join(SN()).split('{policy}').join(POL());$('#main').innerHTML=`<div class="page"><h1>${d[0]}</h1>${body.split('\n').filter(x=>x.trim()).map(x=>'<p dir="auto">'+PGE(x)+'</p>').join('')}</div>`};
-function rvAllForm(){var pre=null;try{var g=rvGet();if(g&&g.length)pre=prod(g[0])}catch(e){}
- window.__rvSel=pre?pre.id:'';
+function rvAllForm(){window.__rvSel='';
  var st=[1,2,3,4,5].map(function(i){return '<button type="button" data-v="'+i+'" aria-label="'+i+' / 5">\u2605</button>'}).join('');
  return '<form class="rvf rvaf" id="rvaf"><h3>'+wL('\u0627\u0643\u062a\u0628 \u0631\u0623\u064a\u0643','Write a review')+'</h3>'+
-  '<label>'+wL('\u0627\u0644\u0645\u0646\u062a\u062c','Product')+'<input id="rvo" autocomplete="off" placeholder="'+wL('\u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u062a\u062c \u0623\u0648 \u0627\u0644\u0643\u0648\u062f','Product name or code')+'" value="'+(pre?PGE(pre.n):'')+'"></label>'+
+  '<label>'+wL('\u0627\u0644\u0645\u0646\u062a\u062c','Product')+'<input id="rvo" autocomplete="off" placeholder="'+wL('\u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u062a\u062c \u0623\u0648 \u0627\u0644\u0643\u0648\u062f','Product name or code')+'" value=""></label>'+
   '<div class="rvoq" id="rvoq"></div>'+
-  '<label>'+wL('\u0627\u0633\u0645\u0643','Your name')+'<input id="rvan" maxlength="40" autocomplete="name" required></label>'+
+  '<label>'+wL('\u0627\u0633\u0645\u0643','Your name')+'<input id="rvan" maxlength="40" autocomplete="off" required></label>'+
   '<label>'+wL('\u062a\u0642\u064a\u064a\u0645\u0643','Your rating')+'<div class="rvp" id="rvap">'+st+'</div></label>'+
-  '<label>'+wL('\u0631\u0623\u064a\u0643','Your review')+'<textarea id="rvat" maxlength="800" required></textarea></label>'+
+  '<label>'+wL('\u0631\u0623\u064a\u0643','Your review')+'<textarea id="rvat" maxlength="800" autocomplete="off" required></textarea></label>'+
   '<button class="add" type="submit">'+wL('\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u064a\u064a\u0645','Send review')+'</button><div class="rvmsg" id="rvam"></div></form>'}
 function rvAllBind(){var f=document.getElementById('rvaf');if(!f)return;
- var r=5,pb=f.querySelectorAll('#rvap button');
+ var r=0,pb=f.querySelectorAll('#rvap button');
  var paint=function(){for(var i=0;i<pb.length;i++)pb[i].className=(+pb[i].dataset.v<=r?'on':'')};paint();
  for(var i=0;i<pb.length;i++){(function(b){b.onclick=function(){r=+b.dataset.v;paint()}})(pb[i])}
  var o=document.getElementById('rvo'),q=document.getElementById('rvoq'),m=document.getElementById('rvam');
@@ -931,6 +930,7 @@ function rvAllBind(){var f=document.getElementById('rvaf');if(!f)return;
    var pid=window.__rvSel,nm=String((document.getElementById('rvan')||{}).value||'').trim(),tx=String((document.getElementById('rvat')||{}).value||'').trim();
    if(!pid){m.textContent=wL('\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0646\u062a\u062c \u0627\u0644\u0623\u0648\u0644.','Choose the product first.');return}
    if(nm.length<2){m.textContent=wL('\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643.','Please write your name.');return}
+   if(!(r>=1)){m.textContent=wL('\u0627\u062e\u062a\u0627\u0631 \u0639\u062f\u062f \u0627\u0644\u0646\u062c\u0648\u0645.','Pick a star rating.');return}
    if(tx.length<5){m.textContent=wL('\u0627\u0643\u062a\u0628 \u0631\u0623\u064a\u0643.','Please write your review.');return}
    var b=f.querySelector('button[type=submit]');if(b)b.disabled=true;m.textContent=wL('\u062c\u0627\u0631\u064d \u0627\u0644\u0625\u0631\u0633\u0627\u0644...','Sending...');
    try{await api('/api/reviews',{product:pid,name:nm,rating:r,body:tx});
@@ -1374,7 +1374,7 @@ sweep();
 /* ---------- install as an app (PWA) ---------- */
 (function(){
 try{
- if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})}catch(e){}}
+ if('serviceWorker' in navigator){try{var _swB='20261228a';navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){});navigator.serviceWorker.addEventListener('message',function(ev){var d=ev.data||{};if(d&&d.t==='f3sw'&&d.build&&d.build!==_swB){try{if(sessionStorage.getItem('f3swB')===d.build)return;sessionStorage.setItem('f3swB',d.build)}catch(e){}try{location.reload()}catch(e){}}});navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(sessionStorage.getItem('f3swC')==='1')return;sessionStorage.setItem('f3swC','1')}catch(e){}try{location.reload()}catch(e){}});}catch(e){}}
  var D=document,W=window;
  var standalone=false;
  try{standalone=(W.matchMedia&&W.matchMedia('(display-mode: standalone)').matches)||W.navigator.standalone===true}catch(e){}
