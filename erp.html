@@ -776,7 +776,7 @@ function exModal(id){const r=id?S.R.expense.find(x=>x.id==id):null,d=r?r.data:{d
 const dupCusts=()=>{const g={};custs().forEach(c=>{const k=String(c.phone||'').replace(/\D/g,'');if(k.length>=7)(g[k]=g[k]||[]).push(c)});return Object.values(g).filter(x=>new Set(x.map(c=>c.name)).size>1).length};
 function cust(){const q=(filt.q||'').toLowerCase(),l=custs().filter(c=>!q||(c.name+c.phone).toLowerCase().includes(q));
   return `<h2>\u0627\u0644\u0639\u0645\u0644\u0627\u0621</h2><div class="grid kpis"><div class="kpi"><small>\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0639\u0645\u0644\u0627\u0621</small><b>${fn(custs().length)}</b></div><div class="kpi"><small>\u0639\u0645\u0644\u0627\u0621 \u0645\u062a\u0643\u0631\u0631\u064a\u0646</small><b>${fn(dupCusts())}</b></div><div class="kpi"><small>\u0645\u062a\u0648\u0633\u0637 \u0642\u064a\u0645\u0629 \u0627\u0644\u0637\u0644\u0628</small><b>${fm(live().reduce((a,o)=>a+N(o.total),0)/Math.max(1,live().length))}</b></div></div>
-  <div class="bar" style="margin-top:12px"><input id="q" placeholder="\u0627\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644" value="${esc(filt.q||'')}"></div><div class="card" id="cst">${l.map(c=>`<div class="row"><div class="g"><b>${esc(c.name)} ${c.n>=3?'\u2b50':''}</b><small>${esc(c.phone)} \u00b7 ${esc(c.gov||'')} \u00b7 \u0622\u062e\u0631 \u0637\u0644\u0628 ${c.last}</small></div><div style="text-align:end"><b>${fm(c.sum)}</b><br><small class="mut">${fn(c.n)} \u0637\u0644\u0628</small></div>${S.role!=='staff'||permOK('tre')?`<button class="btn sm g2" data-st="${esc(c.key)}">${T('Statement','\u0643\u0634\u0641')}</button>`:''}<a class="btn sm g2" href="${wa(c.phone)}" target="_blank">\u0648\u0627\u062a\u0633\u0627\u0628</a>${S.isOwner?`<button class="btn sm red" data-cx="${esc(c.key)}">${T('Delete','\u062d\u0630\u0641')}</button>`:''}</div>${c.cu?`<div class="row" style="gap:8px"><input data-cn="${esc(c.cu.phone)}" placeholder="${T('Note (optional)','\u0645\u0644\u0627\u062d\u0638\u0629 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)')}" value="${esc(c.cu.note||'')}"></div>`:''}`).join('')||'<div class="mut">\u2014</div>'}</div>`}
+  <div class="bar" style="margin-top:12px"><input id="q" placeholder="\u0627\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644" value="${esc(filt.q||'')}"></div><div class="card" id="cst">${l.map(c=>`<div class="row"><div class="g"><b>${esc(c.name)} ${c.n>=3?'\u2b50':''}</b><small>${[esc(c.phone),esc(c.gov||''),T('Last order','\u0622\u062e\u0631 \u0637\u0644\u0628')+' '+c.last].filter(Boolean).join(' \u00b7 ')}</small></div><div style="text-align:end"><b>${fm(c.sum)}</b><br><small class="mut">${fn(c.n)} \u0637\u0644\u0628</small></div>${S.role!=='staff'||permOK('tre')?`<button class="btn sm g2" data-st="${esc(c.key)}">${T('Statement','\u0643\u0634\u0641')}</button>`:''}${c.phone?`<a class="btn sm g2" href="${wa(c.phone)}" target="_blank">\u0648\u0627\u062a\u0633\u0627\u0628</a>`:''}${S.isOwner?`<button class="btn sm red" data-cx="${esc(c.key)}">${T('Delete','\u062d\u0630\u0641')}</button>`:''}</div>${c.cu?`<div class="row" style="gap:8px"><input data-cn="${esc(c.cu.phone)}" placeholder="${T('Note (optional)','\u0645\u0644\u0627\u062d\u0638\u0629 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)')}" value="${esc(c.cu.note||'')}"></div>`:''}`).join('')||'<div class="mut">\u2014</div>'}</div>`}
 
 function hr(){const em=S.R.employee,td=today(),att=r=>S.R.attendance.find(a=>a.data.empId===r.id&&a.data.date===td),pay=em.reduce((a,e)=>a+N(e.data.salary),0),mo=td.slice(0,7);
   return `<h2>\u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646</h2><div class="grid kpis"><div class="kpi"><small>\u0639\u062f\u062f \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646</small><b>${fn(em.length)}</b></div><div class="kpi"><small>\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0631\u0648\u0627\u062a\u0628 \u0634\u0647\u0631\u064a\u064b\u0627</small><b>${fm(pay)}</b></div></div><div class="bar" style="margin-top:12px"><button class="btn" id="newem">+ \u0645\u0648\u0638\u0641</button></div>
@@ -994,6 +994,192 @@ function invForm(){let lines=[];const key=(crypto.randomUUID?crypto.randomUUID()
   const rec=await Q.add('invoice',data);
   await load();m.remove();setTimeout(()=>invView(rec),30)},T('Draft created','\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 Draft'))}
 const inv$=n=>String(Math.round(Number(n||0)));
+
+/* invoice QR */
+/* Minimal QR encoder: byte mode, EC level M, versions 1-10. */
+(function(g){
+var DATAW=[16,28,44,64,86,108,124,154,182,216];
+var RS_M=[[1,26,16],[1,44,28],[1,70,44],[2,50,32],[2,67,43],[4,43,27],[4,49,31],[2,60,38,2,61,39],[3,58,36,2,59,37],[4,69,43,1,70,44]];
+var ALIGN=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+var EXP=[],LOG=[];
+(function(){var x=1;for(var i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d;}for(i=255;i<512;i++)EXP[i]=EXP[i-255];})();
+function gmul(a,b){if(a===0||b===0)return 0;return EXP[LOG[a]+LOG[b]];}
+function rsGen(n){var p=[1];for(var i=0;i<n;i++){var q=[1,EXP[i]],r=new Array(p.length+1).fill(0);for(var j=0;j<p.length;j++){r[j]^=gmul(p[j],q[0]);r[j+1]^=gmul(p[j],q[1]);}p=r;}return p;}
+function rsEnc(data,n){var gen=rsGen(n),res=new Array(data.length+n).fill(0);for(var i=0;i<data.length;i++)res[i]=data[i];for(i=0;i<data.length;i++){var f=res[i];if(f===0)continue;for(var j=0;j<gen.length;j++)res[i+j]^=gmul(gen[j],f);}return res.slice(data.length);}
+function utf8(s){var out=[];for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c<128)out.push(c);else if(c<2048){out.push(192|(c>>6),128|(c&63));}else if(c<55296||c>57343){out.push(224|(c>>12),128|((c>>6)&63),128|(c&63));}else{var c2=s.charCodeAt(++i);var u=65536+((c&1023)<<10)+(c2&1023);out.push(240|(u>>18),128|((u>>12)&63),128|((u>>6)&63),128|(u&63));}}return out;}
+function chooseVersion(len){for(var v=1;v<=10;v++){var bits=4+(v<10?8:16)+8*len;if(Math.ceil(bits/8)<=DATAW[v-1])return v;}return 0;}
+function buildData(bytes,v){
+  var bits=[];
+  function put(val,n){for(var i=n-1;i>=0;i--)bits.push((val>>i)&1);}
+  put(4,4);put(bytes.length,v<10?8:16);
+  for(var i=0;i<bytes.length;i++)put(bytes[i],8);
+  var cap=DATAW[v-1]*8;
+  var term=Math.min(4,cap-bits.length);for(i=0;i<term;i++)bits.push(0);
+  while(bits.length%8)bits.push(0);
+  var words=[];for(i=0;i<bits.length;i+=8){var b=0;for(var j=0;j<8;j++)b=(b<<1)|bits[i+j];words.push(b);}
+  var pad=[0xEC,0x11],k=0;
+  while(words.length<DATAW[v-1])words.push(pad[k++%2]);
+  return words;
+}
+function blocks(v,data){
+  var spec=RS_M[v-1],blocks=[],off=0;
+  for(var i=0;i<spec.length;i+=3){
+    var cnt=spec[i],tot=spec[i+1],dc=spec[i+2];
+    for(var b=0;b<cnt;b++){var d=data.slice(off,off+dc);off+=dc;blocks.push({d:d,e:rsEnc(d,tot-dc)});}
+  }
+  return blocks;
+}
+function interleave(blocks){
+  var maxD=0,maxE=0,i;
+  for(i=0;i<blocks.length;i++){maxD=Math.max(maxD,blocks[i].d.length);maxE=Math.max(maxE,blocks[i].e.length);}
+  var out=[];
+  for(i=0;i<maxD;i++)for(var b=0;b<blocks.length;b++)if(i<blocks[b].d.length)out.push(blocks[b].d[i]);
+  for(i=0;i<maxE;i++)for(b=0;b<blocks.length;b++)if(i<blocks[b].e.length)out.push(blocks[b].e[i]);
+  return out;
+}
+function bchTypeInfo(d){var v=d<<10;while(bitLen(v)-bitLen(0x537)>=0)v^=0x537<<(bitLen(v)-bitLen(0x537));return ((d<<10)|v)^0x5412;}
+function bitLen(n){var c=0;while(n!==0){c++;n>>>=1;}return c;}
+function bchVersion(v){var d=v<<12;while(bitLen(d)-bitLen(0x1f25)>=0)d^=0x1f25<<(bitLen(d)-bitLen(0x1f25));return (v<<12)|d;}
+var MASKS=[
+ function(i,j){return (i+j)%2===0;},
+ function(i,j){return i%2===0;},
+ function(i,j){return j%3===0;},
+ function(i,j){return (i+j)%3===0;},
+ function(i,j){return (Math.floor(i/2)+Math.floor(j/3))%2===0;},
+ function(i,j){return (i*j)%2+(i*j)%3===0;},
+ function(i,j){return ((i*j)%2+(i*j)%3)%2===0;},
+ function(i,j){return ((i+j)%2+(i*j)%3)%2===0;}
+];
+function blank(n){var m=[];for(var i=0;i<n;i++){m.push(new Array(n).fill(null));}return m;}
+function placeFinder(m,size,r,c){
+  for(var i=-1;i<=7;i++)for(var j=-1;j<=7;j++){
+    var rr=r+i,cc=c+j;
+    if(rr<0||rr>=size||cc<0||cc>=size)continue;
+    var on=(i>=0&&i<=6&&(j===0||j===6))||(j>=0&&j<=6&&(i===0||i===6))||(i>=2&&i<=4&&j>=2&&j<=4);
+    m[rr][cc]=on;
+  }
+}
+function placeFunction(m,size,v){
+  placeFinder(m,size,0,0);placeFinder(m,size,0,size-7);placeFinder(m,size,size-7,0);
+  for(var i=8;i<size-8;i++){var b=(i%2===0);m[6][i]=b;m[i][6]=b;}
+  var al=ALIGN[v-1];
+  for(var a=0;a<al.length;a++)for(var b2=0;b2<al.length;b2++){
+    var r=al[a],c=al[b2];
+    if((r===6&&c===6)||(r===6&&c===size-7)||(r===size-7&&c===6))continue;
+    for(var dr=-2;dr<=2;dr++)for(var dc=-2;dc<=2;dc++){
+      var on=Math.max(Math.abs(dr),Math.abs(dc))!==1;
+      m[r+dr][c+dc]=on;
+    }
+  }
+  for(i=0;i<9;i++){if(m[8][i]===null)m[8][i]=false;if(m[i][8]===null)m[i][8]=false;}
+  for(i=0;i<8;i++){if(m[8][size-1-i]===null)m[8][size-1-i]=false;if(m[size-1-i][8]===null)m[size-1-i][8]=false;}
+  if(v>=7){for(i=0;i<6;i++)for(var j=0;j<3;j++){m[size-11+j][i]=false;m[i][size-11+j]=false;}}
+  m[size-8][8]=true;
+}
+function placeData(m,size,words,maskFn){
+  var inc=-1,row=size-1,bitIndex=7,byteIndex=0;
+  for(var col=size-1;col>0;col-=2){
+    if(col===6)col--;
+    for(;;){
+      for(var c=0;c<2;c++){
+        if(m[row][col-c]===null){
+          var dark=false;
+          if(byteIndex<words.length)dark=(((words[byteIndex]>>>bitIndex)&1)===1);
+          if(maskFn(row,col-c))dark=!dark;
+          m[row][col-c]=dark;
+          bitIndex--;
+          if(bitIndex===-1){byteIndex++;bitIndex=7;}
+        }
+      }
+      row+=inc;
+      if(row<0||row>=size){row-=inc;inc=-inc;break;}
+    }
+  }
+}
+function penalty(m,size){
+  var p=0,i,j;
+  for(i=0;i<size;i++){
+    var runC=1,runR=1;
+    for(j=1;j<size;j++){
+      if(m[i][j]===m[i][j-1])runC++;else{if(runC>=5)p+=3+(runC-5);runC=1;}
+      if(m[j][i]===m[j-1][i])runR++;else{if(runR>=5)p+=3+(runR-5);runR=1;}
+    }
+    if(runC>=5)p+=3+(runC-5);
+    if(runR>=5)p+=3+(runR-5);
+  }
+  for(i=0;i<size-1;i++)for(j=0;j<size-1;j++){
+    var c=m[i][j];
+    if(c===m[i][j+1]&&c===m[i+1][j]&&c===m[i+1][j+1])p+=3;
+  }
+  var pat=[true,false,true,true,true,false,true];
+  function finderAt(get){
+    var cnt=0;
+    for(var k=0;k+6<size;k++){
+      var ok=true;
+      for(var t=0;t<7;t++){if(get(k+t)!==pat[t]){ok=false;break;}}
+      if(ok){
+        var before=true,after=true;
+        for(t=1;t<=4;t++){if(k-t>=0&&get(k-t)){before=false;break;}}
+        for(t=7;t<=10;t++){if(k+t<size&&get(k+t)){after=false;break;}}
+        if(before||after)cnt++;
+      }
+    }
+    return cnt;
+  }
+  for(i=0;i<size;i++){
+    p+=40*finderAt(function(k){return m[i][k];});
+    p+=40*finderAt(function(k){return m[k][i];});
+  }
+  var dark=0;
+  for(i=0;i<size;i++)for(j=0;j<size;j++)if(m[i][j])dark++;
+  var ratio=Math.abs(dark*100/(size*size)-50);
+  p+=Math.floor(ratio/5)*10;
+  return p;
+}
+function encode(text,opt){
+  opt=opt||{};
+  var bytes=utf8(String(text));
+  var v=opt.version||chooseVersion(bytes.length);
+  if(!v)throw new Error('too long');
+  var words=interleave(blocks(v,buildData(bytes,v)));
+  var size=v*4+17;
+  var best=null,bestMask=0,bestP=Infinity;
+  var masks=opt.mask==null?[0,1,2,3,4,5,6,7]:[opt.mask];
+  for(var mi=0;mi<masks.length;mi++){
+    var mask=masks[mi];
+    var m=blank(size);
+    placeFunction(m,size,v);
+    placeData(m,size,words,MASKS[mask]);
+    var fmt=bchTypeInfo(mask);
+    var i;
+    for(i=0;i<15;i++){
+      var b=((fmt>>i)&1)===1;
+      if(i<6)m[i][8]=b;else if(i<8)m[i+1][8]=b;else m[size-15+i][8]=b;
+      if(i<8)m[8][size-i-1]=b;else if(i<9)m[8][15-i-1+1]=b;else m[8][15-i-1]=b;
+    }
+    m[size-8][8]=true;
+    if(v>=7){
+      var vb=bchVersion(v);
+      for(i=0;i<18;i++){
+        var bb=((vb>>i)&1)===1;
+        m[Math.floor(i/3)][i%3+size-8-3]=bb;
+        m[i%3+size-8-3][Math.floor(i/3)]=bb;
+      }
+    }
+    var p=penalty(m,size);
+    if(p<bestP){bestP=p;best=m;bestMask=mask;}
+  }
+  return {size:size,version:v,mask:bestMask,modules:best};
+}
+if(typeof module!=='undefined'&&module.exports)module.exports=encode;
+g.qrEncode=encode;
+})(typeof window!=='undefined'?window:globalThis);
+
+function qrm(t){return qrEncode(t).modules}
+function qrSvg(t,mm){var m=qrm(t),n=m.length,d='',y,x,w;for(y=0;y<n;y++){x=0;while(x<n){if(m[y][x]){w=1;while(x+w<n&&m[y][x+w])w++;d+='M'+x+' '+y+'h'+w+'v1h-'+w+'z';x+=w}else x++}}return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 '+(n+8)+' '+(n+8)+'" width="'+mm+'mm" height="'+mm+'mm" shape-rendering="crispEdges" style="display:block"><rect x="-4" y="-4" width="'+(n+8)+'" height="'+(n+8)+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>'}
+function qrDraw(x,t,px,py,size){var m=qrm(t),n=m.length,c=size/(n+8),i,j;x.fillStyle='#fff';x.fillRect(px,py,size,size);x.fillStyle='#000';for(i=0;i<n;i++)for(j=0;j<n;j++)if(m[i][j])x.fillRect(px+(j+4)*c,py+(i+4)*c,Math.ceil(c),Math.ceil(c))}
+function invUrl(t){return location.origin+'/inv.html?t='+t}
+async function ptok(kind,ref){try{return await RPC('invoice_token',{p_kind:kind,p_ref:String(ref)})}catch(e){return ''}}
 function invHtml(r,l){const d=r.data,TL=(a,b)=>l==='ar'?b:a,st=S.store||{},nm=BRAND(),dir=l==='ar'?'rtl':'ltr',lines=d.lines||[],sb=lines.reduce((a,x)=>a+x.qty*x.price,0),G='#c9a24a',cur=TL('EGP','\u062c.\u0645'),ini=esc(String(nm).trim().charAt(0).toUpperCase()||'F');
  const po=!!d.isPO,stT={received:TL('Received','\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645'),cancelled:TL('Cancelled','\u0645\u0644\u063a\u064a')}[d.status]||TL('Pending receipt','\u0645\u0633\u062a\u0646\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645'),pays=d.pays||[],pnote=p=>p.old?TL('Earlier payments','\u062f\u0641\u0639\u0627\u062a \u0633\u0627\u0628\u0642\u0629'):(p.note||'');
  const row=(a,b)=>`<div style="display:flex;justify-content:space-between;padding:4px 0;color:#333"><span>${a}</span><span>${b}</span></div>`,lab=t=>`<div style="font-size:11px;font-weight:700;color:#a8842f;letter-spacing:.6px;margin-bottom:3px">${t}</div>`;
@@ -1002,7 +1188,7 @@ function invHtml(r,l){const d=r.data,TL=(a,b)=>l==='ar'?b:a,st=S.store||{},nm=BR
  <div style="padding:8px 18px 0"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#111"><th style="padding:9px 8px;text-align:start;color:${G};font-weight:700">${TL('Item','\u0627\u0644\u0635\u0646\u0641')}</th><th style="padding:9px 8px;text-align:center;color:${G};font-weight:700">${TL('Qty','\u0627\u0644\u0643\u0645\u064a\u0629')}</th><th style="padding:9px 8px;text-align:end;color:${G};font-weight:700">${TL('Price','\u0627\u0644\u0633\u0639\u0631')}</th><th style="padding:9px 8px;text-align:end;color:${G};font-weight:700">${TL('Total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a')}</th></tr>${lines.map((x,i)=>`<tr style="background:${i%2?'#faf7f0':'#fff'}"><td style="padding:9px 8px;border-bottom:1px solid #eee;color:#111">${(x.code||pcode(x.productId||x.id,x.name))?`<small style="color:#888;font-weight:600">${esc(x.code||pcode(x.productId||x.id,x.name))}</small> `:''}${esc(x.name)}</td><td style="padding:9px 8px;border-bottom:1px solid #eee;text-align:center">${x.qty}</td><td style="padding:9px 8px;border-bottom:1px solid #eee;text-align:end">${inv$(x.price)}</td><td style="padding:9px 8px;border-bottom:1px solid #eee;text-align:end;font-weight:700">${inv$(x.qty*x.price)}</td></tr>`).join('')}</table></div>
  <div style="padding:12px 18px 0;font-size:13px"><div style="margin-inline-start:auto;width:64%">${po?row(TL('Total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a'),inv$(d.total)+' '+cur)+row(TL('Paid','\u0627\u0644\u0645\u062f\u0641\u0648\u0639'),inv$(d.paid)+' '+cur):row(TL('Subtotal','\u0627\u0644\u0645\u062c\u0645\u0648\u0639'),inv$(sb)+' '+cur)}${N(d.shipping)>0?row(TL('Shipping','\u0627\u0644\u0634\u062d\u0646'),inv$(d.shipping)+' '+cur):''}${N(d.wrap)>0?row(TL('Gift wrap','\u062a\u063a\u0644\u064a\u0641 \u0647\u062f\u064a\u0629'),inv$(d.wrap)+' '+cur):''}${N(d.discount)>0?row(TL('Discount','\u0627\u0644\u062e\u0635\u0645'),'- '+inv$(d.discount)+' '+cur):''}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:11px 14px;background:#111;border-radius:10px;color:${G};font-weight:800;font-size:16px"><span>${po?TL('Remaining','\u0627\u0644\u0628\u0627\u0642\u064a'):TL('Total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a')}</span><span>${inv$(po?d.due:d.total)} ${cur}</span></div></div></div>
  ${po&&pays.length?`<div style="padding:14px 18px 0;font-size:13px">${lab(TL('PAYMENTS','\u0627\u0644\u062f\u0641\u0639\u0627\u062a'))}${pays.map(p=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eee"><span style="color:#444">${esc(p.date||'')}${pnote(p)?' <small style="color:#888">'+esc(pnote(p))+'</small>':''}</span><b>${inv$(p.amount)} ${cur}</b></div>`).join('')}</div>`:''}
- ${d.note?`<div style="margin:12px 18px 0;font-size:12px;color:#444">${esc(d.note)}</div>`:''}<div style="margin:18px 18px 0;border-top:1px solid ${G};padding:14px 0 16px;text-align:center"><div style="color:#a8842f;font-weight:800;font-size:15px">${po?'':TL('Thank you for shopping with us!','\u0634\u0643\u0631\u064b\u0627 \u0644\u062a\u0633\u0648\u0642\u0643\u0645 \u0645\u0639\u0646\u0627!')}</div><div style="margin-top:4px;color:#999;font-size:11px">${po?'':TL('This document is not a tax invoice.','\u0647\u0630\u0627 \u0627\u0644\u0645\u0633\u062a\u0646\u062f \u0644\u064a\u0633 \u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629.')}</div></div></div>`}
+ ${d.note?`<div style="margin:12px 18px 0;font-size:12px;color:#444">${esc(d.note)}</div>`:''}<div style="margin:18px 18px 0;border-top:1px solid ${G};padding:14px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:14px"><div style="text-align:center;flex:1"><div style="color:#a8842f;font-weight:800;font-size:15px">${po?'':TL('Thank you for shopping with us!','\u0634\u0643\u0631\u064b\u0627 \u0644\u062a\u0633\u0648\u0642\u0643\u0645 \u0645\u0639\u0646\u0627!')}</div><div style="margin-top:4px;color:#999;font-size:11px">${po?'':TL('This document is not a tax invoice.','\u0647\u0630\u0627 \u0627\u0644\u0645\u0633\u062a\u0646\u062f \u0644\u064a\u0633 \u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629.')}</div></div>${(!po&&r._pt)?'<div style="flex:none">'+qrSvg(invUrl(r._pt),24)+'</div>':''}</div></div>`}
 function invCanvas(r,l){const d=r.data,rtl=l==='ar',TL=(a,b)=>rtl?b:a,st=S.store||{},nm=BRAND(),W=800,lines=d.lines||[],G='#c9a24a',po=!!d.isPO,pays=d.pays||[],stT={received:TL('Received','\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645'),cancelled:TL('Cancelled','\u0645\u0644\u063a\u064a')}[d.status]||TL('Pending receipt','\u0645\u0633\u062a\u0646\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645'),pnote=p=>p.old?TL('Earlier payments','\u062f\u0641\u0639\u0627\u062a \u0633\u0627\u0628\u0642\u0629'):(p.note||''),cur=TL('EGP','\u062c.\u0645'),extra=(N(d.discount)>0?1:0)+(N(d.wrap)>0?1:0)+(N(d.shipping)>0?1:0),H=150+(d.addr?132:98)+36+lines.length*46+20+(po?2:1+extra)*34+(po&&pays.length?54+pays.length*30:0)+90+(d.note?44:0)+90,k=2,c=document.createElement('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.scale(k,k);
  const F=(w,s)=>`${w} ${s}px Cairo,system-ui,sans-serif`;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction=rtl?'rtl':'ltr';
  const tx=(s,from,y,al,col,font)=>{x.fillStyle=col||'#111';x.font=font||F(400,17);x.textAlign=al==='center'?'center':(al==='start'?(rtl?'right':'left'):(rtl?'left':'right'));const ph=/^[\d\s+()\-]+$/.test(String(s));if(ph)x.direction='ltr';x.fillText(String(s),rtl?W-from:from,y);x.direction=rtl?'rtl':'ltr'};
@@ -1021,7 +1207,7 @@ function invCanvas(r,l){const d=r.data,rtl=l==='ar',TL=(a,b)=>rtl?b:a,st=S.store
  y-=14;rr(rtl?30:W/2,y,W/2-30,54,12,'#111');tx(po?TL('Remaining','\u0627\u0644\u0628\u0627\u0642\u064a'):TL('Total','\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a'),W/2+22,y+34,'start',G,F(800,20));tx(inv$(po?d.due:d.total)+' '+cur,W-52,y+34,'end',G,F(800,22));y+=54;
  if(po&&pays.length){y+=34;tx(TL('PAYMENTS','\u0627\u0644\u062f\u0641\u0639\u0627\u062a'),40,y,'start','#a8842f',F(700,12));pays.forEach(p=>{y+=30;tx(String(p.date||'')+(pnote(p)?'   '+pnote(p):''),40,y,'start','#333',F(400,15));tx(inv$(p.amount)+' '+cur,W-40,y,'end','#111',F(700,15))})}
  if(d.note){y+=34;tx(fit(d.note,W-80,F(400,15)),40,y,'start','#444',F(400,15))}
- x.fillStyle=G;x.fillRect(40,H-86,W-80,1);tx(po?'':TL('Thank you for shopping with us!','\u0634\u0643\u0631\u064b\u0627 \u0644\u062a\u0633\u0648\u0642\u0643\u0645 \u0645\u0639\u0646\u0627!'),W/2,H-50,'center','#a8842f',F(800,19));tx(po?'':TL('This document is not a tax invoice.','\u0647\u0630\u0627 \u0627\u0644\u0645\u0633\u062a\u0646\u062f \u0644\u064a\u0633 \u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629.'),W/2,H-22,'center','#999',F(400,12));return c}
+ x.fillStyle=G;x.fillRect(40,H-86,W-80,1);tx(po?'':TL('Thank you for shopping with us!','\u0634\u0643\u0631\u064b\u0627 \u0644\u062a\u0633\u0648\u0642\u0643\u0645 \u0645\u0639\u0646\u0627!'),W/2,H-50,'center','#a8842f',F(800,19));tx(po?'':TL('This document is not a tax invoice.','\u0647\u0630\u0627 \u0627\u0644\u0645\u0633\u062a\u0646\u062f \u0644\u064a\u0633 \u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629.'),W/2,H-22,'center','#999',F(400,12));if(!po&&r._pt)qrDraw(x,r._pt,40,H-80,64);return c}
 function invEdit(r){const d=r.data,draft=d.status==='pending';let lines=(d.lines||[]).map(l=>Object.assign({},l));
  const m=modal(`<div class="mh"><b>${T('Edit invoice','\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629')} ${esc(d.no)}</b><button class="x">\u00d7</button></div>
  <div class="f2"><div><label>${T('Customer name','\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u064a\u0644')}</label><input id="ecn" value="${esc(d.customerName||'')}"></div><div><label>${T('Phone (optional)','\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)')}</label><input id="ecph" dir="ltr" value="${esc(d.phone||'')}"></div></div>
@@ -1060,11 +1246,11 @@ function invView(r,l){l=l||LANG;const d=r.data,m=modal(`<div class="mh"><b>${esc
  ${!r._po&&d.status==='pending'&&FULLOK()?`<div class="bar" style="margin-bottom:10px"><button class="btn" id="cf" style="width:100%;justify-content:center;box-sizing:border-box">${T('Confirm and deduct from stock','\u062a\u0623\u0643\u064a\u062f \u0648\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u062e\u0632\u0648\u0646')}</button></div>`:''}
  <div style="background:#fff;border-radius:12px;padding:16px;color:#111;overflow:auto">${invHtml(r,l)}</div>
  ${!r._po&&d.status!=='pending'?payBox(r):''}<div class="bar" style="margin-top:12px"><button class="btn" id="im">${T('Save as image','\u062d\u0641\u0638 \u0643\u0635\u0648\u0631\u0629')}</button><button class="btn g2" id="sh" style="display:none">${T('Share','\u0645\u0634\u0627\u0631\u0643\u0629')}</button><button class="btn g2" id="pr">${T('Print','\u0637\u0628\u0627\u0639\u0629')}</button>${!r._po&&S.isOwner&&!retFor(r.id,'sale').length?`<button class="btn g2" id="ed">${T('Edit','\u062a\u0639\u062f\u064a\u0644')}</button>`:''}${!r._po&&d.status!=='pending'&&FULLOK()?`<button class="btn g2" id="rt">${T('Return','\u0645\u0631\u062a\u062c\u0639')}</button>`:''}${r._po||!FULLOK()?'':`<button class="btn red" id="dl">${T('Delete','\u062d\u0630\u0641')}</button>`}</div>`);
- $$('[data-l]',m).forEach(e=>e.onclick=()=>{m.remove();invView(r,e.dataset.l)});
+ $$('[data-l]',m).forEach(e=>e.onclick=()=>{m.remove();invView(r,e.dataset.l)});ptok('invoice',r.id).then(function(t){r._pt=t});
  const blob=()=>new Promise(res=>invCanvas(r,l).toBlob(res,'image/png'));
- $('#im',m).onclick=async()=>{const b=await blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(slug(BRAND())||'store')+'-invoice-'+d.no+'.png';document.body.appendChild(a);a.click();a.remove();toast(T('Image saved','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629'))};
+ $('#im',m).onclick=async()=>{if(!r._pt)r._pt=await ptok('invoice',r.id);const b=await blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(slug(BRAND())||'store')+'-invoice-'+d.no+'.png';document.body.appendChild(a);a.click();a.remove();toast(T('Image saved','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629'))};
  if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]})){$('#sh',m).style.display='';$('#sh',m).onclick=async()=>{try{const b=await blob();await navigator.share({files:[new File([b],'invoice-'+d.no+'.png',{type:'image/png'})],title:d.no})}catch(e){}}}
- $('#pr',m).onclick=()=>{let p=$('#pr-area');if(!p){p=document.createElement('div');p.id='pr-area';document.body.appendChild(p)}p.innerHTML=invHtml(r,l);document.body.classList.add('printing');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500)},50)};if($('#ed',m))$('#ed',m).onclick=()=>{m.remove();invEdit(r)};if($('#rt',m))$('#rt',m).onclick=()=>{m.remove();retModal('sale',r)};if($('#psv',m))$('#psv',m).onclick=()=>run(async()=>{const a=Math.round(N($('#pa',m).value));const due=invDue(r);if(!(a>0))throw new Error(T('Enter the amount','\u0627\u0643\u062a\u0628 \u0627\u0644\u0645\u0628\u0644\u063a'));if(a>due)throw new Error(T('More than the remaining amount','\u0623\u0643\u0628\u0631 \u0645\u0646 \u0627\u0644\u0645\u062a\u0628\u0642\u064a'));await Q.upd(r,Object.assign({},d,{pays:(d.pays||[]).concat([{date:$('#pdt',m).value||today(),amount:a,note:$('#pnn',m).value.trim(),method:d.payment||'cash'}])}));await load();m.remove();setTimeout(()=>invView(S.R.invoice.find(x=>x.id===r.id)||r),30)},T('Payment saved','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062f\u0641\u0639\u0629'));
+ $('#pr',m).onclick=async()=>{if(!r._pt)r._pt=await ptok('invoice',r.id);let p=$('#pr-area');if(!p){p=document.createElement('div');p.id='pr-area';document.body.appendChild(p)}p.innerHTML=invHtml(r,l);document.body.classList.add('printing');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500)},50)};if($('#ed',m))$('#ed',m).onclick=()=>{m.remove();invEdit(r)};if($('#rt',m))$('#rt',m).onclick=()=>{m.remove();retModal('sale',r)};if($('#psv',m))$('#psv',m).onclick=()=>run(async()=>{const a=Math.round(N($('#pa',m).value));const due=invDue(r);if(!(a>0))throw new Error(T('Enter the amount','\u0627\u0643\u062a\u0628 \u0627\u0644\u0645\u0628\u0644\u063a'));if(a>due)throw new Error(T('More than the remaining amount','\u0623\u0643\u0628\u0631 \u0645\u0646 \u0627\u0644\u0645\u062a\u0628\u0642\u064a'));await Q.upd(r,Object.assign({},d,{pays:(d.pays||[]).concat([{date:$('#pdt',m).value||today(),amount:a,note:$('#pnn',m).value.trim(),method:d.payment||'cash'}])}));await load();m.remove();setTimeout(()=>invView(S.R.invoice.find(x=>x.id===r.id)||r),30)},T('Payment saved','\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062f\u0641\u0639\u0629'));
  if($('#cf',m))$('#cf',m).onclick=()=>confirm(T('Confirm this invoice and deduct its items from stock?','\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0648\u062e\u0635\u0645 \u0623\u0635\u0646\u0627\u0641\u0647\u0627 \u0645\u0646 \u0627\u0644\u0645\u062e\u0632\u0648\u0646\u061f'))&&run(async()=>{try{await RPC('erp_confirm_invoice',{p_id:r.id});await stampMoves((r.data.lines||[]).map(l=>l.productId))}catch(e){throw new Error(/erp_confirm_invoice|schema cache|not find/i.test(e.message||'')?T('Run the v37 SQL in Supabase first.','\u0634\u063a\u0651\u0644 \u0645\u0644\u0641 v37 \u0641\u064a Supabase \u0627\u0644\u0623\u0648\u0644.'):e.message)}await load();m.remove();setTimeout(()=>invView(S.R.invoice.find(x=>x.id===r.id)||r),30)},T('Invoice confirmed, stock deducted','\u062a\u0645 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0648\u062e\u0635\u0645 \u0627\u0644\u0645\u062e\u0632\u0648\u0646'));
  if($('#dl',m))$('#dl',m).onclick=()=>{if(!FULLOK())return toast(T('Only a full admin can change an invoice','\u062a\u0639\u062f\u064a\u0644 \u0623\u0648 \u062d\u0630\u0641 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0644\u0644\u0623\u062f\u0645\u0646 \u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0633'),1);return confirm(d.status==='pending'?T('Delete this draft?','\u062d\u0630\u0641 \u0627\u0644\u0640 Draft\u061f'):T('Delete this invoice and return the items to stock?','\u062d\u0630\u0641 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0648\u0625\u0631\u062c\u0627\u0639 \u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0644\u0644\u0645\u062e\u0632\u0648\u0646\u061f'))&&run(async()=>{if(d.status==='pending'){await Q.del(r)}else await RPC('erp_delete_invoice',{p_id:r.id});await stampMoves((r.data.lines||[]).map(l=>l.productId));await load();m.remove()},T('Invoice deleted','\u062a\u0645 \u062d\u0630\u0641 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629'))};localize(m)}
 
@@ -1858,7 +2044,7 @@ const stN=s=>({'\u062c\u062f\u064a\u062f':T('New','\u062c\u062f\u064a\u062f'),'\
 const patchOrder=(id,p)=>RPC('admin_update_order',{p_id:id,p_patch:p});
 function ordSync(){if(!S._osy)S._osy=new Set();const todo=(S.O0||[]).filter(o=>o&&o.status==='\u062c\u062f\u064a\u062f'&&o.stockPending===false&&!S._osy.has(o.id)).slice(0,60);if(!todo.length)return;(async()=>{let ch=0;for(const o of todo){S._osy.add(o.id);try{await patchOrder(o.id,{status:'\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632'});o.status='\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632';ch++}catch(e){}}if(ch){try{rebuild();if(route==='sales'||route==='dash')render()}catch(e){}}})()}
 const ordInv=o=>({id:'oi'+o.id,_po:true,data:{no:String(o.id),date:String(o.date||o.createdAt||'').replace('T',' ').slice(0,16),customerName:o.customerName,phone:o.phone||'',addr:[o.governorate,o.address].filter(Boolean).join(' \u00b7 '),lines:(o.items||[]).map(i=>({id:i.id,code:i.code||'',name:(i.name||'')+(i.selectedOption&&i.selectedOption!=='\u0642\u064a\u0627\u0633\u064a'?' ('+i.selectedOption+')':''),qty:N(i.quantity),price:N(i.price)})),discount:N(o.discount),wrap:N(o.giftWrapFee),shipping:N(o.shipping),total:N(o.total),payment:/insta/i.test(o.paymentMethod||'')?'insta':/card|\u0643\u0627\u0631\u062a/i.test(o.paymentMethod||'')?'card':/\u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645|cod|cash on delivery/i.test(o.paymentMethod||'')?'cod':'cash',note:''}});
-function ordModal(id){const o=S.O.find(x=>x.id===id);if(!o)return;if(o._inv)return invView(o._rec);
+function ordModal(id){const o=S.O.find(x=>x.id===id);if(!o)return;if(o._inv)return invView(o._rec);setTimeout(async()=>{try{const t=await ptok('order',o.id);if(!t)return;const all=document.querySelectorAll('.modal');const host=all[all.length-1];if(!host)return;const d=document.createElement('div');d.style.cssText='display:flex;justify-content:center;padding:6px 0 14px';d.innerHTML=qrSvg(invUrl(t),26);host.appendChild(d)}catch(e){}},80);
  const nx={'\u062c\u062f\u064a\u062f':'\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632','\u0642\u064a\u062f \u0627\u0644\u062a\u062c\u0647\u064a\u0632':'\u062a\u0645 \u0627\u0644\u0634\u062d\u0646','\u062a\u0645 \u0627\u0644\u0634\u062d\u0646':'\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645'}[o.status],cg=cogs(o),po=poOf(o),insta=/insta/i.test(o.paymentMethod||'');
  const stk=o.status==='\u0645\u0644\u063a\u064a'?`<div class="row"><span class="mut">${T('Cancelled. Stock is not deducted.','\u0627\u0644\u0637\u0644\u0628 \u0645\u0644\u063a\u064a. \u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u063a\u064a\u0631 \u0645\u062e\u0635\u0648\u0645.')}</span></div>`:o.stockPending?`<div class="row"><span style="color:var(--warn)">${T('Stock: not deducted yet','\u0627\u0644\u0645\u062e\u0632\u0648\u0646: \u0644\u0645 \u064a\u064f\u062e\u0635\u0645 \u0628\u0639\u062f')}</span><button class="btn sm" data-stk="confirm">${T('Confirm and deduct stock','\u062a\u0623\u0643\u064a\u062f \u0648\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u062e\u0632\u0648\u0646')}</button></div>`:`<div class="row"><span class="ok">${T('Stock: deducted','\u0627\u0644\u0645\u062e\u0632\u0648\u0646: \u062a\u0645 \u0627\u0644\u062e\u0635\u0645')} \u2713</span></div>`;
  const m=modal(`<div class="mh"><b dir="ltr" style="font-size:19px;letter-spacing:.5px">${esc(o.id)}</b><button class="x">\u00d7</button></div><span class="pill ${sc(o.status)}">${stN(o.status)}</span>
@@ -1880,7 +2066,7 @@ function ordModal(id){const o=S.O.find(x=>x.id===id);if(!o)return;if(o._inv)retu
  if($('#oinv',m))$('#oinv',m).onclick=()=>invView(ordInv(o));}
 /* customers: notes and delete (admin_list_customers) */
 let _cuO=null,_cuV=null;function custs(){if(_cuO===S.O&&_cuV)return _cuV;_cuO=S.O;return _cuV=custs0()}
-function custs0(){const mp={};const cuAdd=(nm,ph,gov,total,dt)=>{const k=String(ph||'').replace(/\D/g,'').slice(-10);if(!k)return;const c=mp[k]||(mp[k]={key:k,name:'',phone:String(ph).trim(),gov:'',n:0,sum:0,last:''});if(!c.name&&String(nm||'').trim())c.name=String(nm).trim();if(!c.gov&&gov)c.gov=String(gov).trim();c.n++;c.sum+=N(total);const dd=String(dt||'').slice(0,10);if(dd>c.last)c.last=dd};S.O.filter(o=>o.status!=='\u0645\u0644\u063a\u064a').forEach(o=>cuAdd(o.customerName,o.phone,o._inv?'':o.governorate,o.total,oDate(o)));
+function custs0(){const mp={};const cuKey=(nm,ph)=>{const d=String(ph||'').replace(/\D/g,'');if(d)return d.slice(-10);const n=String(nm||'').trim().replace(/\s+/g,' ');return n&&!/^(walk-in customer|\u0639\u0645\u064a\u0644 \u0646\u0642\u062f\u064a)$/i.test(n)?'n:'+n.toLowerCase():''};const cuAdd=(nm,ph,gov,total,dt)=>{const k=cuKey(nm,ph);if(!k)return;const c=mp[k]||(mp[k]={key:k,name:'',phone:String(ph||'').trim(),gov:'',n:0,sum:0,last:''});if(!c.name&&String(nm||'').trim())c.name=String(nm).trim();if(!c.gov&&gov)c.gov=String(gov).trim();c.n++;c.sum+=N(total);const dd=String(dt||'').slice(0,10);if(dd>c.last)c.last=dd};S.O.filter(o=>o.status!=='\u0645\u0644\u063a\u064a').forEach(o=>cuAdd(o.customerName,o.phone,o._inv?'':o.governorate,o.total,oDate(o)));
  (S.CU||[]).forEach(u=>{const k=String(u.phone||'').replace(/\D/g,'').slice(-10);let c=mp[k];if(!c)c=mp[k]={key:k,name:u.name,phone:u.phone,gov:u.governorate,n:N(u.orders_count),sum:N(u.total),last:String(u.last_order_at||'').slice(0,10)};c.cu=u;c.note=u.note||''});
  const hid={};(S.R.attendance||[]).filter(r=>r.data&&r.data.hidecust).forEach(r=>{hid[r.data.key]=Math.max(hid[r.data.key]||0,N(r.data.n))});
  return Object.values(mp).filter(c=>!(c.key in hid)||c.n>hid[c.key]).sort((a,b)=>b.sum-a.sum)}
@@ -1953,10 +2139,11 @@ AFTER.tre=()=>{const pe=$('#per');if(pe)pe.onchange=()=>{filt.per=pe.value;rende
   $('#tok',m).onclick=()=>run(async()=>{const a=Math.round(N($('#ta',m).value));if(a<=0)throw new Error(T('Enter the amount','\u0627\u0643\u062a\u0628 \u0627\u0644\u0645\u0628\u0644\u063a'));await Q.add('tremove',{dir:$('input[name=td2]:checked',m).value,amount:a,method:$('#tmt',m).value,date:$('#tdt',m).value||today(),note:$('#tn',m).value.trim()});m.remove()},T('Saved','\u062a\u0645 \u0627\u0644\u062d\u0641\u0638'))});
  $$('[data-td]').forEach(b=>b.onclick=()=>confirm(T('Delete this movement?','\u062d\u0630\u0641 \u0627\u0644\u062d\u0631\u0643\u0629 \u062f\u064a\u061f'))&&run(async()=>{const x=(S.R.tremove||[]).find(r=>String(r.id)===b.dataset.td);if(x)await Q.del(x)},T('Deleted','\u0627\u062a\u062d\u0630\u0641')))};
 function custStatement(key){const c=custs().find(x=>x.key===key);if(!c)return;const ph=c.phone;
- const isMe=v=>String(v||'').replace(/\D/g,'').slice(-10)===key;
- const rows=[];S.O.filter(o=>!o._inv&&o.status!=='\u0645\u0644\u063a\u064a'&&isMe(o.phone)).forEach(o=>{rows.push({date:oDate(o),label:T('Order','\u0637\u0644\u0628')+' '+o.id,dr:N(o.total),cr:0});if(isColl(o))rows.push({date:oDate(o),label:T('Collected','\u062a\u062d\u0635\u064a\u0644')+' '+o.id,dr:0,cr:N(o.total)})});
- S.R.invoice.filter(r=>r.data.status!=='pending'&&isMe(r.data.phone)).forEach(r=>{rows.push({date:String(r.data.date).slice(0,10),label:T('Invoice','\u0641\u0627\u062a\u0648\u0631\u0629')+' '+r.data.no,dr:N(r.data.total),cr:0});if(invPaid(r)>0)rows.push({date:String(r.data.date).slice(0,10),label:T('Paid','\u0645\u062f\u0641\u0648\u0639')+' '+r.data.no,dr:0,cr:invPaid(r)})});
- (S.R.ret||[]).filter(x=>x.data.type==='sale'&&isMe(x.data.phone)).forEach(x=>{rows.push({date:x.data.date,label:T('Return','\u0645\u0631\u062a\u062c\u0639')+' '+x.data.refNo,dr:0,cr:N(x.data.amount)});if(N(x.data.cash)>0)rows.push({date:x.data.date,label:T('Cash refund','\u0631\u062f \u0646\u0642\u062f\u064a')+' '+x.data.refNo,dr:N(x.data.cash),cr:0})});
+ const _nk=key.indexOf('n:')===0?key.slice(2):'',_nm=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+ const isMe=(v,nm)=>{const d=String(v||'').replace(/\D/g,'').slice(-10);return d?d===key:!!_nk&&_nm(nm)===_nk};
+ const rows=[];S.O.filter(o=>!o._inv&&o.status!=='\u0645\u0644\u063a\u064a'&&isMe(o.phone,o.customerName)).forEach(o=>{rows.push({date:oDate(o),label:T('Order','\u0637\u0644\u0628')+' '+o.id,dr:N(o.total),cr:0});if(isColl(o))rows.push({date:oDate(o),label:T('Collected','\u062a\u062d\u0635\u064a\u0644')+' '+o.id,dr:0,cr:N(o.total)})});
+ S.R.invoice.filter(r=>r.data.status!=='pending'&&isMe(r.data.phone,r.data.customerName)).forEach(r=>{rows.push({date:String(r.data.date).slice(0,10),label:T('Invoice','\u0641\u0627\u062a\u0648\u0631\u0629')+' '+r.data.no,dr:N(r.data.total),cr:0});if(invPaid(r)>0)rows.push({date:String(r.data.date).slice(0,10),label:T('Paid','\u0645\u062f\u0641\u0648\u0639')+' '+r.data.no,dr:0,cr:invPaid(r)})});
+ (S.R.ret||[]).filter(x=>x.data.type==='sale'&&isMe(x.data.phone,x.data.customerName)).forEach(x=>{rows.push({date:x.data.date,label:T('Return','\u0645\u0631\u062a\u062c\u0639')+' '+x.data.refNo,dr:0,cr:N(x.data.amount)});if(N(x.data.cash)>0)rows.push({date:x.data.date,label:T('Cash refund','\u0631\u062f \u0646\u0642\u062f\u064a')+' '+x.data.refNo,dr:N(x.data.cash),cr:0})});
  rows.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  let bal=0;const body=rows.map(r=>{bal+=r.dr-r.cr;return `<tr><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.label)}</td><td>${r.dr?fm(r.dr):''}</td><td>${r.cr?fm(r.cr):''}</td><td><b>${fm(bal)}</b></td></tr>`}).join('');
  const tdr=rows.reduce((a,r)=>a+r.dr,0),tcr=rows.reduce((a,r)=>a+r.cr,0);

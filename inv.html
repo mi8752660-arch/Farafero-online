@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>فاتورة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#f2f2f3;font-family:Cairo,system-ui,sans-serif;color:#111;display:flex;justify-content:center;padding:18px 12px 40px;min-height:100vh}
+#c{width:100%;max-width:430px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 6px 26px rgba(0,0,0,.10);align-self:flex-start}
+.hd{background:#111;padding:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:4px solid #c9a24a}
+.nm{color:#c9a24a;font-weight:800;font-size:19px;line-height:1.25}
+.mt{color:#9a9a9a;font-size:12px;margin-top:4px}
+.no{text-align:left;color:#c9a24a;font-weight:800;font-size:15px;letter-spacing:.5px;direction:ltr}
+.dt{color:#9a9a9a;font-size:12px;margin-top:4px;direction:ltr;text-align:left}
+.bd{padding:16px 18px 6px}
+.it{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee}
+.it:last-child{border-bottom:0}
+.i1{font-weight:600;font-size:14px;line-height:1.35}
+.i2{color:#8a8a8a;font-size:12px;margin-top:2px;direction:ltr;text-align:right}
+.i3{font-weight:700;font-size:14px;white-space:nowrap;direction:ltr}
+.tt{padding:12px 18px 4px;border-top:1px solid #eee;margin-top:6px}
+.r{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:#444}
+.r span:last-child{direction:ltr}
+.r b{color:#111}
+.tot{font-size:17px;font-weight:800;color:#111;padding-top:9px;margin-top:5px;border-top:1px solid #eee}
+.tot span:last-child{direction:ltr}
+.ft{padding:10px 18px 18px;display:flex;justify-content:flex-start}
+.ch{font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;border:1px solid}
+.paid{color:#1c7a45;border-color:#bfe3cf;background:#eef8f2}
+.part{color:#8a6a1f;border-color:#e8d9b0;background:#fbf6e8}
+.due{color:#8a3a3a;border-color:#e8c4c4;background:#fbeeee}
+.empty{color:#777;font-size:14px;text-align:center;padding:40px 0}
+</style>
+</head>
+<body>
+<div id="c"><div class="empty">…</div></div>
+<script>
+(function(){
+var API='https://yoscwsjdiqprmchbmxvl.supabase.co',KEY='sb_publishable_uPrm5l6Yw9U6nBiWQPWi7g_Ip634cKd';
+var box=document.getElementById('c');
+var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var money=function(n){return Math.round(Number(n)||0).toLocaleString('en-US')+' ج.م'};
+function fail(){box.innerHTML='<div class="empty">الفاتورة مش متاحة.</div>'}
+function render(d){
+  var items=(d.items||[]).map(function(it){
+    return '<div class="it"><div><div class="i1">'+esc(it.n)+'</div><div class="i2">'+esc(it.q)+' × '+money(it.p)+'</div></div><div class="i3">'+money((Number(it.q)||0)*(Number(it.p)||0))+'</div></div>';
+  }).join('');
+  var rows='';
+  if(Number(d.discount))rows+='<div class="r"><span>الخصم</span><span>-'+money(d.discount)+'</span></div>';
+  if(Number(d.shipping))rows+='<div class="r"><span>الشحن</span><span>'+money(d.shipping)+'</span></div>';
+  var st=d.state==='paid'?['paid','مدفوعة']:d.state==='partial'?['part','مدفوعة جزئياً']:['due','غير مدفوعة'];
+  box.innerHTML='<div class="hd"><div><div class="nm">'+esc(d.store||'')+'</div><div class="mt">فاتورة</div></div><div><div class="no">'+esc(d.no)+'</div><div class="dt">'+esc(d.date)+'</div></div></div>'+
+   '<div class="bd">'+(items||'<div class="empty">لا أصناف</div>')+'</div>'+
+   '<div class="tt"><div class="r"><span>الإجمالي قبل الخصم</span><span>'+money(d.subtotal)+'</span></div>'+rows+
+   '<div class="r tot"><span>الإجمالي</span><span>'+money(d.total)+'</span></div></div>'+
+   '<div class="ft"><span class="ch '+st[0]+'">'+st[1]+'</span></div>';
+}
+function boot(){
+  var t=(new URLSearchParams(location.search).get('t')||'').trim();
+  if(!t){fail();return}
+  fetch(API+'/rest/v1/rpc/invoice_public',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({p_token:t})})
+   .then(function(r){return r.ok?r.json():null})
+   .then(function(d){ if(d&&d.no)render(d); else fail(); })
+   .catch(fail);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+</body>
+</html>
